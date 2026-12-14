@@ -135,6 +135,7 @@ publishing {
 }
 
 tasks.withType(Javadoc).configureEach {
+    options.encoding = 'UTF-8'
     options.addStringOption('Xdoclint:none', '-quiet')
     options.tags = ['author:a:Author', 'reason:a:Reason']
 }
