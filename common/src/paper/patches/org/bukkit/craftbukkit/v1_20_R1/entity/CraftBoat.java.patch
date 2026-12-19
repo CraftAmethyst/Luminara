@@ -1,0 +1,67 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftBoat.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftBoat.java
+@@ -37,46 +37,46 @@
+ 
+     @Override
+     public double getMaxSpeed() {
+-        return this.getHandle().maxSpeed;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.vehicle.BoatBridge) this.getHandle()).bridge$getMaxSpeed();
+     }
+ 
+     @Override
+     public void setMaxSpeed(double speed) {
+         if (speed >= 0D) {
+-            this.getHandle().maxSpeed = speed;
++            ((org.craftamethyst.luminara.common.bridge.core.entity.vehicle.BoatBridge) this.getHandle()).bridge$setMaxSpeed(speed);
+         }
+     }
+ 
+     @Override
+     public double getOccupiedDeceleration() {
+-        return this.getHandle().occupiedDeceleration;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.vehicle.BoatBridge) this.getHandle()).bridge$getOccupiedDeceleration();
+     }
+ 
+     @Override
+     public void setOccupiedDeceleration(double speed) {
+         if (speed >= 0D) {
+-            this.getHandle().occupiedDeceleration = speed;
++            ((org.craftamethyst.luminara.common.bridge.core.entity.vehicle.BoatBridge) this.getHandle()).bridge$setOccupiedDeceleration(speed);
+         }
+     }
+ 
+     @Override
+     public double getUnoccupiedDeceleration() {
+-        return this.getHandle().unoccupiedDeceleration;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.vehicle.BoatBridge) this.getHandle()).bridge$getUnoccupiedDeceleration();
+     }
+ 
+     @Override
+     public void setUnoccupiedDeceleration(double speed) {
+-        this.getHandle().unoccupiedDeceleration = speed;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.vehicle.BoatBridge) this.getHandle()).bridge$setUnoccupiedDeceleration(speed);
+     }
+ 
+     @Override
+     public boolean getWorkOnLand() {
+-        return this.getHandle().landBoats;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.vehicle.BoatBridge) this.getHandle()).bridge$getWorkOnLand();
+     }
+ 
+     @Override
+     public void setWorkOnLand(boolean workOnLand) {
+-        this.getHandle().landBoats = workOnLand;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.vehicle.BoatBridge) this.getHandle()).bridge$setWorkOnLand(workOnLand);
+     }
+ 
+     // Paper start
+@@ -91,7 +91,8 @@
+         // Paper start
+         final net.minecraft.world.entity.vehicle.Boat handle = this.getHandle();
+         if (handle.status == null) {
+-            if (handle.valid && !handle.updatingSectionStatus) {
++            final var bridge = (org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) handle;
++            if (bridge.bridge$isValid() && !bridge.bridge$isUpdatingSectionStatus()) {
+                 // Don't actually set the status because it would skew the old status check in the next tick
+                 return CraftBoat.boatStatusFromNms(handle.getStatus());
+             } else {

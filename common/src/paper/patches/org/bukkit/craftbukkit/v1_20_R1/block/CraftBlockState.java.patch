@@ -1,0 +1,11 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/block/CraftBlockState.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/block/CraftBlockState.java
+@@ -161,7 +161,7 @@
+ 
+     @Override
+     public Material getType() {
+-        return this.data.getBukkitMaterial(); // Paper - optimise getType calls
++        return CraftMagicNumbers.getMaterial(this.data.getBlock()); // Paper - optimise getType calls
+     }
+ 
+     public void setFlag(int flag) {

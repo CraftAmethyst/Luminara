@@ -2,24 +2,26 @@ package org.craftamethyst.luminara.common.mod.util;
 
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.util.BlockSnapshot;
+
 import org.bukkit.craftbukkit.v.block.CraftBlock;
 
 public class ArclightBlockSnapshot extends CraftBlock {
 
-  private final BlockState blockState;
+    private final BlockState blockState;
 
-  public ArclightBlockSnapshot(BlockSnapshot blockSnapshot, boolean current) {
-    super(blockSnapshot.getLevel(), blockSnapshot.getPos());
-    this.blockState = current ? blockSnapshot.getCurrentBlock() : blockSnapshot.getReplacedBlock();
-  }
+    public ArclightBlockSnapshot(BlockSnapshot blockSnapshot, boolean current) {
+        super(blockSnapshot.getLevel(), blockSnapshot.getPos());
+        this.blockState =
+                current ? blockSnapshot.getCurrentBlock() : blockSnapshot.getReplacedBlock();
+    }
 
-  public static ArclightBlockSnapshot fromBlockSnapshot(
-      BlockSnapshot blockSnapshot, boolean current) {
-    return new ArclightBlockSnapshot(blockSnapshot, current);
-  }
+    public static ArclightBlockSnapshot fromBlockSnapshot(
+            BlockSnapshot blockSnapshot, boolean current) {
+        return new ArclightBlockSnapshot(blockSnapshot, current);
+    }
 
-  @Override
-  public BlockState getNMS() {
-    return blockState;
-  }
+    @Override
+    public BlockState getNMS() {
+        return blockState;
+    }
 }

@@ -1,0 +1,19 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftInventoryLectern.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftInventoryLectern.java
+@@ -12,13 +12,13 @@
+ 
+     public CraftInventoryLectern(Container inventory) {
+         super(inventory);
+-        if (inventory instanceof LecternBlockEntity.LecternInventory) {
+-            this.tile = ((LecternBlockEntity.LecternInventory) inventory).getLectern();
++        if (inventory instanceof org.craftamethyst.luminara.common.mixin.core.world.level.block.entity.LecternTileEntity1Mixin lecternInventory) {
++            this.tile = lecternInventory.getLectern();
+         }
+     }
+ 
+     @Override
+     public Lectern getHolder() {
+-        return (Lectern) inventory.getOwner();
++        return (Lectern) ((org.craftamethyst.luminara.common.bridge.core.inventory.IInventoryBridge) inventory).getOwner();
+     }
+ }

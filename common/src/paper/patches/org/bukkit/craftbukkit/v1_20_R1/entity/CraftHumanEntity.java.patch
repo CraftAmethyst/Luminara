@@ -1,0 +1,258 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftHumanEntity.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftHumanEntity.java
+@@ -122,14 +122,14 @@
+         net.minecraft.world.item.ItemStack stack = CraftItemStack.asNMSCopy(item);
+         this.getHandle().containerMenu.setCarried(stack);
+         if (this instanceof CraftPlayer) {
+-            this.getHandle().containerMenu.broadcastCarriedItem(); // Send set slot for cursor
++            ((org.craftamethyst.luminara.common.bridge.core.inventory.container.PaperMenuBridge) this.getHandle().containerMenu).bridge$broadcastCarriedItem(); // Send set slot for cursor
+         }
+     }
+ 
+     // Paper start
+     @Override
+     public void setHurtDirection(float hurtDirection) {
+-        this.getHandle().hurtDir = hurtDirection;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$setHurtDirection(hurtDirection);
+     }
+     // Paper end
+ 
+@@ -158,7 +158,7 @@
+         if (worldServer == null) {
+             return null;
+         }
+-        return new Location(worldServer.getWorld(), bed.getX(), bed.getY(), bed.getZ());
++        return new Location(((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) worldServer).bridge$getWorld(), bed.getX(), bed.getY(), bed.getZ());
+     }
+     // Paper end
+     // Paper start
+@@ -167,7 +167,7 @@
+         if (getHandle().fishing == null) {
+             return null;
+         }
+-        return (org.bukkit.entity.FishHook) getHandle().fishing.getBukkitEntity();
++        return (org.bukkit.entity.FishHook) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) getHandle().fishing).bridge$getBukkitEntity();
+     }
+     // Paper end
+     @Override
+@@ -182,7 +182,7 @@
+             return false;
+         }
+ 
+-        if (this.getHandle().startSleepInBed(blockposition, force).left().isPresent()) {
++        if (this.getHandle().startSleepInBed(blockposition).left().isPresent()) {
+             return false;
+         }
+ 
+@@ -308,7 +308,7 @@
+ 
+     @Override
+     public InventoryView getOpenInventory() {
+-        return this.getHandle().containerMenu.getBukkitView();
++        return ((org.craftamethyst.luminara.common.bridge.core.inventory.container.ContainerBridge) this.getHandle().containerMenu).bridge$getBukkitView();
+     }
+ 
+     @Override
+@@ -348,14 +348,14 @@
+         if (this.getHandle().containerMenu == formerContainer) {
+             return null;
+         }
+-        this.getHandle().containerMenu.checkReachable = false;
+-        return this.getHandle().containerMenu.getBukkitView();
++        ((org.craftamethyst.luminara.common.bridge.core.inventory.container.PaperMenuBridge) this.getHandle().containerMenu).bridge$setCheckReachable(false);
++        return ((org.craftamethyst.luminara.common.bridge.core.inventory.container.ContainerBridge) this.getHandle().containerMenu).bridge$getBukkitView();
+     }
+ 
+     private static void openCustomInventory(Inventory inventory, ServerPlayer player, MenuType<?> windowType) {
+         if (player.connection == null) return;
+         Preconditions.checkArgument(windowType != null, "Unknown windowType");
+-        AbstractContainerMenu container = new CraftContainer(inventory, player, player.nextContainerCounter());
++        AbstractContainerMenu container = new CraftContainer(inventory, player, ((org.craftamethyst.luminara.common.bridge.core.entity.player.PaperServerPlayerBridge) player).bridge$nextContainerId());
+ 
+         // Paper start
+         final com.mojang.datafixers.util.Pair<net.kyori.adventure.text.Component, AbstractContainerMenu> result = CraftEventFactory.callInventoryOpenEventWithTitle(player, container);
+@@ -364,8 +364,8 @@
+         if (container == null) return;
+ 
+         //String title = container.getBukkitView().getTitle(); // Paper - comment
+-        net.kyori.adventure.text.Component adventure$title = container.getBukkitView().title(); // Paper
+-        if (adventure$title == null) adventure$title = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(container.getBukkitView().getTitle()); // Paper
++        net.kyori.adventure.text.Component adventure$title = ((org.craftamethyst.luminara.common.bridge.core.inventory.container.ContainerBridge) container).bridge$getBukkitView().title(); // Paper
++        if (adventure$title == null) adventure$title = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(((org.craftamethyst.luminara.common.bridge.core.inventory.container.ContainerBridge) container).bridge$getBukkitView().getTitle()); // Paper
+         if (result.getFirst() != null) adventure$title = result.getFirst(); // Paper
+ 
+         //player.connection.send(new ClientboundOpenScreenPacket(container.containerId, windowType, CraftChatMessage.fromString(title)[0])); // Paper - comment
+@@ -387,9 +387,9 @@
+         }
+         this.getHandle().openMenu(((CraftingTableBlock) Blocks.CRAFTING_TABLE).getMenuProvider(null, this.getHandle().level(), CraftLocation.toBlockPosition(location)));
+         if (force) {
+-            this.getHandle().containerMenu.checkReachable = false;
++            ((org.craftamethyst.luminara.common.bridge.core.inventory.container.PaperMenuBridge) this.getHandle().containerMenu).bridge$setCheckReachable(false);
+         }
+-        return this.getHandle().containerMenu.getBukkitView();
++        return ((org.craftamethyst.luminara.common.bridge.core.inventory.container.ContainerBridge) this.getHandle().containerMenu).bridge$getBukkitView();
+     }
+ 
+     @Override
+@@ -420,9 +420,9 @@
+         // Paper end
+ 
+         if (force) {
+-            this.getHandle().containerMenu.checkReachable = false;
++            ((org.craftamethyst.luminara.common.bridge.core.inventory.container.PaperMenuBridge) this.getHandle().containerMenu).bridge$setCheckReachable(false);
+         }
+-        return this.getHandle().containerMenu.getBukkitView();
++        return ((org.craftamethyst.luminara.common.bridge.core.inventory.container.ContainerBridge) this.getHandle().containerMenu).bridge$getBukkitView();
+     }
+ 
+     @Override
+@@ -431,14 +431,14 @@
+         if (((ServerPlayer) this.getHandle()).connection == null) return;
+         if (this.getHandle().containerMenu != this.getHandle().inventoryMenu) {
+             // fire INVENTORY_CLOSE if one already open
+-            ((ServerPlayer) this.getHandle()).connection.handleContainerClose(new ServerboundContainerClosePacket(this.getHandle().containerMenu.containerId), org.bukkit.event.inventory.InventoryCloseEvent.Reason.OPEN_NEW); // Paper
++            ((org.craftamethyst.luminara.common.bridge.core.entity.player.PaperServerPlayerBridge) this.getHandle()).bridge$closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason.OPEN_NEW);
+         }
+         ServerPlayer player = (ServerPlayer) this.getHandle();
+         AbstractContainerMenu container;
+         if (inventory instanceof CraftInventoryView) {
+             container = ((CraftInventoryView) inventory).getHandle();
+         } else {
+-            container = new CraftContainer(inventory, this.getHandle(), player.nextContainerCounter());
++            container = new CraftContainer(inventory, this.getHandle(), ((org.craftamethyst.luminara.common.bridge.core.entity.player.PaperServerPlayerBridge) player).bridge$nextContainerId());
+         }
+ 
+         // Trigger an INVENTORY_OPEN event
+@@ -500,7 +500,7 @@
+         mcMerchant.setTradingPlayer(this.getHandle());
+         mcMerchant.openTradingScreen(this.getHandle(), name, level);
+ 
+-        return this.getHandle().containerMenu.getBukkitView();
++        return ((org.craftamethyst.luminara.common.bridge.core.inventory.container.ContainerBridge) this.getHandle().containerMenu).bridge$getBukkitView();
+     }
+ 
+     // Paper start - Add additional containers
+@@ -562,19 +562,19 @@
+             throw new IllegalArgumentException("Unsupported inventory type: " + material);
+         }
+         this.getHandle().openMenu(block.getMenuProvider(null, this.getHandle().level(), new BlockPos(location.getBlockX(), location.getBlockY(), location.getBlockZ())));
+-        this.getHandle().containerMenu.checkReachable = !force;
+-        return this.getHandle().containerMenu.getBukkitView();
++        ((org.craftamethyst.luminara.common.bridge.core.inventory.container.PaperMenuBridge) this.getHandle().containerMenu).bridge$setCheckReachable(!force);
++        return ((org.craftamethyst.luminara.common.bridge.core.inventory.container.ContainerBridge) this.getHandle().containerMenu).bridge$getBukkitView();
+     }
+     // Paper end
+ 
+     @Override
+     public void closeInventory() {
+         // Paper start
+-        this.getHandle().closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason.PLUGIN);
++        ((org.craftamethyst.luminara.common.bridge.core.entity.player.PaperServerPlayerBridge) this.getHandle()).bridge$closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason.PLUGIN);
+     }
+     @Override
+     public void closeInventory(org.bukkit.event.inventory.InventoryCloseEvent.Reason reason) {
+-        getHandle().closeContainer(reason);
++        ((org.craftamethyst.luminara.common.bridge.core.entity.player.PaperServerPlayerBridge) this.getHandle()).bridge$closeContainer(reason);
+     }
+     // Paper end
+ 
+@@ -649,9 +649,9 @@
+     @Override
+     public org.bukkit.entity.Entity releaseLeftShoulderEntity() {
+         if (!getHandle().getShoulderEntityLeft().isEmpty()) {
+-            Entity entity = getHandle().releaseLeftShoulderEntity();
++            Entity entity = ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) getHandle()).bridge$releaseShoulderEntity(true);
+             if (entity != null) {
+-                return entity.getBukkitEntity();
++                return ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$getBukkitEntity();
+             }
+         }
+ 
+@@ -661,9 +661,9 @@
+     @Override
+     public org.bukkit.entity.Entity releaseRightShoulderEntity() {
+         if (!getHandle().getShoulderEntityRight().isEmpty()) {
+-            Entity entity = getHandle().releaseRightShoulderEntity();
++            Entity entity = ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) getHandle()).bridge$releaseShoulderEntity(false);
+             if (entity != null) {
+-                return entity.getBukkitEntity();
++                return ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$getBukkitEntity();
+             }
+         }
+ 
+@@ -722,7 +722,7 @@
+         if (!this.getHandle().getShoulderEntityLeft().isEmpty()) {
+             Optional<Entity> shoulder = EntityType.create(this.getHandle().getShoulderEntityLeft(), this.getHandle().level());
+ 
+-            return (!shoulder.isPresent()) ? null : shoulder.get().getBukkitEntity();
++            return (!shoulder.isPresent()) ? null : ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) shoulder.get()).bridge$getBukkitEntity();
+         }
+ 
+         return null;
+@@ -741,7 +741,7 @@
+         if (!this.getHandle().getShoulderEntityRight().isEmpty()) {
+             Optional<Entity> shoulder = EntityType.create(this.getHandle().getShoulderEntityRight(), this.getHandle().level());
+ 
+-            return (!shoulder.isPresent()) ? null : shoulder.get().getBukkitEntity();
++            return (!shoulder.isPresent()) ? null : ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) shoulder.get()).bridge$getBukkitEntity();
+         }
+ 
+         return null;
+@@ -769,7 +769,7 @@
+         if (!success) return false;
+         final net.minecraft.world.entity.player.Inventory inv = player.getInventory();
+         final java.util.OptionalInt optionalSlot = player.containerMenu.findSlot(inv, inv.selected);
+-        optionalSlot.ifPresent(slot -> player.containerSynchronizer.sendSlotChange(player.containerMenu, slot, inv.getSelected()));
++        optionalSlot.ifPresent(slot -> ((org.craftamethyst.luminara.common.bridge.core.entity.player.PaperServerPlayerBridge) player).bridge$sendSlotChange(player.containerMenu, slot, inv.getSelected()));
+         return true;
+         // Paper end
+     }
+@@ -806,32 +806,32 @@
+ 
+     @Override
+     public int getSaturatedRegenRate() {
+-        return this.getHandle().getFoodData().saturatedRegenRate;
++        return ((org.craftamethyst.luminara.common.bridge.core.util.FoodStatsBridge) this.getHandle().getFoodData()).bridge$getSaturatedRegenRate();
+     }
+ 
+     @Override
+     public void setSaturatedRegenRate(int i) {
+-        this.getHandle().getFoodData().saturatedRegenRate = i;
++        ((org.craftamethyst.luminara.common.bridge.core.util.FoodStatsBridge) this.getHandle().getFoodData()).bridge$setSaturatedRegenRate(i);
+     }
+ 
+     @Override
+     public int getUnsaturatedRegenRate() {
+-        return this.getHandle().getFoodData().unsaturatedRegenRate;
++        return ((org.craftamethyst.luminara.common.bridge.core.util.FoodStatsBridge) this.getHandle().getFoodData()).bridge$getUnsaturatedRegenRate();
+     }
+ 
+     @Override
+     public void setUnsaturatedRegenRate(int i) {
+-        this.getHandle().getFoodData().unsaturatedRegenRate = i;
++        ((org.craftamethyst.luminara.common.bridge.core.util.FoodStatsBridge) this.getHandle().getFoodData()).bridge$setUnsaturatedRegenRate(i);
+     }
+ 
+     @Override
+     public int getStarvationRate() {
+-        return this.getHandle().getFoodData().starvationRate;
++        return ((org.craftamethyst.luminara.common.bridge.core.util.FoodStatsBridge) this.getHandle().getFoodData()).bridge$getStarvationRate();
+     }
+ 
+     @Override
+     public void setStarvationRate(int i) {
+-        this.getHandle().getFoodData().starvationRate = i;
++        ((org.craftamethyst.luminara.common.bridge.core.util.FoodStatsBridge) this.getHandle().getFoodData()).bridge$setStarvationRate(i);
+     }
+ 
+     @Override
+@@ -854,7 +854,7 @@
+         Preconditions.checkArgument(fireworkItemStack.getType() == Material.FIREWORK_ROCKET, "fireworkItemStack must be of type %s", Material.FIREWORK_ROCKET);
+ 
+         FireworkRocketEntity fireworks = new FireworkRocketEntity(this.getHandle().level(), CraftItemStack.asNMSCopy(fireworkItemStack), this.getHandle());
+-        boolean success = this.getHandle().level().addFreshEntity(fireworks, SpawnReason.CUSTOM);
+-        return success ? (Firework) fireworks.getBukkitEntity() : null;
++        boolean success = ((org.craftamethyst.luminara.common.bridge.core.world.IWorldWriterBridge) this.getHandle().level()).bridge$addEntity(fireworks, SpawnReason.CUSTOM);
++        return success ? (Firework) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) fireworks).bridge$getBukkitEntity() : null;
+     }
+ }

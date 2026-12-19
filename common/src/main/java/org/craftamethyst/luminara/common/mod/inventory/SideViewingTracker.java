@@ -1,23 +1,25 @@
 package org.craftamethyst.luminara.common.mod.inventory;
 
-import java.util.*;
 import net.minecraft.world.Container;
+
 import org.bukkit.entity.HumanEntity;
+
+import java.util.*;
 
 public class SideViewingTracker {
 
-  private static final Map<Container, List<HumanEntity>> VIEWERS =
-      Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Container, List<HumanEntity>> VIEWERS =
+            Collections.synchronizedMap(new WeakHashMap<>());
 
-  public static void onOpen(Container container, HumanEntity humanEntity) {
-    VIEWERS.computeIfAbsent(container, k -> new ArrayList<>()).add(humanEntity);
-  }
+    public static void onOpen(Container container, HumanEntity humanEntity) {
+        VIEWERS.computeIfAbsent(container, k -> new ArrayList<>()).add(humanEntity);
+    }
 
-  public static void onClose(Container container, HumanEntity humanEntity) {
-    VIEWERS.computeIfAbsent(container, k -> new ArrayList<>()).remove(humanEntity);
-  }
+    public static void onClose(Container container, HumanEntity humanEntity) {
+        VIEWERS.computeIfAbsent(container, k -> new ArrayList<>()).remove(humanEntity);
+    }
 
-  public static List<HumanEntity> getViewers(Container container) {
-    return VIEWERS.computeIfAbsent(container, k -> new ArrayList<>());
-  }
+    public static List<HumanEntity> getViewers(Container container) {
+        return VIEWERS.computeIfAbsent(container, k -> new ArrayList<>());
+    }
 }

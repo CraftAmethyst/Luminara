@@ -1,0 +1,11 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/CraftChunkSnapshot.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/CraftChunkSnapshot.java
+@@ -98,7 +98,7 @@
+     public Material getBlockType(int x, int y, int z) {
+         this.validateChunkCoordinates(x, y, z);
+ 
+-        return this.blockids[this.getSectionIndex(y)].get(x, y & 0xF, z).getBukkitMaterial(); // Paper - optimise getType calls
++        return org.bukkit.craftbukkit.v1_20_R1.util.CraftMagicNumbers.getMaterial(this.blockids[this.getSectionIndex(y)].get(x, y & 0xF, z).getBlock()); // Paper - optimise getType calls
+     }
+ 
+     @Override

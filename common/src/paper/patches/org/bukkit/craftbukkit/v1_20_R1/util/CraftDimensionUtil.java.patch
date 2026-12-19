@@ -1,0 +1,11 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/util/CraftDimensionUtil.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/util/CraftDimensionUtil.java
+@@ -10,7 +10,7 @@
+     }
+ 
+     public static ResourceKey<Level> getMainDimensionKey(Level world) {
+-        ResourceKey<LevelStem> typeKey = world.getTypeKey();
++        ResourceKey<LevelStem> typeKey = ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$getTypeKey();
+         if (typeKey == LevelStem.OVERWORLD) {
+             return Level.OVERWORLD;
+         } else if (typeKey == LevelStem.NETHER) {

@@ -1,7 +1,18 @@
 package org.craftamethyst.luminara.common.bridge.core.item.crafting;
 
-public interface IngredientBridge {
-  void bridge$setExact(boolean exact);
+import net.minecraft.world.item.crafting.Ingredient;
 
-  boolean bridge$isExact();
+public interface IngredientBridge {
+
+    void bridge$setExact(boolean exact);
+
+    boolean bridge$isExact();
+
+    static void bridge$setExact(Ingredient ingredient, boolean exact) {
+        ((IngredientBridge) (Object) ingredient).bridge$setExact(exact);
+    }
+
+    static boolean bridge$isExact(Ingredient ingredient) {
+        return ((IngredientBridge) (Object) ingredient).bridge$isExact();
+    }
 }

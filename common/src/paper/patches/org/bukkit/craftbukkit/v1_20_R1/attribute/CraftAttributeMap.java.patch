@@ -1,0 +1,11 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/attribute/CraftAttributeMap.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/attribute/CraftAttributeMap.java
+@@ -43,7 +43,7 @@
+     @Override
+     public void registerAttribute(Attribute attribute) {
+         Preconditions.checkArgument(attribute != null, "attribute");
+-        handle.registerAttribute(CraftAttributeMap.toMinecraft(attribute));
++        ((org.craftamethyst.luminara.common.bridge.core.entity.ai.attributes.AttributeMapBridge) handle).bridge$registerAttribute(CraftAttributeMap.toMinecraft(attribute));
+     }
+     // Paper end
+ 

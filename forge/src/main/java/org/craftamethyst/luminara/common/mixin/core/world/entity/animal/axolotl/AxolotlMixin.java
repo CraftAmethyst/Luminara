@@ -2,6 +2,7 @@ package org.craftamethyst.luminara.common.mixin.core.world.entity.animal.axolotl
 
 import net.minecraft.world.entity.animal.axolotl.Axolotl;
 import net.minecraft.world.entity.player.Player;
+
 import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.craftamethyst.luminara.common.bridge.core.entity.MobEntityBridge;
 import org.craftamethyst.luminara.common.mixin.core.world.entity.animal.AnimalMixin;
@@ -16,26 +17,26 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Axolotl.class)
 public abstract class AxolotlMixin extends AnimalMixin {
 
-  @Shadow @Final private static int AXOLOTL_TOTAL_AIR_SUPPLY;
+    @Shadow @Final private static int AXOLOTL_TOTAL_AIR_SUPPLY;
 
-  @Inject(method = "getMaxAirSupply", cancellable = true, at = @At("RETURN"))
-  private void arclight$useBukkitMaxAir(CallbackInfoReturnable<Integer> cir) {
-    cir.setReturnValue(this.maxAirTicks);
-  }
+    @Inject(method = "getMaxAirSupply", cancellable = true, at = @At("RETURN"))
+    private void arclight$useBukkitMaxAir(CallbackInfoReturnable<Integer> cir) {
+        cir.setReturnValue(this.maxAirTicks);
+    }
 
-  @Override
-  public int getDefaultMaxAirSupply() {
-    return AXOLOTL_TOTAL_AIR_SUPPLY;
-  }
+    @Override
+    public int getDefaultMaxAirSupply() {
+        return AXOLOTL_TOTAL_AIR_SUPPLY;
+    }
 
-  @Inject(
-      method = "applySupportingEffects",
-      at =
-          @At(
-              value = "INVOKE",
-              target =
-                  "Lnet/minecraft/world/entity/player/Player;addEffect(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/world/entity/Entity;)Z"))
-  private void arclight$cause(Player player, CallbackInfo ci) {
-    ((MobEntityBridge) player).bridge$pushEffectCause(EntityPotionEffectEvent.Cause.AXOLOTL);
-  }
+    @Inject(
+            method = "applySupportingEffects",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/world/entity/player/Player;addEffect(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/world/entity/Entity;)Z"))
+    private void arclight$cause(Player player, CallbackInfo ci) {
+        ((MobEntityBridge) player).bridge$pushEffectCause(EntityPotionEffectEvent.Cause.AXOLOTL);
+    }
 }

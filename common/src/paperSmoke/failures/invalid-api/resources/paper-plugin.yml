@@ -1,0 +1,4 @@
+name: InvalidApiVersion
+version: '1.0'
+api-version: 'this-is-not-a-version'
+main: fixture.failures.invalidapi.Main

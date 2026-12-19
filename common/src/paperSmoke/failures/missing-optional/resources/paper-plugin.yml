@@ -1,0 +1,10 @@
+name: MissingOptional
+version: '1.0'
+api-version: '1.20'
+main: fixture.failures.missingoptional.Main
+dependencies:
+  server:
+    PaperBase:
+      load: BEFORE
+      required: false
+      join-classpath: true

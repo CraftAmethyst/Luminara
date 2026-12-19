@@ -1,0 +1,11 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftPig.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftPig.java
+@@ -30,7 +30,7 @@
+     public void setBoostTicks(int ticks) {
+         Preconditions.checkArgument(ticks >= 0, "ticks must be >= 0");
+ 
+-        this.getHandle().steering.setBoostTicks(ticks);
++        ((org.craftamethyst.luminara.common.bridge.core.entity.ItemBasedSteeringBridge) this.getHandle().steering).bridge$setBoostTicks(ticks);
+     }
+ 
+     @Override

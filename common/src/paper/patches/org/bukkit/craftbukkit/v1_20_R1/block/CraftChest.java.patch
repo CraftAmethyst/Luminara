@@ -1,0 +1,74 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/block/CraftChest.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/block/CraftChest.java
+@@ -1,6 +1,5 @@
+ package org.bukkit.craftbukkit.v1_20_R1.block;
+ 
+-import net.minecraft.world.MenuProvider;
+ import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.level.block.ChestBlock;
+ import net.minecraft.world.level.block.entity.ChestBlockEntity;
+@@ -13,6 +12,7 @@
+ import org.bukkit.craftbukkit.v1_20_R1.inventory.CraftInventoryDoubleChest;
+ import org.bukkit.inventory.Inventory;
+ import com.destroystokyo.paper.loottable.PaperLootableBlockInventory; // Paper
++import org.craftamethyst.luminara.common.bridge.core.world.level.block.entity.ContainerOpenersCounterPaperBridge;
+ 
+ public class CraftChest extends CraftLootable<ChestBlockEntity> implements Chest, PaperLootableBlockInventory { // Paper
+ 
+@@ -45,10 +45,10 @@
+         CraftWorld world = (CraftWorld) this.getWorld();
+ 
+         ChestBlock blockChest = (ChestBlock) (this.getType() == Material.CHEST ? Blocks.CHEST : Blocks.TRAPPED_CHEST);
+-        MenuProvider nms = blockChest.getMenuProvider(data, world.getHandle(), this.getPosition(), true);
++        net.minecraft.world.Container container = ChestBlock.getContainer(blockChest, data, world.getHandle(), this.getPosition(), true);
+ 
+-        if (nms instanceof ChestBlock.DoubleInventory) {
+-            inventory = new CraftInventoryDoubleChest((ChestBlock.DoubleInventory) nms);
++        if (container instanceof net.minecraft.world.CompoundContainer doubleChest) {
++            inventory = new CraftInventoryDoubleChest(doubleChest);
+         }
+         return inventory;
+     }
+@@ -56,33 +56,33 @@
+     @Override
+     public void open() {
+         requirePlaced();
+-        if (!getTileEntity().openersCounter.opened && getWorldHandle() instanceof net.minecraft.world.level.Level) {
++        if (!((ContainerOpenersCounterPaperBridge) getTileEntity().openersCounter).bridge$isApiOpened() && getWorldHandle() instanceof net.minecraft.world.level.Level) {
+             BlockState block = getTileEntity().getBlockState();
+             int openCount = getTileEntity().openersCounter.getOpenerCount();
+ 
+-            getTileEntity().openersCounter.onAPIOpen((net.minecraft.world.level.Level) getWorldHandle(), getPosition(), block);
+-            getTileEntity().openersCounter.openerAPICountChanged((net.minecraft.world.level.Level) getWorldHandle(), getPosition(), block, openCount, openCount + 1);
++            ((ContainerOpenersCounterPaperBridge) getTileEntity().openersCounter).bridge$onApiOpen((net.minecraft.world.level.Level) getWorldHandle(), getPosition(), block);
++            ((ContainerOpenersCounterPaperBridge) getTileEntity().openersCounter).bridge$apiOpenerCountChanged((net.minecraft.world.level.Level) getWorldHandle(), getPosition(), block, openCount, openCount + 1);
+         }
+-        getTileEntity().openersCounter.opened = true;
++        ((ContainerOpenersCounterPaperBridge) getTileEntity().openersCounter).bridge$setApiOpened(true);
+     }
+ 
+     @Override
+     public void close() {
+         requirePlaced();
+-        if (getTileEntity().openersCounter.opened && getWorldHandle() instanceof net.minecraft.world.level.Level) {
++        if (((ContainerOpenersCounterPaperBridge) getTileEntity().openersCounter).bridge$isApiOpened() && getWorldHandle() instanceof net.minecraft.world.level.Level) {
+             BlockState block = getTileEntity().getBlockState();
+             int openCount = getTileEntity().openersCounter.getOpenerCount();
+ 
+-            getTileEntity().openersCounter.onAPIClose((net.minecraft.world.level.Level) getWorldHandle(), getPosition(), block);
+-            getTileEntity().openersCounter.openerAPICountChanged((net.minecraft.world.level.Level) getWorldHandle(), getPosition(), block, openCount, 0);
++            ((ContainerOpenersCounterPaperBridge) getTileEntity().openersCounter).bridge$onApiClose((net.minecraft.world.level.Level) getWorldHandle(), getPosition(), block);
++            ((ContainerOpenersCounterPaperBridge) getTileEntity().openersCounter).bridge$apiOpenerCountChanged((net.minecraft.world.level.Level) getWorldHandle(), getPosition(), block, openCount, 0);
+         }
+-        getTileEntity().openersCounter.opened = false;
++        ((ContainerOpenersCounterPaperBridge) getTileEntity().openersCounter).bridge$setApiOpened(false);
+     }
+ 
+     // Paper start - More Lidded Block API
+     @Override
+     public boolean isOpen() {
+-        return getTileEntity().openersCounter.opened;
++        return ((ContainerOpenersCounterPaperBridge) getTileEntity().openersCounter).bridge$isApiOpened();
+     }
+     // Paper end - More Lidded Block API
+ }

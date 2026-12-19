@@ -1,0 +1,28 @@
+--- a/patches/com/destroystokyo/paper/loottable/PaperLootableEntityInventory.java
++++ b/patches/com/destroystokyo/paper/loottable/PaperLootableEntityInventory.java
+@@ -2,6 +2,8 @@
+ 
+ import net.minecraft.world.level.Level;
+ import org.bukkit.entity.Entity;
++import org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge;
++import org.craftamethyst.luminara.common.bridge.core.world.storage.loot.LootableDataBridge;
+ 
+ public interface PaperLootableEntityInventory extends LootableEntityInventory, PaperLootableInventory {
+ 
+@@ -13,7 +15,7 @@
+     }
+ 
+     default Entity getEntity() {
+-        return getHandle().getBukkitEntity();
++        return ((EntityBridge) getHandle()).bridge$getBukkitEntity();
+     }
+ 
+     @Override
+@@ -23,6 +25,6 @@
+ 
+     @Override
+     default PaperLootableInventoryData getLootableData() {
+-        return getHandle().lootableData;
++        return ((LootableDataBridge) getHandle()).bridge$getLootableData(this);
+     }
+ }

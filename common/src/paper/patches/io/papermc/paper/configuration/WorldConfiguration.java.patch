@@ -1,0 +1,30 @@
+--- a/patches/io/papermc/paper/configuration/WorldConfiguration.java
++++ b/patches/io/papermc/paper/configuration/WorldConfiguration.java
+@@ -148,7 +148,7 @@
+             public boolean perPlayerMobSpawns = true;
+             public boolean scanForLegacyEnderDragon = true;
+             @MergeMap
+-            public Reference2IntMap<MobCategory> spawnLimits = Util.make(new Reference2IntOpenHashMap<>(NaturalSpawner.SPAWNING_CATEGORIES.length), map -> Arrays.stream(NaturalSpawner.SPAWNING_CATEGORIES).forEach(mobCategory -> map.put(mobCategory, -1)));
++            public Reference2IntMap<MobCategory> spawnLimits = Util.make(new Reference2IntOpenHashMap<>(MobCategory.values().length), map -> Arrays.stream(MobCategory.values()).filter(category -> category != MobCategory.MISC).forEach(mobCategory -> map.put(mobCategory, -1)));
+             @MergeMap
+             public Map<MobCategory, DespawnRange> despawnRanges = Arrays.stream(MobCategory.values()).collect(Collectors.toMap(Function.identity(), category -> new DespawnRange(category.getNoDespawnDistance(), category.getDespawnDistance())));
+ 
+@@ -229,13 +229,13 @@
+             public DoorBreakingDifficulty doorBreakingDifficulty;
+ 
+             public class DoorBreakingDifficulty extends ConfigurationPart { // TODO convert to map at some point
+-                public List<Difficulty> zombie = Arrays.stream(Difficulty.values()).filter(Zombie.DOOR_BREAKING_PREDICATE).toList();
+-                public List<Difficulty> husk = Arrays.stream(Difficulty.values()).filter(Zombie.DOOR_BREAKING_PREDICATE).toList();
++                public List<Difficulty> zombie = List.of(Difficulty.HARD);
++                public List<Difficulty> husk = List.of(Difficulty.HARD);
+                 @Setting("zombie_villager")
+-                public List<Difficulty> zombieVillager = Arrays.stream(Difficulty.values()).filter(Zombie.DOOR_BREAKING_PREDICATE).toList();
++                public List<Difficulty> zombieVillager = List.of(Difficulty.HARD);
+                 @Setting("zombified_piglin")
+-                public List<Difficulty> zombified_piglin = Arrays.stream(Difficulty.values()).filter(Zombie.DOOR_BREAKING_PREDICATE).toList();
+-                public List<Difficulty> vindicator = Arrays.stream(Difficulty.values()).filter(Vindicator.DOOR_BREAKING_PREDICATE).toList();
++                public List<Difficulty> zombified_piglin = List.of(Difficulty.HARD);
++                public List<Difficulty> vindicator = List.of(Difficulty.HARD);
+ 
+                 // TODO remove when this becomes a proper map
+                 public List<Difficulty> get(EntityType<?> type) {

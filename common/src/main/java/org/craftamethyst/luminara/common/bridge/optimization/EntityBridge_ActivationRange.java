@@ -1,7 +1,23 @@
 package org.craftamethyst.luminara.common.bridge.optimization;
 
-public interface EntityBridge_ActivationRange {
-  void bridge$inactiveTick();
+import org.spigotmc.ActivationRange.ActivationType;
 
-  void bridge$updateActivation();
+public interface EntityBridge_ActivationRange {
+    void bridge$inactiveTick();
+
+    void bridge$updateActivation();
+
+    ActivationType bridge$getActivationType();
+
+    boolean bridge$isDefaultActivationState();
+
+    boolean bridge$isInsidePortal();
+
+    long bridge$getActivatedTick();
+
+    void bridge$setActivatedTick(long tick);
+
+    long bridge$getActivatedImmunityTick();
+
+    void bridge$setTemporarilyActive(boolean active);
 }

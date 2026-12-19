@@ -1,0 +1,10 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftShapedRecipe.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftShapedRecipe.java
+@@ -56,6 +56,6 @@
+                 data.set(i * width + j, toNMS(ingred.get(row.charAt(j)), false));
+             }
+         }
+-        MinecraftServer.getServer().getRecipeManager().addRecipe(new net.minecraft.world.item.crafting.ShapedRecipe(CraftNamespacedKey.toMinecraft(this.getKey()), this.getGroup(), CraftRecipe.getCategory(this.getCategory()), width, shape.length, data, CraftItemStack.asNMSCopy(this.getResult())));
++        CraftRecipe.addToManager(new net.minecraft.world.item.crafting.ShapedRecipe(CraftNamespacedKey.toMinecraft(this.getKey()), this.getGroup(), CraftRecipe.getCategory(this.getCategory()), width, shape.length, data, CraftItemStack.asNMSCopy(this.getResult())));
+     }
+ }

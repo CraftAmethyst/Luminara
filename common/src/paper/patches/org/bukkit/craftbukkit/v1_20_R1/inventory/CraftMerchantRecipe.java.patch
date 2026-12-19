@@ -1,0 +1,28 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftMerchantRecipe.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftMerchantRecipe.java
+@@ -39,9 +39,7 @@
+                 maxUses,
+                 experience,
+                 priceMultiplier,
+-                demand,
+-                ignoreDiscounts, // Paper - add ignoreDiscounts param
+-                this
++                demand
+         );
+         this.setSpecialPrice(specialPrice);
+         this.setExperienceReward(experienceReward);
+@@ -120,12 +118,12 @@
+     // Paper start
+     @Override
+     public boolean shouldIgnoreDiscounts() {
+-        return this.handle.ignoreDiscounts;
++        return super.shouldIgnoreDiscounts();
+     }
+ 
+     @Override
+     public void setIgnoreDiscounts(boolean ignoreDiscounts) {
+-        this.handle.ignoreDiscounts = ignoreDiscounts;
++        super.setIgnoreDiscounts(ignoreDiscounts);
+     }
+     // Paper end
+ 

@@ -1,0 +1,53 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftMerchantCustom.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftMerchantCustom.java
+@@ -35,7 +35,7 @@
+         return (MinecraftMerchant) super.getMerchant();
+     }
+ 
+-    public static class MinecraftMerchant implements Merchant {
++    public static class MinecraftMerchant implements Merchant, org.craftamethyst.luminara.common.bridge.core.entity.merchant.IMerchantBridge {
+ 
+         private final Component title;
+         private final MerchantOffers trades = new MerchantOffers();
+@@ -55,7 +55,7 @@
+         // Paper end
+ 
+         @Override
+-        public CraftMerchant getCraftMerchant() {
++        public CraftMerchant bridge$getCraftMerchant() {
+             return this.craftMerchant;
+         }
+ 
+@@ -75,7 +75,6 @@
+         }
+ 
+         // Paper start
+-        @Override
+         public void processTrade(MerchantOffer merchantRecipe, @javax.annotation.Nullable io.papermc.paper.event.player.PlayerPurchaseEvent event) { // The MerchantRecipe passed in here is the one set by the PlayerPurchaseEvent
+             /** Based on {@link net.minecraft.world.entity.npc.AbstractVillager#processTrade(MerchantOffer, io.papermc.paper.event.player.PlayerPurchaseEvent)} */
+             if (getTradingPlayer() instanceof net.minecraft.server.level.ServerPlayer) {
+@@ -83,16 +82,20 @@
+                     merchantRecipe.increaseUses();
+                 }
+                 if (event == null || event.isRewardingExp()) {
+-                    this.tradingPlayer.level().addFreshEntity(new net.minecraft.world.entity.ExperienceOrb(this.tradingPlayer.level(), this.tradingPlayer.getX(), this.tradingPlayer.getY(), this.tradingPlayer.getZ(), merchantRecipe.getXp(), org.bukkit.entity.ExperienceOrb.SpawnReason.VILLAGER_TRADE, this.tradingPlayer, null));
++                    net.minecraft.world.entity.ExperienceOrb orb = new net.minecraft.world.entity.ExperienceOrb(this.tradingPlayer.level(),
++                        this.tradingPlayer.getX(), this.tradingPlayer.getY(), this.tradingPlayer.getZ(), merchantRecipe.getXp());
++                    org.craftamethyst.luminara.common.bridge.core.entity.ExperienceOrbBridge info = (org.craftamethyst.luminara.common.bridge.core.entity.ExperienceOrbBridge) orb;
++                    info.bridge$setSpawnReason(org.bukkit.entity.ExperienceOrb.SpawnReason.VILLAGER_TRADE);
++                    info.bridge$setTriggerEntityId(this.tradingPlayer.getUUID());
++                    this.tradingPlayer.level().addFreshEntity(orb);
+                 }
+             }
+-            this.notifyTrade(merchantRecipe);
++            
+         }
+         // Paper end
+         @Override
+         public void notifyTrade(MerchantOffer offer) {
+-            // increase recipe's uses
+-            // offer.increaseUses(); // Paper - handled above in processTrade
++            this.processTrade(offer, null);
+         }
+ 
+         @Override

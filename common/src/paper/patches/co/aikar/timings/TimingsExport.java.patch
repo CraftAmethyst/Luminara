@@ -1,0 +1,36 @@
+--- a/patches/co/aikar/timings/TimingsExport.java
++++ b/patches/co/aikar/timings/TimingsExport.java
+@@ -115,7 +115,7 @@
+             pair("end", System.currentTimeMillis() / 1000),
+             pair("online-mode", Bukkit.getServer().getOnlineMode()),
+             pair("sampletime", (System.currentTimeMillis() - TimingsManager.timingStart) / 1000),
+-            pair("datapacks", toArrayMapper(MinecraftServer.getServer().getPackRepository().getSelectedPacks(), pack -> {
++            pair("datapacks", toArrayMapper(org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer().getPackRepository().getSelectedPacks(), pack -> {
+                 return PlainTextComponentSerializer.plainText().serialize(PaperAdventure.asAdventure(pack.getChatLink(true)));
+             }))
+         );
+@@ -157,16 +157,16 @@
+             )
+         );
+ 
+-        parent.put("worlds", toObjectMapper(MinecraftServer.getServer().getAllLevels(), world -> {
+-            if (world.getWorld().getName().equals("worldeditregentempworld")) return null;
+-            return pair(world.getWorld().getName(), createObject(
+-                pair("gamerules", toObjectMapper(world.getWorld().getGameRules(), rule -> {
+-                    return pair(rule, world.getWorld().getGameRuleValue(rule));
++        parent.put("worlds", toObjectMapper(org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer().getAllLevels(), world -> {
++            if (((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$getWorld().getName().equals("worldeditregentempworld")) return null;
++            return pair(((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$getWorld().getName(), createObject(
++                pair("gamerules", toObjectMapper(((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$getWorld().getGameRules(), rule -> {
++                    return pair(rule, ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$getWorld().getGameRuleValue(rule));
+                 })),
+                 // Paper start - replace chunk loader system
+-                pair("ticking-distance", world.getWorld().getSimulationDistance()),
+-                pair("no-ticking-distance", world.getWorld().getViewDistance()),
+-                pair("sending-distance", world.getWorld().getSendViewDistance())
++                pair("ticking-distance", ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$getWorld().getSimulationDistance()),
++                pair("no-ticking-distance", ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$getWorld().getViewDistance()),
++                pair("sending-distance", ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$getWorld().getSendViewDistance())
+                 // Paper end - replace chunk loader system
+             ));
+         }));

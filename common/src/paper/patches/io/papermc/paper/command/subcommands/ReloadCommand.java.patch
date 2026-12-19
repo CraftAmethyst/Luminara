@@ -1,0 +1,13 @@
+--- a/patches/io/papermc/paper/command/subcommands/ReloadCommand.java
++++ b/patches/io/papermc/paper/command/subcommands/ReloadCommand.java
+@@ -24,9 +24,7 @@
+         Command.broadcastCommandMessage(sender, text("Please note that this command is not supported and may cause issues.", RED));
+         Command.broadcastCommandMessage(sender, text("If you encounter any issues please use the /stop command to restart your server.", RED));
+ 
+-        MinecraftServer server = ((CraftServer) sender.getServer()).getServer();
+-        server.paperConfigurations.reloadConfigs(server);
+-        server.server.reloadCount++;
++        ((CraftServer) sender.getServer()).reload();
+ 
+         Command.broadcastCommandMessage(sender, text("Paper config reload complete.", GREEN));
+     }

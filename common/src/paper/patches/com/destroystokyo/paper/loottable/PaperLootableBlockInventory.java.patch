@@ -1,0 +1,18 @@
+--- a/patches/com/destroystokyo/paper/loottable/PaperLootableBlockInventory.java
++++ b/patches/com/destroystokyo/paper/loottable/PaperLootableBlockInventory.java
+@@ -5,6 +5,7 @@
+ import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+ import org.bukkit.Chunk;
+ import org.bukkit.block.Block;
++import org.craftamethyst.luminara.common.bridge.core.world.storage.loot.LootableDataBridge;
+ 
+ public interface PaperLootableBlockInventory extends LootableBlockInventory, PaperLootableInventory {
+ 
+@@ -28,6 +29,6 @@
+ 
+     @Override
+     default PaperLootableInventoryData getLootableData() {
+-        return this.getTileEntity().lootableData;
++        return ((LootableDataBridge) this.getTileEntity()).bridge$getLootableData(this);
+     }
+ }

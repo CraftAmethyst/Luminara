@@ -1,0 +1,33 @@
+--- a/patches/com/destroystokyo/paper/entity/ai/MobGoalHelper.java
++++ b/patches/com/destroystokyo/paper/entity/ai/MobGoalHelper.java
+@@ -285,10 +285,10 @@
+         return deobfuscationMap.getOrDefault(name, name);
+     }
+ 
+-    public static EnumSet<GoalType> vanillaToPaper(OptimizedSmallEnumSet<Goal.Flag> types) {
++    public static EnumSet<GoalType> vanillaToPaper(EnumSet<Goal.Flag> types) {
+         EnumSet<GoalType> goals = EnumSet.noneOf(GoalType.class);
+         for (GoalType type : GoalType.values()) {
+-            if (types.hasElement(paperToVanilla(type))) {
++            if (types.contains(paperToVanilla(type))) {
+                 goals.add(type);
+             }
+         }
+@@ -303,8 +303,6 @@
+                 return GoalType.LOOK;
+             case JUMP:
+                 return GoalType.JUMP;
+-            case UNKNOWN_BEHAVIOR:
+-                return GoalType.UNKNOWN_BEHAVIOR;
+             case TARGET:
+                 return GoalType.TARGET;
+             default:
+@@ -328,8 +326,6 @@
+                 return Goal.Flag.LOOK;
+             case JUMP:
+                 return Goal.Flag.JUMP;
+-            case UNKNOWN_BEHAVIOR:
+-                return Goal.Flag.UNKNOWN_BEHAVIOR;
+             case TARGET:
+                 return Goal.Flag.TARGET;
+             default:

@@ -1,0 +1,24 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftVillagerZombie.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftVillagerZombie.java
+@@ -75,9 +75,19 @@
+             this.getHandle().villagerConversionTime = -1;
+             this.getHandle().getEntityData().set(net.minecraft.world.entity.monster.ZombieVillager.DATA_CONVERTING_ID, false);
+             this.getHandle().conversionStarter = null;
+-            this.getHandle().removeEffect(MobEffects.DAMAGE_BOOST, org.bukkit.event.entity.EntityPotionEffectEvent.Cause.CONVERSION);
++            ((org.craftamethyst.luminara.common.bridge.core.entity.LivingEntityBridge) this.getHandle()).bridge$removeEffect(MobEffects.DAMAGE_BOOST, org.bukkit.event.entity.EntityPotionEffectEvent.Cause.CONVERSION);
+         } else {
+-            this.getHandle().startConverting(null, time, broadcastEntityEvent); // Paper - missing entity behaviour api - converting without entity event
++            net.minecraft.world.entity.monster.ZombieVillager handle = this.getHandle();
++            handle.conversionStarter = null;
++            handle.villagerConversionTime = time;
++            handle.getEntityData().set(net.minecraft.world.entity.monster.ZombieVillager.DATA_CONVERTING_ID, true);
++            org.craftamethyst.luminara.common.bridge.core.entity.LivingEntityBridge effects = (org.craftamethyst.luminara.common.bridge.core.entity.LivingEntityBridge) handle;
++            effects.bridge$removeEffect(MobEffects.WEAKNESS, org.bukkit.event.entity.EntityPotionEffectEvent.Cause.CONVERSION);
++            effects.bridge$addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.DAMAGE_BOOST, time,
++                Math.min(handle.level().getDifficulty().getId() - 1, 0)), org.bukkit.event.entity.EntityPotionEffectEvent.Cause.CONVERSION);
++            if (broadcastEntityEvent) {
++                handle.level().broadcastEntityEvent(handle, (byte) 16);
++            }
+         }
+     }
+ 

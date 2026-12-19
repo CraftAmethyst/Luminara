@@ -1,0 +1,28 @@
+--- a/patches/com/destroystokyo/paper/loottable/PaperTileEntityLootableInventory.java
++++ b/patches/com/destroystokyo/paper/loottable/PaperTileEntityLootableInventory.java
+@@ -3,6 +3,7 @@
+ import io.papermc.paper.util.MCUtil;
+ import net.minecraft.world.level.Level;
+ import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
++import org.craftamethyst.luminara.common.bridge.core.world.storage.loot.LootableDataBridge;
+ import org.bukkit.Bukkit;
+ import org.bukkit.craftbukkit.v1_20_R1.util.CraftNamespacedKey;
+ 
+@@ -41,7 +42,7 @@
+ 
+     @Override
+     public PaperLootableInventoryData getLootableData() {
+-        return tileEntityLootable.lootableData;
++        return ((LootableDataBridge) tileEntityLootable).bridge$getLootableData(this);
+     }
+ 
+     @Override
+@@ -55,7 +56,7 @@
+         if (world == null) {
+             return null;
+         }
+-        return (LootableInventory) getBukkitWorld().getBlockAt(MCUtil.toLocation(world, tileEntityLootable.getBlockPos())).getState();
++        return (LootableInventory) getBukkitWorld().getBlockAt(tileEntityLootable.getBlockPos().getX(), tileEntityLootable.getBlockPos().getY(), tileEntityLootable.getBlockPos().getZ()).getState();
+     }
+ 
+     @Override

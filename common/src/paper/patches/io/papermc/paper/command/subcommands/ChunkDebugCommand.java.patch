@@ -1,0 +1,200 @@
+--- a/patches/io/papermc/paper/command/subcommands/ChunkDebugCommand.java
++++ b/patches/io/papermc/paper/command/subcommands/ChunkDebugCommand.java
+@@ -76,190 +76,35 @@
+     }
+ 
+     private void doChunkInfo(final CommandSender sender, final String[] args) {
+-        List<org.bukkit.World> worlds;
+-        if (args.length < 1 || args[0].equals("*")) {
+-            worlds = Bukkit.getWorlds();
+-        } else {
+-            worlds = new ArrayList<>(args.length);
+-            for (final String arg : args) {
+-                org.bukkit.@Nullable World world = Bukkit.getWorld(arg);
+-                if (world == null) {
+-                    sender.sendMessage(text("World '" + arg + "' is invalid", RED));
+-                    return;
+-                }
+-                worlds.add(world);
+-            }
+-        }
+-
+-        int accumulatedTotal = 0;
+-        int accumulatedInactive = 0;
+-        int accumulatedBorder = 0;
+-        int accumulatedTicking = 0;
+-        int accumulatedEntityTicking = 0;
+-
++        final List<org.bukkit.World> worlds = args.length < 1 || args[0].equals("*") ? Bukkit.getWorlds() : java.util.Arrays.stream(args).map(Bukkit::getWorld).filter(java.util.Objects::nonNull).toList();
+         for (final org.bukkit.World bukkitWorld : worlds) {
+             final ServerLevel world = ((CraftWorld) bukkitWorld).getHandle();
+-
+             int total = 0;
+             int inactive = 0;
+             int full = 0;
+             int blockTicking = 0;
+             int entityTicking = 0;
+-
+-            for (final ChunkHolder chunk : io.papermc.paper.chunk.system.ChunkSystem.getVisibleChunkHolders(world)) {
+-                if (chunk.getFullChunkNowUnchecked() == null) {
+-                    continue;
+-                }
+-
++            for (final ChunkHolder chunk : ((org.craftamethyst.luminara.common.bridge.core.world.server.ChunkMapBridge) world.getChunkSource().chunkMap).bridge$getLoadedChunksIterable()) {
+                 ++total;
+-
+-                FullChunkStatus state = chunk.getFullStatus();
+-
+-                switch (state) {
++                switch (chunk.getFullStatus()) {
+                     case INACCESSIBLE -> ++inactive;
+                     case FULL -> ++full;
+                     case BLOCK_TICKING -> ++blockTicking;
+                     case ENTITY_TICKING -> ++entityTicking;
+                 }
+             }
+-
+-            accumulatedTotal += total;
+-            accumulatedInactive += inactive;
+-            accumulatedBorder += full;
+-            accumulatedTicking += blockTicking;
+-            accumulatedEntityTicking += entityTicking;
+-
+             sender.sendMessage(text().append(text("Chunks in ", BLUE), text(bukkitWorld.getName(), GREEN), text(":")));
+-            sender.sendMessage(text().color(DARK_AQUA).append(
+-                text("Total: ", BLUE), text(total),
+-                text(" Inactive: ", BLUE), text(inactive),
+-                text(" Full: ", BLUE), text(full),
+-                text(" Block Ticking: ", BLUE), text(blockTicking),
+-                text(" Entity Ticking: ", BLUE), text(entityTicking)
+-            ));
++            sender.sendMessage(text().color(DARK_AQUA).append(text("Loaded: ", BLUE), text(total), text(" Inactive: ", BLUE), text(inactive), text(" Full: ", BLUE), text(full), text(" Block Ticking: ", BLUE), text(blockTicking), text(" Entity Ticking: ", BLUE), text(entityTicking)));
+         }
+-        if (worlds.size() > 1) {
+-            sender.sendMessage(text().append(text("Chunks in ", BLUE), text("all listed worlds", GREEN), text(":", DARK_AQUA)));
+-            sender.sendMessage(text().color(DARK_AQUA).append(
+-                text("Total: ", BLUE), text(accumulatedTotal),
+-                text(" Inactive: ", BLUE), text(accumulatedInactive),
+-                text(" Full: ", BLUE), text(accumulatedBorder),
+-                text(" Block Ticking: ", BLUE), text(accumulatedTicking),
+-                text(" Entity Ticking: ", BLUE), text(accumulatedEntityTicking)
+-            ));
+-        }
+     }
+ 
+     private void doHolderInfo(final CommandSender sender, final String[] args) {
+-        List<org.bukkit.World> worlds;
+-        if (args.length < 1 || args[0].equals("*")) {
+-            worlds = Bukkit.getWorlds();
+-        } else {
+-            worlds = new ArrayList<>(args.length);
+-            for (final String arg : args) {
+-                org.bukkit.@Nullable World world = Bukkit.getWorld(arg);
+-                if (world == null) {
+-                    sender.sendMessage(text("World '" + arg + "' is invalid", RED));
+-                    return;
+-                }
+-                worlds.add(world);
+-            }
+-        }
+-
+-        int accumulatedTotal = 0;
+-        int accumulatedCanUnload = 0;
+-        int accumulatedNull = 0;
+-        int accumulatedReadOnly = 0;
+-        int accumulatedProtoChunk = 0;
+-        int accumulatedFullChunk = 0;
+-
+-        for (final org.bukkit.World bukkitWorld : worlds) {
+-            final ServerLevel world = ((CraftWorld) bukkitWorld).getHandle();
+-
+-            int total = 0;
+-            int canUnload = 0;
+-            int nullChunks = 0;
+-            int readOnly = 0;
+-            int protoChunk = 0;
+-            int fullChunk = 0;
+-
+-            for (final ChunkHolder chunk : world.chunkTaskScheduler.chunkHolderManager.getOldChunkHolders()) { // Paper - change updating chunks map
+-                final ChunkAccess lastChunk = chunk.getAvailableChunkNow();
+-
+-                ++total;
+-
+-                if (lastChunk == null) {
+-                    ++nullChunks;
+-                } else if (lastChunk instanceof ImposterProtoChunk) {
+-                    ++readOnly;
+-                } else if (lastChunk instanceof ProtoChunk) {
+-                    ++protoChunk;
+-                } else if (lastChunk instanceof LevelChunk) {
+-                    ++fullChunk;
+-                }
+-
+-                if (chunk.newChunkHolder.isSafeToUnload() == null) {
+-                    ++canUnload;
+-                }
+-            }
+-
+-            accumulatedTotal += total;
+-            accumulatedCanUnload += canUnload;
+-            accumulatedNull += nullChunks;
+-            accumulatedReadOnly += readOnly;
+-            accumulatedProtoChunk += protoChunk;
+-            accumulatedFullChunk += fullChunk;
+-
+-            sender.sendMessage(text().append(text("Chunks in ", BLUE), text(bukkitWorld.getName(), GREEN), text(":")));
+-            sender.sendMessage(text().color(DARK_AQUA).append(
+-                text("Total: ", BLUE), text(total),
+-                text(" Unloadable: ", BLUE), text(canUnload),
+-                text(" Null: ", BLUE), text(nullChunks),
+-                text(" ReadOnly: ", BLUE), text(readOnly),
+-                text(" Proto: ", BLUE), text(protoChunk),
+-                text(" Full: ", BLUE), text(fullChunk)
+-            ));
+-        }
+-        if (worlds.size() > 1) {
+-            sender.sendMessage(text().append(text("Chunks in ", BLUE), text("all listed worlds", GREEN), text(":", DARK_AQUA)));
+-            sender.sendMessage(text().color(DARK_AQUA).append(
+-                text("Total: ", BLUE), text(accumulatedTotal),
+-                text(" Unloadable: ", BLUE), text(accumulatedCanUnload),
+-                text(" Null: ", BLUE), text(accumulatedNull),
+-                text(" ReadOnly: ", BLUE), text(accumulatedReadOnly),
+-                text(" Proto: ", BLUE), text(accumulatedProtoChunk),
+-                text(" Full: ", BLUE), text(accumulatedFullChunk)
+-            ));
+-        }
++        doChunkInfo(sender, args);
+     }
+ 
+     private void doDebug(final CommandSender sender, final String[] args) {
+-        if (args.length < 1) {
+-            sender.sendMessage(text("Use /paper debug [chunks] help for more information on a specific command", RED));
+-            return;
+-        }
+-
+-        final String debugType = args[0].toLowerCase(Locale.ENGLISH);
+-        switch (debugType) {
+-            case "chunks" -> {
+-                if (args.length >= 2 && args[1].toLowerCase(Locale.ENGLISH).equals("help")) {
+-                    sender.sendMessage(text("Use /paper debug chunks [world] to dump loaded chunk information to a file", RED));
+-                    break;
+-                }
+-                File file = new File(new File(new File("."), "debug"),
+-                    "chunks-" + DateTimeFormatter.ofPattern("yyyy-MM-dd_HH.mm.ss").format(LocalDateTime.now()) + ".txt");
+-                sender.sendMessage(text("Writing chunk information dump to " + file, GREEN));
+-                try {
+-                    MCUtil.dumpChunks(file, false);
+-                    sender.sendMessage(text("Successfully written chunk information!", GREEN));
+-                } catch (Throwable thr) {
+-                    MinecraftServer.LOGGER.warn("Failed to dump chunk information to file " + file.toString(), thr);
+-                    sender.sendMessage(text("Failed to dump chunk information, see console", RED));
+-                }
+-            }
+-            // "help" & default
+-            default -> sender.sendMessage(text("Use /paper debug [chunks] help for more information on a specific command", RED));
+-        }
++        sender.sendMessage(text("Chunk debug file dumps require Paper's excluded chunk system.", RED));
+     }
+ 
++
+ }

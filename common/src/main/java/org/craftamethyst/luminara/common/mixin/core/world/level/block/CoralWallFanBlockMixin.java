@@ -8,6 +8,7 @@ import net.minecraft.world.level.block.BaseCoralWallFanBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CoralWallFanBlock;
 import net.minecraft.world.level.block.state.BlockState;
+
 import org.bukkit.craftbukkit.v.event.CraftEventFactory;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,31 +20,36 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(CoralWallFanBlock.class)
 public class CoralWallFanBlockMixin {
 
-  // @formatter:off
-  @Shadow @Final private Block deadBlock;
+    // @formatter:off
+    @Shadow @Final private Block deadBlock;
 
-  // @formatter:on
+    // @formatter:on
 
-  @Inject(
-      method = "tick",
-      cancellable = true,
-      at =
-          @At(
-              value = "INVOKE",
-              target =
-                  "Lnet/minecraft/server/level/ServerLevel;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
-  public void arclight$blockFade(
-      BlockState state, ServerLevel worldIn, BlockPos pos, RandomSource random, CallbackInfo ci) {
-    if (CraftEventFactory.callBlockFadeEvent(
-            worldIn,
-            pos,
-            this.deadBlock
-                .defaultBlockState()
-                .setValue(BaseCoralPlantTypeBlock.WATERLOGGED, Boolean.FALSE)
-                .setValue(
-                    BaseCoralWallFanBlock.FACING, state.getValue(BaseCoralWallFanBlock.FACING)))
-        .isCancelled()) {
-      ci.cancel();
+    @Inject(
+            method = "tick",
+            cancellable = true,
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/server/level/ServerLevel;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
+    public void arclight$blockFade(
+            BlockState state,
+            ServerLevel worldIn,
+            BlockPos pos,
+            RandomSource random,
+            CallbackInfo ci) {
+        if (CraftEventFactory.callBlockFadeEvent(
+                        worldIn,
+                        pos,
+                        this.deadBlock
+                                .defaultBlockState()
+                                .setValue(BaseCoralPlantTypeBlock.WATERLOGGED, Boolean.FALSE)
+                                .setValue(
+                                        BaseCoralWallFanBlock.FACING,
+                                        state.getValue(BaseCoralWallFanBlock.FACING)))
+                .isCancelled()) {
+            ci.cancel();
+        }
     }
-  }
 }

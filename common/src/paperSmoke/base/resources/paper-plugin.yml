@@ -1,0 +1,5 @@
+name: PaperBase
+version: '1.0'
+api-version: '1.20'
+main: fixture.base.Main
+bootstrapper: fixture.base.Bootstrap

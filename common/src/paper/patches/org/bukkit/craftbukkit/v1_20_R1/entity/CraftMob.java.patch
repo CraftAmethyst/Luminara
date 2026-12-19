@@ -1,0 +1,46 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftMob.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftMob.java
+@@ -22,13 +22,13 @@
+     @Override public com.destroystokyo.paper.entity.Pathfinder getPathfinder() { return paperPathfinder; } // Paper
+     @Override
+     public void setTarget(LivingEntity target) {
+-        Preconditions.checkState(!this.getHandle().generation, "Cannot set target during world generation");
++        Preconditions.checkState(!((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle()).bridge$isGeneration(), "Cannot set target during world generation");
+ 
+         net.minecraft.world.entity.Mob entity = this.getHandle();
+         if (target == null) {
+-            entity.setTarget(null, null, false);
++            ((org.craftamethyst.luminara.common.bridge.core.entity.MobEntityBridge) entity).bridge$setGoalTarget(null, null, false);
+         } else if (target instanceof CraftLivingEntity) {
+-            entity.setTarget(((CraftLivingEntity) target).getHandle(), null, false);
++            ((org.craftamethyst.luminara.common.bridge.core.entity.MobEntityBridge) entity).bridge$setGoalTarget(((CraftLivingEntity) target).getHandle(), null, false);
+         }
+     }
+ 
+@@ -36,22 +36,22 @@
+     public CraftLivingEntity getTarget() {
+         if (this.getHandle().getTarget() == null) return null;
+ 
+-        return (CraftLivingEntity) this.getHandle().getTarget().getBukkitEntity();
++        return (CraftLivingEntity) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle().getTarget()).bridge$getBukkitEntity();
+     }
+ 
+     @Override
+     public void setAware(boolean aware) {
+-        this.getHandle().aware = aware;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.MobEntityBridge) this.getHandle()).bridge$setAware(aware);
+     }
+ 
+     @Override
+     public boolean isAware() {
+-        return this.getHandle().aware;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.MobEntityBridge) this.getHandle()).bridge$isAware();
+     }
+ 
+     @Override
+     public Sound getAmbientSound() {
+-        SoundEvent sound = this.getHandle().getAmbientSound0();
++        SoundEvent sound = ((org.craftamethyst.luminara.common.mixin.core.world.entity.access.MobAccess) this.getHandle()).bridge$getAmbientSound();
+         return (sound != null) ? CraftSound.getBukkit(sound) : null;
+     }
+ 

@@ -1,0 +1,10 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftInventorySmithing.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftInventorySmithing.java
+@@ -39,6 +39,6 @@
+     @Override
+     public Recipe getRecipe() {
+         net.minecraft.world.item.crafting.Recipe recipe = this.getResultInventory().getRecipeUsed();
+-        return (recipe == null) ? null : recipe.toBukkitRecipe();
++        return (recipe == null) ? null : ((org.craftamethyst.luminara.common.bridge.core.item.crafting.IRecipeBridge) recipe).bridge$toBukkitRecipe();
+     }
+ }

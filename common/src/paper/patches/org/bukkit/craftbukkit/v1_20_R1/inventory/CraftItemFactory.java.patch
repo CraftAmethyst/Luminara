@@ -1,0 +1,67 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftItemFactory.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftItemFactory.java
+@@ -364,6 +364,55 @@
+         }
+     }
+ 
++    /**
++     * Creates the configured CraftBukkit meta implementation while remaining in this package,
++     * where the implementation classes and their copy constructors are accessible.
++     */
++    public ItemMeta createMetaForType(String type, Material material, CraftMetaItem meta) {
++        switch (type) {
++            case "ARMOR_STAND":
++                return meta instanceof CraftMetaArmorStand ? meta : new CraftMetaArmorStand(meta);
++            case "BANNER":
++                return meta instanceof CraftMetaBanner ? meta : new CraftMetaBanner(meta);
++            case "TILE_ENTITY":
++                return new CraftMetaBlockState(meta, material);
++            case "BOOK":
++                return meta != null && meta.getClass().equals(CraftMetaBook.class) ? meta : new CraftMetaBook(meta);
++            case "BOOK_SIGNED":
++                return meta instanceof CraftMetaBookSigned ? meta : new CraftMetaBookSigned(meta);
++            case "SKULL":
++                return meta instanceof CraftMetaSkull ? meta : new CraftMetaSkull(meta);
++            case "LEATHER_ARMOR":
++                return meta instanceof CraftMetaLeatherArmor ? meta : new CraftMetaLeatherArmor(meta);
++            case "MAP":
++                return meta instanceof CraftMetaMap ? meta : new CraftMetaMap(meta);
++            case "POTION":
++                return meta instanceof CraftMetaPotion ? meta : new CraftMetaPotion(meta);
++            case "SPAWN_EGG":
++                return meta instanceof CraftMetaSpawnEgg ? meta : new CraftMetaSpawnEgg(meta);
++            case "ENCHANTED":
++                return meta instanceof CraftMetaEnchantedBook ? meta : new CraftMetaEnchantedBook(meta);
++            case "FIREWORK":
++                return meta instanceof CraftMetaFirework ? meta : new CraftMetaFirework(meta);
++            case "FIREWORK_EFFECT":
++                return meta instanceof CraftMetaCharge ? meta : new CraftMetaCharge(meta);
++            case "KNOWLEDGE_BOOK":
++                return meta instanceof CraftMetaKnowledgeBook ? meta : new CraftMetaKnowledgeBook(meta);
++            case "TROPICAL_FISH_BUCKET":
++                return meta instanceof CraftMetaTropicalFishBucket ? meta : new CraftMetaTropicalFishBucket(meta);
++            case "CROSSBOW":
++                return meta instanceof CraftMetaCrossbow ? meta : new CraftMetaCrossbow(meta);
++            case "SUSPICIOUS_STEW":
++                return meta instanceof CraftMetaSuspiciousStew ? meta : new CraftMetaSuspiciousStew(meta);
++            case "UNSPECIFIC":
++                return new CraftMetaItem(meta);
++            case "NULL":
++                return null;
++            default:
++                throw new IllegalArgumentException("Unknown item meta type: " + type);
++        }
++    }
++
+     @Override
+     public boolean equals(ItemMeta meta1, ItemMeta meta2) {
+         if (meta1 == meta2) {
+@@ -556,7 +605,7 @@
+         net.minecraft.resources.ResourceLocation typeKey = new net.minecraft.resources.ResourceLocation(typeId);
+         net.minecraft.world.entity.EntityType<?> nmsType = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(typeKey);
+         net.minecraft.world.item.SpawnEggItem eggItem = net.minecraft.world.item.SpawnEggItem.byId(nmsType);
+-        return eggItem == null ? null : new net.minecraft.world.item.ItemStack(eggItem).asBukkitMirror();
++        return eggItem == null ? null : CraftItemStack.asCraftMirror(new net.minecraft.world.item.ItemStack(eggItem));
+     }
+     // Paper end
+ }

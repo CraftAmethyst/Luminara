@@ -50,6 +50,7 @@ symlink-file-exist: "Le fichier existe déjà lors de la création du lien symbo
 
 # Server lifecycle messages (合并所有server相关配置)
 server:
+  plugins: "Plugins détectés ({0}) :"
   starting: "Démarrage du serveur Luminara..."
   stopping: "Arrêt du serveur Luminara..."
   stopped: "Le serveur Luminara s'est arrêté"
@@ -217,15 +218,6 @@ player:
 # Bootstrap messages
 bootstrap:
   error: "Erreur de démarrage d'Arclight"
-
-# Component bridge messages
-component:
-  bridge:
-    method-not-found: "Impossible de trouver la méthode getSiblings dans la classe Component"
-    init-failed: "Échec de l'initialisation de ComponentBridgeHandler : {}"
-    get-siblings-failed: "Échec de l'obtention des siblings du Component : {}"
-    create-stream-failed: "Échec de la création du Component stream : {}"
-    create-iterator-failed: "Échec de la création du Component iterator : {}"
 
 # Material messages
 material:

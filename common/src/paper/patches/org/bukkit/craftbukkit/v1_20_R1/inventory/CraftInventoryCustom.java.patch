@@ -1,0 +1,38 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftInventoryCustom.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftInventoryCustom.java
+@@ -13,6 +13,7 @@
+ import org.bukkit.entity.HumanEntity;
+ import org.bukkit.event.inventory.InventoryType;
+ import org.bukkit.inventory.InventoryHolder;
++import org.craftamethyst.luminara.common.bridge.core.inventory.IInventoryBridge;
+ 
+ public class CraftInventoryCustom extends CraftInventory {
+     // Paper start
+@@ -69,14 +70,14 @@
+     }
+     // Paper end
+ 
+-    static class MinecraftInventory implements Container {
++    static class MinecraftInventory implements Container, IInventoryBridge {
+         private final NonNullList<ItemStack> items;
+         private int maxStack = MAX_STACK;
+         private final List<HumanEntity> viewers;
+         private final String title;
+         private final net.kyori.adventure.text.Component adventure$title; // Paper
+         private InventoryType type;
+-        private final InventoryHolder owner;
++        private InventoryHolder owner;
+ 
+         // Paper start
+         public MinecraftInventory(InventoryHolder owner, InventoryType type, net.kyori.adventure.text.Component title) {
+@@ -216,6 +217,10 @@
+         public InventoryHolder getOwner() {
+             return this.owner;
+         }
++        @Override
++        public void setOwner(InventoryHolder owner) {
++            this.owner = owner;
++        }
+ 
+         @Override
+         public boolean canPlaceItem(int slot, ItemStack stack) {

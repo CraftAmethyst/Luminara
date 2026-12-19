@@ -31,42 +31,100 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
     implementation group: 'com.google.code.findbugs', name: 'jsr305', version: '3.0.1'
-    implementation project(":common")
-    implementation files(project(':common').file('libs/spigot-1.20.1-mapped-deobf.jar'))
+    compileOnly project(":common")
+    compileOnly "io.izzel.arclight:mixin-tools:${libs.versions.mixin.tools.get()}"
     compileOnly("net.minecraftforge:eventbus:4.0.0") { transitive = false }
-    add('fabricBundle', "io.izzel:tools:${libs.versions.tools.get()}")
-    add('fabricBundle', "io.izzel.arclight:arclight-api:${libs.versions.arclight.api.get()}")
+    add('fabricBundle', "io.papermc.paper:paper-api:${libs.versions.paper.get()}@jar") { transitive = false }
+    add('fabricBundle', "io.papermc.paper:paper-mojangapi:${libs.versions.paper.get()}@jar") { transitive = false }
+    add('fabricBundle', files(project(':common').configurations.paperSharedDependencies))
+    add('fabricBundle', project(path: ':common', configuration: 'paperConfigLibsElements'))
+    add('fabricBundle', "net.minecraftforge:eventbus:6.0.5") { transitive = false }
     add('fabricBundle', "io.izzel.arclight:mixin-tools:${libs.versions.mixin.tools.get()}")
-    add('fabricBundle', "org.spongepowered:configurate-core:${libs.versions.configurate.get()}")
-    add('fabricBundle', "org.spongepowered:configurate-yaml:${libs.versions.configurate.get()}")
-    add('fabricBundle', "com.electronwill.night-config:core:${libs.versions.night.config.get()}")
-    add('fabricBundle', "com.electronwill.night-config:toml:${libs.versions.night.config.get()}")
-    add('fabricBundle', 'org.yaml:snakeyaml:2.0')
-    add('fabricBundle', 'net.md-5:SpecialSource:1.11.0')
-    add('fabricBundle', 'jline:jline:2.12.1')
-    add('fabricBundle', "org.xerial:sqlite-jdbc:${libs.versions.sqlite.get()}")
-    add('fabricBundle', "com.mysql:mysql-connector-j:${libs.versions.mysql.get()}")
-    add('fabricBundle', "org.apache.logging.log4j:log4j-jul:${libs.versions.log4j.get()}")
-    add('fabricBundle', 'net.md-5:bungeecord-chat:1.16-R0.4')
-    add('fabricBundle', "org.spigotmc:spigot-api:${libs.versions.spigot.get()}@jar")
-    ['adventure-api', 'adventure-key', 'adventure-text-serializer-gson',
-     'adventure-text-serializer-json', 'adventure-text-serializer-legacy',
-     'adventure-text-serializer-plain', 'adventure-text-minimessage',
-     'adventure-text-logger-slf4j'].each { artifact ->
-        add('fabricBundle', "net.kyori:${artifact}:${libs.versions.adventure.get()}")
-    }
-    add('fabricBundle', 'net.kyori:examination-api:1.3.0')
-    add('fabricBundle', "net.minecrell:terminalconsoleappender:1.2.0")
-    add('fabricBundle', 'org.jline:jline-reader:3.12.1')
-    add('fabricBundle', 'org.jline:jline-terminal:3.12.1')
-    add('fabricBundle', 'org.jline:jline-terminal-jna:3.12.1')
-    add('fabricBundle', "net.minecraftforge:eventbus:6.0.5")
-
-    // Spigot declares these Maven Resolver components as provided; bundle them for plugin.yml libraries.
     add('libraryResolver', 'org.apache.maven:maven-resolver-provider:3.8.5')
     add('libraryResolver', 'org.apache.maven.resolver:maven-resolver-connector-basic:1.7.3')
     add('libraryResolver', 'org.apache.maven.resolver:maven-resolver-transport-http:1.7.3')
+}
 
+def mergePaperLibrarySisu = tasks.register('mergePaperLibrarySisu', org.craftamethyst.luminara.build.MergePaperSisuIndex) {
+    dependsOn(project(':common').tasks.named('verifyPaperInputs'))
+    archives.from(configurations.fabricBundle, configurations.libraryResolver)
+    outputDirectory.set(layout.buildDirectory.dir('generated/paper-library-sisu'))
+}
+
+def generatePluginRuntimeMappings = tasks.register('generatePluginRuntimeMappings') {
+    def mappingsFile = loom.mappingsFile
+    def outputFile = layout.buildDirectory.file('generated/plugin-runtime-mappings/named-intermediary.tiny')
+    inputs.file(mappingsFile)
+    outputs.file(outputFile)
+    doLast {
+        def output = outputFile.get().asFile
+        output.parentFile.mkdirs()
+        output.withWriter('UTF-8') { writer ->
+            writer.write('tiny\t2\t0\tnamed\tintermediary\n')
+            def officialToNamed = [:]
+            def sourceNamedIndex = -1
+            def sourceOfficialIndex = -1
+            mappingsFile.eachLine('UTF-8') { line ->
+                def fields = line.stripLeading().split('\t', -1)
+                if (fields.length >= 4 && fields[0] == 'tiny') {
+                    def namespaces = fields[3..-1]
+                    sourceNamedIndex = namespaces.indexOf('named')
+                    sourceOfficialIndex = namespaces.indexOf('official')
+                } else if (fields.length > 1 + Math.max(sourceNamedIndex, sourceOfficialIndex)
+                        && fields[0] == 'c' && sourceNamedIndex >= 0 && sourceOfficialIndex >= 0) {
+                    officialToNamed[fields[1 + sourceOfficialIndex]] = fields[1 + sourceNamedIndex]
+                }
+            }
+            def namedDescriptor = { String descriptor ->
+                descriptor.replaceAll(/L([^;]+);/) { match, className ->
+                    "L${officialToNamed.getOrDefault(className, className)};"
+                }
+            }
+            def owner = null
+            def namedIndex = -1
+            def intermediaryIndex = -1
+            def officialIndex = -1
+            mappingsFile.eachLine('UTF-8') { line ->
+                def fields = line.stripLeading().split('\t', -1)
+                if (fields.length >= 4 && fields[0] == 'tiny') {
+                    def namespaces = fields[3..-1]
+                    namedIndex = namespaces.indexOf('named')
+                    intermediaryIndex = namespaces.indexOf('intermediary')
+                    officialIndex = namespaces.indexOf('official')
+                } else if (fields.length > 1 + Math.max(namedIndex, intermediaryIndex) && fields[0] == 'c' && namedIndex >= 0 && intermediaryIndex >= 0) {
+                    owner = fields[1 + namedIndex]
+                    def intermediary = fields[1 + intermediaryIndex]
+                    if (owner.startsWith('net/minecraft/') && intermediary) {
+                        writer.write("C\t${owner}\t${intermediary}\n")
+                    }
+                } else if (fields.length > 2 + Math.max(Math.max(namedIndex, intermediaryIndex), officialIndex) && fields[0] in ['f', 'm'] && owner?.startsWith('net/minecraft/') && namedIndex >= 0 && intermediaryIndex >= 0 && officialIndex >= 0) {
+                    def named = fields[2 + namedIndex]
+                    def intermediary = fields[2 + intermediaryIndex]
+                    def official = fields[2 + officialIndex]
+                    if (named && intermediary) {
+                        writer.write("${fields[0].toUpperCase()}\t${owner}\t${named}\t${intermediary}\n")
+                        if (fields[0] == 'm') {
+                            writer.write("MD\t${owner}\t${named}\t${intermediary}\t${namedDescriptor(fields[1])}\n")
+                        }
+                    }
+                    if (official && intermediary) {
+                        writer.write("O${fields[0].toUpperCase()}\t${owner}\t${official}\t${intermediary}\n")
+                        if (fields[0] == 'm') {
+                            writer.write("OMD\t${owner}\t${official}\t${intermediary}\t${namedDescriptor(fields[1])}\n")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+sourceSets.main.resources.srcDir(layout.buildDirectory.dir('generated/plugin-runtime-mappings'))
+tasks.named('processResources') {
+    dependsOn(generatePluginRuntimeMappings)
+}
+tasks.named('sourcesJar') {
+    dependsOn(generatePluginRuntimeMappings)
 }
 
 repositories {
@@ -75,7 +133,6 @@ repositories {
         url = 'https://maven.izzel.io/releases'
         content {
             includeGroupByRegex 'io\\.izzel(\\..*)?'
-            includeGroup 'net.md-5'
         }
     }
     maven {
@@ -88,18 +145,8 @@ repositories {
         url = 'https://jitpack.io'
         content { includeGroupByRegex 'com\\.github\\.ArclightTeam(\\..*)?' }
     }
-    ivy {
-        name = 'SpigotPinnedSnapshot'
-        url = 'https://hub.spigotmc.org/nexus/content/repositories/snapshots'
-        patternLayout {
-            artifact '[organisation]/[module]/1.20.1-R0.1-SNAPSHOT/[module]-[revision](-[classifier]).[ext]'
-            setM2compatible(true)
-        }
-        metadataSources { artifact() }
-        content { includeGroupByRegex 'org\\.spigotmc(\\..*)?' }
-    }
-}
 
+}
 loom {
     if (project(":common").file("src/main/resources/${mod_id}.accesswidener").exists()) {
         accessWidenerPath.set(project(":common").file("src/main/resources/${mod_id}.accesswidener"))
@@ -127,46 +174,57 @@ tasks.named('validateAccessWidener') {
     enabled = false
 }
 
-jar {
-    from({ zipTree(project(':common').file('libs/spigot-1.20.1-mapped-deobf.jar')) }) {
-        include 'org/bukkit/craftbukkit/**'
-        include 'org/spigotmc/**'
-        include 'configurations/**'
-    }
-}
 
 jar {
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    from({ configurations.fabricBundle.collect { zipTree(it) } }) {
-        exclude 'META-INF/MANIFEST.MF'
-        exclude 'META-INF/*.SF'
-        exclude 'META-INF/*.DSA'
-        exclude 'META-INF/*.RSA'
-        exclude { entry ->
-            entry.path.startsWith('META-INF/services/') &&
-                entry.path != 'META-INF/services/org.jline.terminal.spi.JnaSupport'
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    dependsOn(configurations.fabricBundle, configurations.libraryResolver, project(':common').tasks.named('verifyPaperInputs'))
+    configurations.fabricBundle.files.each { archive ->
+        from(zipTree(archive)) {
+            exclude 'META-INF/MANIFEST.MF', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA'
+            exclude { entry ->
+                entry.path.startsWith('META-INF/services/') &&
+                    entry.path != 'META-INF/services/org.jline.terminal.spi.JnaSupport'
+            }
+            exclude 'META-INF/maven/io.papermc.paper/paper-api/pom.properties'
+            exclude 'META-INF/sisu/**'
+            exclude 'module-info.class', 'META-INF/versions/*/module-info.class'
+            exclude 'org/apache/logging/**', 'com/google/gson/**', 'com/google/common/**'
+            exclude 'org/objectweb/asm/**', 'org/slf4j/**', 'it/unimi/dsi/fastutil/**', 'org/joml/**'
+            exclude 'com/mojang/brigadier/**'
+            exclude 'com/sun/jna/**'
+            if (archive.name == 'jline-2.12.1.jar') {
+                exclude 'org/fusesource/jansi/**'
+            }
+            eachFile { entry ->
+                def name = entry.name.toLowerCase(Locale.ROOT)
+                if (entry.path.startsWith('META-INF/') &&
+                        (name.startsWith('license') || name.startsWith('notice') || name == 'al2.0' ||
+                                name.startsWith('gpl') || name.startsWith('lgpl') || name.startsWith('copying') ||
+                                name.startsWith('third-party') || name.startsWith('dependencies'))) {
+                    entry.path = "META-INF/licenses/${archive.name}/${entry.path.substring('META-INF/'.length())}"
+                }
+            }
         }
-        exclude 'module-info.class'
-        exclude 'META-INF/versions/*/module-info.class'
-        exclude 'org/apache/logging/**'
-        exclude 'com/google/gson/**'
-        exclude 'com/google/common/**'
-        exclude 'org/objectweb/asm/**'
-        exclude 'org/slf4j/**'
-        exclude 'org/apache/commons/**'
     }
-    from({ configurations.libraryResolver.collect { zipTree(it) } }) {
-        exclude 'META-INF/MANIFEST.MF'
-        exclude 'META-INF/*.SF'
-        exclude 'META-INF/*.DSA'
-        exclude 'META-INF/*.RSA'
-        exclude 'META-INF/services/**'
-        exclude 'module-info.class'
-        exclude 'META-INF/versions/*/module-info.class'
-        exclude 'org/apache/logging/**'
-        exclude 'com/google/gson/**'
-        exclude 'com/google/common/**'
-        exclude 'org/objectweb/asm/**'
-        exclude 'org/slf4j/**'
+    configurations.libraryResolver.files.each { archive ->
+        from(zipTree(archive)) {
+            exclude 'META-INF/MANIFEST.MF', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA'
+            exclude 'META-INF/services/**', 'module-info.class', 'META-INF/versions/*/module-info.class'
+            exclude 'META-INF/sisu/**'
+            exclude 'org/apache/logging/**', 'com/google/gson/**', 'com/google/common/**'
+            exclude 'org/objectweb/asm/**', 'org/slf4j/**'
+            eachFile { entry ->
+                def name = entry.name.toLowerCase(Locale.ROOT)
+                if (entry.path.startsWith('META-INF/') &&
+                        (name.startsWith('license') || name.startsWith('notice') || name == 'al2.0' ||
+                                name.startsWith('gpl') || name.startsWith('lgpl') || name.startsWith('copying') ||
+                                name.startsWith('third-party') || name.startsWith('dependencies'))) {
+                    entry.path = "META-INF/licenses/${archive.name}/${entry.path.substring('META-INF/'.length())}"
+                }
+            }
+        }
+    }
+    from(mergePaperLibrarySisu) {
+        into 'META-INF/sisu'
     }
 }

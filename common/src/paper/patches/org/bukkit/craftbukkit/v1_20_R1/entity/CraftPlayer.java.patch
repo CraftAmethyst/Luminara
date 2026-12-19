@@ -1,0 +1,914 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftPlayer.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftPlayer.java
+@@ -206,22 +206,22 @@
+     // Paper start - implement view distances
+     @Override
+     public int getViewDistance() {
+-        return io.papermc.paper.chunk.system.RegionizedPlayerChunkLoader.getAPIViewDistance(this);
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$getLoadViewDistance(((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.getHandle().serverLevel()).bridge$spigotConfig().viewDistance);
+     }
+ 
+     @Override
+     public void setViewDistance(int viewDistance) {
+-        this.getHandle().setLoadViewDistance(viewDistance < 0 ? viewDistance : viewDistance + 1);
++        ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$setLoadViewDistance(viewDistance < 0 ? viewDistance : viewDistance + 1);
+     }
+ 
+     @Override
+     public int getSimulationDistance() {
+-        return io.papermc.paper.chunk.system.RegionizedPlayerChunkLoader.getAPITickViewDistance(this);
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$getTickViewDistance(((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.getHandle().serverLevel()).bridge$spigotConfig().simulationDistance);
+     }
+ 
+     @Override
+     public void setSimulationDistance(int simulationDistance) {
+-        this.getHandle().setTickViewDistance(simulationDistance);
++        ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$setTickViewDistance(simulationDistance);
+     }
+ 
+     @Override
+@@ -236,12 +236,12 @@
+ 
+     @Override
+     public int getSendViewDistance() {
+-        return io.papermc.paper.chunk.system.RegionizedPlayerChunkLoader.getAPISendViewDistance(this);
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$getSendViewDistance(((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.getHandle().serverLevel()).bridge$spigotConfig().viewDistance);
+     }
+ 
+     @Override
+     public void setSendViewDistance(int viewDistance) {
+-        this.getHandle().setSendViewDistance(viewDistance);
++        ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$setSendViewDistance(viewDistance);
+     }
+     // Paper end - implement view distances
+ 
+@@ -295,13 +295,13 @@
+     @Override
+     public int getProtocolVersion() {
+         if (getHandle().connection == null) return -1;
+-        return getHandle().connection.connection.protocolVersion;
++        return ((org.craftamethyst.luminara.common.bridge.core.network.ConnectionClientInfoBridge) getHandle().connection.connection).bridge$getClientProtocolVersion();
+     }
+ 
+     @Override
+     public InetSocketAddress getVirtualHost() {
+         if (getHandle().connection == null) return null;
+-        return getHandle().connection.connection.virtualHost;
++        return ((org.craftamethyst.luminara.common.bridge.core.network.ConnectionClientInfoBridge) getHandle().connection.connection).bridge$getVirtualHost();
+     }
+     // Paper end
+ 
+@@ -363,9 +363,8 @@
+     @Deprecated
+     public void sendActionBar(BaseComponent[] message) {
+         if (getHandle().connection == null) return;
+-        net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket packet = new net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket((net.minecraft.network.chat.Component) null);
+-        packet.components = message;
+-        getHandle().connection.send(packet);
++        net.kyori.adventure.text.Component adventure = net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().deserialize(net.md_5.bungee.chat.ComponentSerializer.toString(message));
++        getHandle().connection.send(new net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket(io.papermc.paper.adventure.PaperAdventure.asVanilla(adventure)));
+     }
+ 
+     @Override
+@@ -415,9 +414,8 @@
+ 
+     @Override
+     public void setSubtitle(BaseComponent[] subtitle) {
+-        final ClientboundSetSubtitleTextPacket packet = new ClientboundSetSubtitleTextPacket((net.minecraft.network.chat.Component) null);
+-        packet.components = subtitle;
+-        getHandle().connection.send(packet);
++        net.kyori.adventure.text.Component adventure = net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().deserialize(net.md_5.bungee.chat.ComponentSerializer.toString(subtitle));
++        getHandle().connection.send(new ClientboundSetSubtitleTextPacket(io.papermc.paper.adventure.PaperAdventure.asVanilla(adventure)));
+     }
+ 
+     @Override
+@@ -427,9 +425,8 @@
+ 
+     @Override
+     public void showTitle(BaseComponent[] title) {
+-        final ClientboundSetTitleTextPacket packet = new ClientboundSetTitleTextPacket((net.minecraft.network.chat.Component) null);
+-        packet.components = title;
+-        getHandle().connection.send(packet);
++        net.kyori.adventure.text.Component adventure = net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().deserialize(net.md_5.bungee.chat.ComponentSerializer.toString(title));
++        getHandle().connection.send(new ClientboundSetTitleTextPacket(io.papermc.paper.adventure.PaperAdventure.asVanilla(adventure)));
+     }
+ 
+     @Override
+@@ -477,29 +474,30 @@
+ 
+     @Override
+     public String getDisplayName() {
+-        if(true) return io.papermc.paper.adventure.DisplayNames.getLegacy(this); // Paper
+-        return this.getHandle().displayName;
++        return io.papermc.paper.adventure.DisplayNames.getLegacy(this);
+     }
+ 
+     @Override
+     public void setDisplayName(final String name) {
+-        this.getHandle().adventure$displayName = name != null ? net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(name) : net.kyori.adventure.text.Component.text(this.getName()); // Paper
+-        this.getHandle().displayName = name == null ? getName() : name;
++        org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge bridge = (org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle();
++        bridge.bridge$setAdventureDisplayName(name == null ? net.kyori.adventure.text.Component.text(this.getName()) : net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(name));
++        bridge.bridge$setLegacyDisplayName(name == null ? getName() : name);
+     }
+ 
+     // Paper start
+     @Override
+     public void playerListName(net.kyori.adventure.text.Component name) {
+-        getHandle().listName = name == null ? null : io.papermc.paper.adventure.PaperAdventure.asVanilla(name);
++        ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) getHandle()).bridge$setPlayerListName(name == null ? null : io.papermc.paper.adventure.PaperAdventure.asVanilla(name));
+         for (ServerPlayer player : server.getHandle().players) {
+-            if (player.getBukkitEntity().canSee(this)) {
++            if (((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerEntityBridge) player).bridge$getBukkitEntity().canSee(this)) {
+                 player.connection.send(new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME, getHandle()));
+             }
+         }
+     }
+     @Override
+     public net.kyori.adventure.text.Component playerListName() {
+-        return getHandle().listName == null ? net.kyori.adventure.text.Component.text(getName()) : io.papermc.paper.adventure.PaperAdventure.asAdventure(getHandle().listName);
++        net.minecraft.network.chat.Component listName = ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) getHandle()).bridge$getPlayerListName();
++        return listName == null ? net.kyori.adventure.text.Component.text(getName()) : io.papermc.paper.adventure.PaperAdventure.asAdventure(listName);
+     }
+     @Override
+     public net.kyori.adventure.text.Component playerListHeader() {
+@@ -512,7 +510,8 @@
+     // Paper end
+     @Override
+     public String getPlayerListName() {
+-        return this.getHandle().listName == null ? getName() : CraftChatMessage.fromComponent(this.getHandle().listName);
++        net.minecraft.network.chat.Component listName = ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$getPlayerListName();
++        return listName == null ? getName() : CraftChatMessage.fromComponent(listName);
+     }
+ 
+     @Override
+@@ -520,9 +519,9 @@
+         if (name == null) {
+             name = getName();
+         }
+-        this.getHandle().listName = name.equals(getName()) ? null : CraftChatMessage.fromStringOrNull(name);
++        ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$setPlayerListName(name.equals(getName()) ? null : CraftChatMessage.fromStringOrNull(name));
+         for (ServerPlayer player : (List<ServerPlayer>) server.getHandle().players) {
+-            if (player.getBukkitEntity().canSee(this)) {
++            if (((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerEntityBridge) player).bridge$getBukkitEntity().canSee(this)) {
+                 player.connection.send(new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME, this.getHandle()));
+             }
+         }
+@@ -592,7 +591,7 @@
+         org.spigotmc.AsyncCatcher.catchOp("player kick"); // Spigot
+         if (this.getHandle().connection == null) return;
+ 
+-        this.getHandle().connection.disconnect(message == null ? "" : message, org.bukkit.event.player.PlayerKickEvent.Cause.PLUGIN); // Paper - kick event cause
++        ((org.craftamethyst.luminara.common.bridge.core.network.play.ServerPlayNetHandlerBridge) this.getHandle().connection).bridge$disconnect(CraftChatMessage.fromString(message == null ? "" : message)[0], org.bukkit.event.player.PlayerKickEvent.Cause.PLUGIN);
+     }
+ 
+     // Paper start
+@@ -612,14 +611,14 @@
+         org.spigotmc.AsyncCatcher.catchOp("player kick");
+         final ServerGamePacketListenerImpl connection = this.getHandle().connection;
+         if (connection != null) {
+-            connection.disconnect(message == null ? net.kyori.adventure.text.Component.empty() : message, cause);
++            ((org.craftamethyst.luminara.common.bridge.core.network.play.ServerPlayNetHandlerBridge) connection).bridge$disconnect(message == null ? net.minecraft.network.chat.Component.empty() : io.papermc.paper.adventure.PaperAdventure.asVanilla(message), cause);
+         }
+     }
+ 
+     @Override
+     public <T> T getClientOption(com.destroystokyo.paper.ClientOption<T> type) {
+         if (com.destroystokyo.paper.ClientOption.SKIN_PARTS == type) {
+-            return type.getType().cast(new com.destroystokyo.paper.PaperSkinParts(getHandle().getEntityData().get(net.minecraft.world.entity.player.Player.DATA_PLAYER_MODE_CUSTOMISATION)));
++            return type.getType().cast(new com.destroystokyo.paper.PaperSkinParts(((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) getHandle()).bridge$getSkinParts()));
+         } else if (com.destroystokyo.paper.ClientOption.CHAT_COLORS_ENABLED == type) {
+             return type.getType().cast(getHandle().canChatInColor());
+         } else if (com.destroystokyo.paper.ClientOption.CHAT_VISIBILITY == type) {
+@@ -648,7 +647,7 @@
+         net.minecraft.world.level.Level world = ((CraftWorld) getWorld()).getHandle();
+         net.minecraft.world.entity.projectile.FireworkRocketEntity entity = new net.minecraft.world.entity.projectile.FireworkRocketEntity(world, item, getHandle());
+         return world.addFreshEntity(entity)
+-            ? (org.bukkit.entity.Firework) entity.getBukkitEntity()
++            ? (org.bukkit.entity.Firework) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$getBukkitEntity()
+             : null;
+     }
+ 
+@@ -656,7 +655,7 @@
+     public void sendOpLevel(byte level) {
+         Preconditions.checkArgument(level >= 0 && level <= 4, "Level must be within [0, 4]");
+ 
+-        this.getHandle().getServer().getPlayerList().sendPlayerPermissionLevel(this.getHandle(), level, false);
++        ((org.craftamethyst.luminara.common.bridge.core.server.management.PlayerListPaperBridge) this.getHandle().getServer().getPlayerList()).bridge$sendPlayerPermissionLevel(this.getHandle(), level, false);
+     }
+ 
+     @Override
+@@ -683,12 +682,12 @@
+         if (this.getHandle().connection == null) return;
+ 
+         // Do not directly assign here, from the packethandler we'll assign it.
+-        this.getHandle().connection.send(new ClientboundSetDefaultSpawnPositionPacket(CraftLocation.toBlockPosition(loc), loc.getYaw()));
++        ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$setCompassTarget(loc);
+     }
+ 
+     @Override
+     public Location getCompassTarget() {
+-        return this.getHandle().compassTarget;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$getCompassTarget();
+     }
+ 
+     @Override
+@@ -698,19 +697,18 @@
+         if (this.getHandle().connection == null) return;
+ 
+         // Paper start - Improve chat handling
+-        if (ServerGamePacketListenerImpl.isChatMessageIllegal(msg)) {
+-            this.getHandle().connection.disconnect(Component.translatable("multiplayer.disconnect.illegal_characters"), org.bukkit.event.player.PlayerKickEvent.Cause.ILLEGAL_CHARACTERS); // Paper - kick event causes
++        if (((org.craftamethyst.luminara.common.bridge.core.network.play.ServerPlayNetHandlerBridge) this.getHandle().connection).bridge$isChatMessageIllegal(msg)) {
++            ((org.craftamethyst.luminara.common.bridge.core.network.play.ServerPlayNetHandlerBridge) this.getHandle().connection).bridge$disconnect(Component.translatable("multiplayer.disconnect.illegal_characters"), org.bukkit.event.player.PlayerKickEvent.Cause.ILLEGAL_CHARACTERS);
++            return;
++        }
++        if (msg.startsWith("/")) {
++            this.getHandle().getServer().getCommands().performPrefixedCommand(this.getHandle().createCommandSourceStack(), msg);
+         } else {
+-            if (msg.startsWith("/")) {
+-                this.getHandle().connection.handleCommand(msg);
+-            } else {
+-                final PlayerChatMessage playerChatMessage = PlayerChatMessage.system(msg).withResult(new net.minecraft.network.chat.ChatDecorator.ModernResult(Component.literal(msg), true, false));
+-                // TODO chat decorating
+-                // TODO text filtering
+-                this.getHandle().connection.chat(msg, playerChatMessage, false);
+-            }
++            final PlayerChatMessage playerChatMessage = PlayerChatMessage.system(msg);
++            ((org.craftamethyst.luminara.common.bridge.core.network.PlayerChatMessageBridge) (Object) playerChatMessage)
++                    .bridge$setPaperDecorationResult(new io.papermc.paper.adventure.ChatDecorationProcessor.ModernResult(Component.literal(msg), true, false));
++            new io.papermc.paper.adventure.ChatProcessor(this.getHandle().getServer(), this.getHandle(), playerChatMessage, false).process();
+         }
+-        // Paper end
+     }
+ 
+     @Override
+@@ -911,7 +909,7 @@
+ 
+         for (Map.Entry<? extends io.papermc.paper.math.Position, BlockData> entry : blockChanges.entrySet()) {
+             BlockData blockData = entry.getValue();
+-            BlockPos blockPos = io.papermc.paper.util.MCUtil.toBlockPos(entry.getKey());
++            BlockPos blockPos = new BlockPos(entry.getKey().blockX(), entry.getKey().blockY(), entry.getKey().blockZ());
+             SectionPos sectionPos = SectionPos.of(blockPos);
+ 
+             it.unimi.dsi.fastutil.shorts.Short2ObjectMap<net.minecraft.world.level.block.state.BlockState> sectionData = sectionMap.computeIfAbsent(sectionPos, key -> new it.unimi.dsi.fastutil.shorts.Short2ObjectArrayMap<>());
+@@ -922,8 +920,11 @@
+             SectionPos sectionPos = entry.getKey();
+             it.unimi.dsi.fastutil.shorts.Short2ObjectMap<net.minecraft.world.level.block.state.BlockState> blockData = entry.getValue();
+ 
+-            net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket packet = new net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket(sectionPos, blockData);
+-            this.getHandle().connection.send(packet);
++            for (it.unimi.dsi.fastutil.shorts.Short2ObjectMap.Entry<net.minecraft.world.level.block.state.BlockState> state : blockData.short2ObjectEntrySet()) {
++                short packed = state.getShortKey();
++                BlockPos position = new BlockPos(sectionPos.minBlockX() + (packed & 15), sectionPos.minBlockY() + ((packed >> 8) & 15), sectionPos.minBlockZ() + ((packed >> 4) & 15));
++                this.getHandle().connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(position, state.getValue()));
++            }
+         }
+     }
+     // Paper end
+@@ -954,8 +955,12 @@
+         // Construct the packets using the data allocated above and send then to the players
+         for (Map.Entry<SectionPos, ChunkSectionChanges> entry : changes.entrySet()) {
+             ChunkSectionChanges chunkChanges = entry.getValue();
+-            ClientboundSectionBlocksUpdatePacket packet = new ClientboundSectionBlocksUpdatePacket(entry.getKey(), chunkChanges.positions(), chunkChanges.blockData().toArray(net.minecraft.world.level.block.state.BlockState[]::new));
+-            this.getHandle().connection.send(packet);
++            int i = 0;
++            for (it.unimi.dsi.fastutil.shorts.ShortIterator positions = chunkChanges.positions().iterator(); positions.hasNext(); ++i) {
++                short packed = positions.nextShort();
++                BlockPos position = new BlockPos(entry.getKey().minBlockX() + (packed & 15), entry.getKey().minBlockY() + ((packed >> 8) & 15), entry.getKey().minBlockZ() + ((packed >> 4) & 15));
++                this.getHandle().connection.send(new ClientboundBlockUpdatePacket(position, chunkChanges.blockData().get(i)));
++            }
+         }
+     }
+ 
+@@ -1231,12 +1236,12 @@
+ 
+     @Override
+     public boolean hasSeenWinScreen() {
+-        return getHandle().seenCredits;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) getHandle()).bridge$hasSeenCredits();
+     }
+ 
+     @Override
+     public void setHasSeenWinScreen(boolean hasSeenWinScreen) {
+-        getHandle().seenCredits = hasSeenWinScreen;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) getHandle()).bridge$setSeenCredits(hasSeenWinScreen);
+     }
+     // Paper end
+ 
+@@ -1307,19 +1312,24 @@
+     @Override
+     public boolean teleport(Location location, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause, io.papermc.paper.entity.TeleportFlag... flags) {
+         java.util.Set<net.minecraft.world.entity.RelativeMovement> relativeArguments;
++        java.util.Set<io.papermc.paper.entity.TeleportFlag.Relative> relativeTeleportationFlags;
+         java.util.Set<io.papermc.paper.entity.TeleportFlag> allFlags;
+         if (flags.length == 0) {
+             relativeArguments = Set.of();
++            relativeTeleportationFlags = Set.of();
+             allFlags = Set.of();
+         } else {
+             relativeArguments = java.util.EnumSet.noneOf(net.minecraft.world.entity.RelativeMovement.class);
++            relativeTeleportationFlags = java.util.EnumSet.noneOf(io.papermc.paper.entity.TeleportFlag.Relative.class);
+             allFlags = new HashSet<>();
+             for (io.papermc.paper.entity.TeleportFlag flag : flags) {
+                 if (flag instanceof io.papermc.paper.entity.TeleportFlag.Relative relativeTeleportFlag) {
+                     relativeArguments.add(toNmsRelativeFlag(relativeTeleportFlag));
++                    relativeTeleportationFlags.add(relativeTeleportFlag);
+                 }
+                 allFlags.add(flag);
+             }
++            relativeTeleportationFlags = java.util.Collections.unmodifiableSet(relativeTeleportationFlags);
+         }
+         boolean dismount = !allFlags.contains(io.papermc.paper.entity.TeleportFlag.EntityState.RETAIN_VEHICLE);
+         boolean ignorePassengers = allFlags.contains(io.papermc.paper.entity.TeleportFlag.EntityState.RETAIN_PASSENGERS);
+@@ -1358,7 +1368,7 @@
+         // To = Players new Location if Teleport is Successful
+         Location to = location;
+         // Create & Call the Teleport Event.
+-        PlayerTeleportEvent event = new PlayerTeleportEvent(this, from, to, cause);
++        PlayerTeleportEvent event = new PlayerTeleportEvent(this, from, to, cause, relativeTeleportationFlags);
+         server.getPluginManager().callEvent(event);
+ 
+         // Return False to inform the Plugin that the Teleport was unsuccessful/cancelled.
+@@ -1384,15 +1394,14 @@
+ 
+         // Close any foreign inventory
+         if (this.getHandle().containerMenu != this.getHandle().inventoryMenu && !allFlags.contains(io.papermc.paper.entity.TeleportFlag.EntityState.RETAIN_OPEN_INVENTORY)) { // Paper
+-            this.getHandle().closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason.TELEPORT); // Paper
++            ((org.craftamethyst.luminara.common.bridge.core.entity.player.PaperServerPlayerBridge) this.getHandle()).bridge$closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason.TELEPORT);
+         }
+ 
+         // Check if the fromWorld and toWorld are the same.
+         if (fromWorld == toWorld) {
+-            entity.connection.internalTeleport(to.getX(), to.getY(), to.getZ(), to.getYaw(), to.getPitch(), relativeArguments); // Paper - Teleport API
++            ((org.craftamethyst.luminara.common.bridge.core.network.play.ServerPlayNetHandlerBridge) entity.connection).bridge$internalTeleport(to.getX(), to.getY(), to.getZ(), to.getYaw(), to.getPitch(), relativeArguments);
+         } else {
+-            // The respawn reason should never be used if the passed location is non null.
+-            server.getHandle().respawn(entity, toWorld, true, to, !toWorld.paperConfig().environment.disableTeleportationSuffocationCheck, null); // Paper
++            return ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerEntityBridge) entity).bridge$teleportAfterEvent(toWorld, to, relativeArguments, cause);
+         }
+         return true;
+     }
+@@ -1435,13 +1444,13 @@
+ 
+     @Override
+     public void setSleepingIgnored(boolean isSleeping) {
+-        this.getHandle().fauxSleeping = isSleeping;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$setFauxSleeping(isSleeping);
+         ((CraftWorld) getWorld()).getHandle().updateSleepingPlayerList();
+     }
+ 
+     @Override
+     public boolean isSleepingIgnored() {
+-        return this.getHandle().fauxSleeping;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$isFauxSleeping();
+     }
+ 
+     @Override
+@@ -1453,7 +1462,7 @@
+             Optional<Vec3> spawnLoc = net.minecraft.world.entity.player.Player.findRespawnPositionAndUseSpawnBlock(world, bed, this.getHandle().getRespawnAngle(), this.getHandle().isRespawnForced(), true);
+             if (spawnLoc.isPresent()) {
+                 Vec3 vec = spawnLoc.get();
+-                return CraftLocation.toBukkit(vec, world.getWorld(), this.getHandle().getRespawnAngle(), 0);
++                return CraftLocation.toBukkit(vec, ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$getWorld(), this.getHandle().getRespawnAngle(), 0);
+             }
+         }
+         return null;
+@@ -1466,13 +1475,8 @@
+ 
+     @Override
+     public void setBedSpawnLocation(Location location, boolean override) {
+-        if (location == null) {
+-            this.getHandle().setRespawnPosition(null, null, 0.0F, override, false, com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause.PLUGIN); // Paper - PlayerSetSpawnEvent
+-        } else {
+-            this.getHandle().setRespawnPosition(((CraftWorld) location.getWorld()).getHandle().dimension(), CraftLocation.toBlockPosition(location), location.getYaw(), override, false, com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause.PLUGIN); // Paper - PlayerSetSpawnEvent
+-        }
++        this.getHandle().setRespawnPosition(location == null ? null : ((CraftWorld) location.getWorld()).getHandle().dimension(), location == null ? null : CraftLocation.toBlockPosition(location), location == null ? 0.0F : location.getYaw(), override, false);
+     }
+-
+     @Override
+     public Location getBedLocation() {
+         Preconditions.checkState(isSleeping(), "Not sleeping");
+@@ -1584,25 +1588,27 @@
+         CraftStatistic.setStatistic(this.getHandle().getStats(), statistic, entityType, newValue);
+     }
+ 
+-    @Override
+     public void setPlayerTime(long time, boolean relative) {
+-        this.getHandle().timeOffset = time;
+-        this.getHandle().relativeTime = relative;
++        org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge state = (org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle();
++        state.bridge$setTimeOffset(time - (relative ? this.getWorld().getTime() : 0L));
++        state.bridge$setRelativeTime(relative);
++        this.getHandle().connection.send(new net.minecraft.network.protocol.game.ClientboundSetTimePacket(this.getHandle().level().getGameTime(), this.getPlayerTime(), false));
+     }
+ 
+     @Override
+     public long getPlayerTimeOffset() {
+-        return this.getHandle().timeOffset;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$getTimeOffset();
+     }
+ 
+     @Override
+     public long getPlayerTime() {
+-        return this.getHandle().getPlayerTime();
++        long worldTime = this.getWorld().getTime();
++        return this.isPlayerTimeRelative() ? worldTime + this.getPlayerTimeOffset() : worldTime - worldTime % 24000L + this.getPlayerTimeOffset();
+     }
+ 
+     @Override
+     public boolean isPlayerTimeRelative() {
+-        return this.getHandle().relativeTime;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$isRelativeTime();
+     }
+ 
+     @Override
+@@ -1612,12 +1618,15 @@
+ 
+     @Override
+     public void setPlayerWeather(WeatherType type) {
+-        this.getHandle().setPlayerWeather(type, true);
++        org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge state = (org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle();
++        state.bridge$setPlayerWeather(type);
++        this.sendWeatherUpdate();
+     }
+ 
+     @Override
+     public WeatherType getPlayerWeather() {
+-        return this.getHandle().getPlayerWeather();
++        org.bukkit.WeatherType weather = ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$getPlayerWeather();
++        return weather == null ? null : weather;
+     }
+ 
+     @Override
+@@ -1632,8 +1641,12 @@
+ 
+     @Override
+     public void resetPlayerWeather() {
+-        this.getHandle().resetPlayerWeather();
++        ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$resetPlayerWeather();
++        this.sendWeatherUpdate();
+     }
++    private void sendWeatherUpdate() {
++        ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$updatePlayerWeather();
++    }
+ 
+     @Override
+     public boolean isBanned() {
+@@ -1713,7 +1726,8 @@
+         Preconditions.checkArgument(mode != null, "GameMode cannot be null");
+         if (this.getHandle().connection == null) return;
+ 
+-        this.getHandle().setGameMode(GameType.byId(mode.getValue()), org.bukkit.event.player.PlayerGameModeChangeEvent.Cause.PLUGIN, null); // Paper
++        ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$setGameModeChangeCause(org.bukkit.event.player.PlayerGameModeChangeEvent.Cause.PLUGIN, null);
++        this.getHandle().setGameMode(GameType.byId(mode.getValue()));
+     }
+ 
+     @Override
+@@ -1739,11 +1753,12 @@
+         if (!itemstack.isEmpty() && itemstack.getItem().canBeDepleted()) {
+             net.minecraft.world.entity.ExperienceOrb orb = net.minecraft.world.entity.EntityType.EXPERIENCE_ORB.create(handle.level());
+             orb.value = amount;
+-            orb.spawnReason = org.bukkit.entity.ExperienceOrb.SpawnReason.CUSTOM;
++            ((org.craftamethyst.luminara.common.bridge.core.entity.ExperienceOrbBridge) orb).bridge$setSpawnReason(org.bukkit.entity.ExperienceOrb.SpawnReason.CUSTOM);
+             orb.setPosRaw(handle.getX(), handle.getY(), handle.getZ());
+ 
+-            int i = Math.min(orb.xpToDurability(amount), itemstack.getDamageValue());
+-            org.bukkit.event.player.PlayerItemMendEvent event = org.bukkit.craftbukkit.v1_20_R1.event.CraftEventFactory.callPlayerItemMendEvent(handle, orb, itemstack, stackEntry.getKey(), i, orb::durabilityToXp); // Paper
++            org.craftamethyst.luminara.common.bridge.core.entity.ExperienceOrbBridge orbBridge = (org.craftamethyst.luminara.common.bridge.core.entity.ExperienceOrbBridge) orb;
++            int i = Math.min(orbBridge.bridge$xpToDurability(amount), itemstack.getDamageValue());
++            org.bukkit.event.player.PlayerItemMendEvent event = org.bukkit.craftbukkit.v1_20_R1.event.CraftEventFactory.callPlayerItemMendEvent(handle, orb, itemstack, stackEntry.getKey(), i, orbBridge::bridge$durabilityToXp); // Paper
+             i = event.getRepairAmount();
+             orb.discard();
+             if (!event.isCancelled()) {
+@@ -1896,7 +1911,7 @@
+         // Remove the hidden entity from this player user list, if they're on it
+         if (other instanceof ServerPlayer) {
+             ServerPlayer otherPlayer = (ServerPlayer) other;
+-            if (otherPlayer.sentListPacket) {
++            if (((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) otherPlayer).bridge$hasSentListPacket()) {
+                 this.getHandle().connection.send(new ClientboundPlayerInfoRemovePacket(List.of(otherPlayer.getUUID())));
+             }
+         }
+@@ -1981,7 +1996,7 @@
+                 otherPlayer.setUUID(uuidOverride);
+             }
+             // Paper end
+-            this.getHandle().connection.send(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(otherPlayer), this.getHandle())); // Paper
++            this.getHandle().connection.send(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(otherPlayer)));
+             if (original != null) otherPlayer.setUUID(original); // Paper - uuid override
+         }
+ 
+@@ -1996,28 +2011,28 @@
+     @Override
+     public void setPlayerProfile(com.destroystokyo.paper.profile.PlayerProfile profile) {
+         ServerPlayer self = this.getHandle();
+-        GameProfile gameProfile = com.destroystokyo.paper.profile.CraftPlayerProfile.asAuthlibCopy(profile);
+-        if (!self.sentListPacket) {
+-            self.gameProfile = gameProfile;
++        GameProfile gameProfile = ((com.destroystokyo.paper.profile.SharedPlayerProfile) profile).buildGameProfile();
++        if (!((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) self).bridge$hasSentListPacket()) {
++            ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) self).bridge$setGameProfile(gameProfile);
+             return;
+         }
+         List<ServerPlayer> players = this.server.getServer().getPlayerList().players;
+         // First unregister the player for all players with the OLD game profile
+         for (ServerPlayer player : players) {
+-            CraftPlayer bukkitPlayer = player.getBukkitEntity();
++            CraftPlayer bukkitPlayer = (CraftPlayer) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) player).bridge$getBukkitEntity();
+             if (bukkitPlayer.canSee(this)) {
+                 bukkitPlayer.unregisterEntity(self);
+             }
+         }
+ 
+         // Set the game profile here, we should have unregistered the entity via iterating all player entities above.
+-        self.gameProfile = gameProfile;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) self).bridge$setGameProfile(gameProfile);
+ 
+         // Re-register the game profile for all players
+         for (ServerPlayer player : players) {
+-            CraftPlayer bukkitPlayer = player.getBukkitEntity();
++            CraftPlayer bukkitPlayer = (CraftPlayer) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) player).bridge$getBukkitEntity();
+             if (bukkitPlayer.canSee(this)) {
+-                bukkitPlayer.trackAndShowEntity(self.getBukkitEntity(), gameProfile.getId());
++                bukkitPlayer.trackAndShowEntity(((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) self).bridge$getBukkitEntity(), gameProfile.getId());
+             }
+         }
+ 
+@@ -2038,7 +2053,7 @@
+     }
+     // Paper start
+     public com.destroystokyo.paper.profile.PlayerProfile getPlayerProfile() {
+-        return new com.destroystokyo.paper.profile.CraftPlayerProfile(this).clone();
++        return new org.bukkit.craftbukkit.v1_20_R1.profile.CraftPlayerProfile(this.getProfile()).clone();
+     }
+ 
+     private void refreshPlayer() {
+@@ -2051,8 +2066,8 @@
+         ServerLevel worldserver = handle.serverLevel();
+         connection.send(new net.minecraft.network.protocol.game.ClientboundRespawnPacket(worldserver.dimensionTypeId(), worldserver.dimension(), net.minecraft.world.level.biome.BiomeManager.obfuscateSeed(worldserver.getSeed()), handle.gameMode.getGameModeForPlayer(), handle.gameMode.getPreviousGameModeForPlayer(), worldserver.isDebug(), worldserver.isFlat(), net.minecraft.network.protocol.game.ClientboundRespawnPacket.KEEP_ALL_DATA, this.getHandle().getLastDeathLocation(), handle.getPortalCooldown()));
+         handle.onUpdateAbilities();
+-        connection.internalTeleport(loc.getX(), loc.getY(), loc.getZ(), loc.getYaw(), loc.getPitch(), java.util.Collections.emptySet());
+-        net.minecraft.server.MinecraftServer.getServer().getPlayerList().sendAllPlayerInfo(handle);
++        ((org.craftamethyst.luminara.common.bridge.core.network.play.ServerPlayNetHandlerBridge) connection).bridge$teleport(loc);
++        org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer().getPlayerList().sendAllPlayerInfo(handle);
+ 
+         // Resend their XP and effects because the respawn packet resets it
+         connection.send(new net.minecraft.network.protocol.game.ClientboundSetExperiencePacket(handle.experienceProgress, handle.totalExperience, handle.experienceLevel));
+@@ -2104,7 +2119,7 @@
+         if (!this.canSee(other)) return false;
+ 
+         if (unlistedEntities.add(other.getUniqueId())) {
+-            this.getHandle().connection.send(ClientboundPlayerInfoUpdatePacket.updateListed(other.getUniqueId(), false));
++            this.getHandle().connection.send(new ClientboundPlayerInfoRemovePacket(List.of(other.getUniqueId())));
+             return true;
+         } else {
+             return false;
+@@ -2119,7 +2134,7 @@
+         if (!this.canSee(other)) throw new IllegalStateException("Player cannot see other player");
+ 
+         if (this.unlistedEntities.remove(other.getUniqueId())) {
+-            this.getHandle().connection.send(ClientboundPlayerInfoUpdatePacket.updateListed(other.getUniqueId(), true));
++            this.getHandle().connection.send(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(((CraftPlayer) other).getHandle())));
+             return true;
+         } else {
+             return false;
+@@ -2185,7 +2200,7 @@
+     // Paper start
+     @Override
+     public long getLastLogin() {
+-        return getHandle().loginTime;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) getHandle()).bridge$getLoginTime();
+     }
+ 
+     @Override
+@@ -2206,11 +2221,11 @@
+ 
+             if (data.contains("newExp")) {
+                 ServerPlayer handle = this.getHandle();
+-                handle.newExp = data.getInt("newExp");
+-                handle.newTotalExp = data.getInt("newTotalExp");
+-                handle.newLevel = data.getInt("newLevel");
+-                handle.expToDrop = data.getInt("expToDrop");
+-                handle.keepLevel = data.getBoolean("keepLevel");
++                ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) handle).bridge$setNewExp(data.getInt("newExp"));
++                ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) handle).bridge$setNewTotalExp(data.getInt("newTotalExp"));
++                ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) handle).bridge$setNewLevel(data.getInt("newLevel"));
++                ((org.craftamethyst.luminara.common.bridge.core.entity.LivingEntityBridge) handle).bridge$setExpToDrop(data.getInt("expToDrop"));
++                ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) handle).bridge$setKeepLevel(data.getBoolean("keepLevel"));
+             }
+         }
+     }
+@@ -2224,11 +2239,11 @@
+ 
+         CompoundTag data = nbttagcompound.getCompound("bukkit");
+         ServerPlayer handle = this.getHandle();
+-        data.putInt("newExp", handle.newExp);
+-        data.putInt("newTotalExp", handle.newTotalExp);
+-        data.putInt("newLevel", handle.newLevel);
+-        data.putInt("expToDrop", handle.expToDrop);
+-        data.putBoolean("keepLevel", handle.keepLevel);
++        data.putInt("newExp", ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) handle).bridge$getNewExp());
++        data.putInt("newTotalExp", ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) handle).bridge$getNewTotalExp());
++        data.putInt("newLevel", ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) handle).bridge$getNewLevel());
++        data.putInt("expToDrop", ((org.craftamethyst.luminara.common.bridge.core.entity.LivingEntityBridge) handle).bridge$getExpToDrop());
++        data.putBoolean("keepLevel", ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) handle).bridge$getKeepLevel());
+         data.putLong("firstPlayed", this.getFirstPlayed());
+         data.putLong("lastPlayed", System.currentTimeMillis());
+         data.putString("lastKnownName", handle.getScoreboardName());
+@@ -2239,7 +2254,7 @@
+         }
+ 
+         CompoundTag paper = nbttagcompound.getCompound("Paper");
+-        paper.putLong("LastLogin", handle.loginTime);
++        paper.putLong("LastLogin", ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) handle).bridge$getLoginTime());
+         paper.putLong("LastSeen", System.currentTimeMillis());
+         // Paper end
+     }
+@@ -2397,7 +2412,7 @@
+     @Override
+     public boolean setWindowProperty(Property prop, int value) {
+         AbstractContainerMenu container = this.getHandle().containerMenu;
+-        if (container.getBukkitView().getType() != prop.getType()) {
++        if (((org.craftamethyst.luminara.common.bridge.core.inventory.container.ContainerBridge) container).bridge$getBukkitView().getType() != prop.getType()) {
+             return false;
+         }
+         container.setData(prop.getId(), value);
+@@ -2443,13 +2458,13 @@
+     // Paper start - flying fall damage
+     @Override
+     public void setFlyingFallDamage(@NotNull net.kyori.adventure.util.TriState flyingFallDamage) {
+-        getHandle().flyingFallDamage = flyingFallDamage;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) getHandle()).bridge$setFlyingFallDamage(flyingFallDamage);
+     }
+ 
+     @NotNull
+     @Override
+     public net.kyori.adventure.util.TriState hasFlyingFallDamage() {
+-        return getHandle().flyingFallDamage;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) getHandle()).bridge$getFlyingFallDamage();
+     }
+     // Paper end
+ 
+@@ -2585,7 +2600,7 @@
+         }
+         this.getHandle().getEntityData().set(net.minecraft.world.entity.LivingEntity.DATA_HEALTH_ID, (float) this.getScaledHealth());
+ 
+-        this.getHandle().maxHealthCache = getMaxHealth();
++        ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$setMaxHealthCache(getMaxHealth());
+     }
+ 
+     @Override
+@@ -2598,8 +2613,8 @@
+         FoodData foodData = this.getHandle().getFoodData();
+         // Paper start - cancellable death event
+         ClientboundSetHealthPacket packet = new ClientboundSetHealthPacket(this.getScaledHealth(), foodData.getFoodLevel(), foodData.getSaturationLevel());
+-        if (this.getHandle().queueHealthUpdatePacket) {
+-            this.getHandle().queuedHealthUpdatePacket = packet;
++        if (((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$queueHealthUpdatePacket()) {
++            ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$setQueuedHealthUpdatePacket(packet);
+         } else {
+             this.getHandle().connection.send(packet);
+         }
+@@ -2632,7 +2647,7 @@
+     @Override
+     public org.bukkit.entity.Entity getSpectatorTarget() {
+         Entity followed = this.getHandle().getCamera();
+-        return followed == this.getHandle() ? null : followed.getBukkitEntity();
++        return followed == this.getHandle() ? null : ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) followed).bridge$getBukkitEntity();
+     }
+ 
+     @Override
+@@ -2746,13 +2761,13 @@
+ 
+     @Override
+     public int getClientViewDistance() {
+-        return (this.getHandle().clientViewDistance == null) ? Bukkit.getViewDistance() : this.getHandle().clientViewDistance;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$getClientViewDistance(Bukkit.getViewDistance());
+     }
+ 
+     // Paper start
+     @Override
+     public java.util.Locale locale() {
+-        return getHandle().adventure$locale;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) getHandle()).bridge$getAdventureLocale();
+     }
+     // Paper end
+     @Override
+@@ -2763,19 +2778,19 @@
+     @Override
+     public String getLocale() {
+         // Paper start - Locale change event
+-        final String locale = this.getHandle().locale;
++        final String locale = ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$getLocale();
+         return locale != null ? locale : "en_us";
+         // Paper end
+     }
+ 
+     // Paper start
+     public void setAffectsSpawning(boolean affects) {
+-        this.getHandle().affectsSpawning = affects;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$setAffectsSpawning(affects);
+     }
+ 
+     @Override
+     public boolean getAffectsSpawning() {
+-        return this.getHandle().affectsSpawning;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$getAffectsSpawning();
+     }
+ 
+     @Override
+@@ -2861,13 +2876,13 @@
+     // Paper start
+     @Override
+     public net.kyori.adventure.text.Component displayName() {
+-        return this.getHandle().adventure$displayName;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$getAdventureDisplayName();
+     }
+ 
+     @Override
+     public void displayName(final net.kyori.adventure.text.Component displayName) {
+-        this.getHandle().adventure$displayName = displayName != null ? displayName : net.kyori.adventure.text.Component.text(this.getName());
+-        this.getHandle().displayName = null;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$setAdventureDisplayName(displayName != null ? displayName : net.kyori.adventure.text.Component.text(this.getName()));
++        ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$setLegacyDisplayName(null);
+     }
+ 
+     @Override
+@@ -2900,25 +2915,12 @@
+     public void sendMessage(net.kyori.adventure.chat.SignedMessage signedMessage, net.kyori.adventure.chat.ChatType.Bound boundChatType) {
+         if (getHandle().connection == null) return;
+ 
+-        if (signedMessage instanceof PlayerChatMessage.AdventureView view) {
+-            this.getHandle().sendChatMessage(net.minecraft.network.chat.OutgoingChatMessage.create(view.playerChatMessage()), this.getHandle().isTextFilteringEnabled(), this.toHandle(boundChatType));
+-            return;
+-        }
+         net.kyori.adventure.text.Component message = signedMessage.unsignedContent() == null ? net.kyori.adventure.text.Component.text(signedMessage.message()) : signedMessage.unsignedContent();
+         if (signedMessage.isSystem()) {
+             this.sendMessage(message, boundChatType);
+         } else {
+             super.sendMessage(signedMessage, boundChatType);
+         }
+-//        net.minecraft.network.chat.PlayerChatMessage playerChatMessage = new net.minecraft.network.chat.PlayerChatMessage(
+-//            null, // TODO:
+-//            new net.minecraft.network.chat.MessageSignature(signedMessage.signature().bytes()),
+-//            null, // TODO
+-//            io.papermc.paper.adventure.PaperAdventure.asVanilla(signedMessage.unsignedContent()),
+-//            net.minecraft.network.chat.FilterMask.PASS_THROUGH
+-//        );
+-//
+-//        this.getHandle().sendChatMessage(net.minecraft.network.chat.OutgoingChatMessage.create(playerChatMessage), this.getHandle().isTextFilteringEnabled(), this.toHandle(boundChatType));
+     }
+ 
+     @Deprecated(forRemoval = true)
+@@ -2926,14 +2928,12 @@
+     public void sendMessage(final net.kyori.adventure.identity.Identity identity, final net.kyori.adventure.text.Component message, final net.kyori.adventure.audience.MessageType type) {
+         if (getHandle().connection == null) return;
+         final net.minecraft.core.Registry<net.minecraft.network.chat.ChatType> chatTypeRegistry = this.getHandle().level().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.CHAT_TYPE);
+-        this.getHandle().connection.send(new net.minecraft.network.protocol.game.ClientboundSystemChatPacket(message, false));
++        this.getHandle().connection.send(new net.minecraft.network.protocol.game.ClientboundSystemChatPacket(io.papermc.paper.adventure.PaperAdventure.asVanilla(message), false));
+     }
+ 
+     @Override
+     public void sendActionBar(final net.kyori.adventure.text.Component message) {
+-        final net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket packet = new net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket((net.minecraft.network.chat.Component) null);
+-        packet.adventure$text = message;
+-        this.getHandle().connection.send(packet);
++        this.getHandle().connection.send(new net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket(io.papermc.paper.adventure.PaperAdventure.asVanilla(message)));
+     }
+ 
+     @Override
+@@ -2958,10 +2958,7 @@
+     private void adventure$sendPlayerListHeaderAndFooter() {
+         final ServerGamePacketListenerImpl connection = this.getHandle().connection;
+         if (connection == null) return;
+-        final ClientboundTabListPacket packet = new ClientboundTabListPacket(null, null);
+-        packet.adventure$header = (this.playerListHeader == null) ? net.kyori.adventure.text.Component.empty() : this.playerListHeader;
+-        packet.adventure$footer = (this.playerListFooter == null) ? net.kyori.adventure.text.Component.empty() : this.playerListFooter;
+-        connection.send(packet);
++        connection.send(new ClientboundTabListPacket((this.playerListHeader == null) ? net.minecraft.network.chat.Component.empty() : io.papermc.paper.adventure.PaperAdventure.asVanilla(this.playerListHeader), (this.playerListFooter == null) ? net.minecraft.network.chat.Component.empty() : io.papermc.paper.adventure.PaperAdventure.asVanilla(this.playerListFooter)));
+     }
+ 
+     @Override
+@@ -2971,12 +2968,8 @@
+         if (times != null) {
+             connection.send(new ClientboundSetTitlesAnimationPacket(ticks(times.fadeIn()), ticks(times.stay()), ticks(times.fadeOut())));
+         }
+-        final ClientboundSetSubtitleTextPacket sp = new ClientboundSetSubtitleTextPacket((net.minecraft.network.chat.Component) null);
+-        sp.adventure$text = title.subtitle();
+-        connection.send(sp);
+-        final ClientboundSetTitleTextPacket tp = new ClientboundSetTitleTextPacket((net.minecraft.network.chat.Component) null);
+-        tp.adventure$text = title.title();
+-        connection.send(tp);
++        connection.send(new ClientboundSetSubtitleTextPacket(io.papermc.paper.adventure.PaperAdventure.asVanilla(title.subtitle())));
++        connection.send(new ClientboundSetTitleTextPacket(io.papermc.paper.adventure.PaperAdventure.asVanilla(title.title())));
+     }
+ 
+     @Override
+@@ -2984,13 +2977,9 @@
+         java.util.Objects.requireNonNull(part, "part");
+         java.util.Objects.requireNonNull(value, "value");
+         if (part == net.kyori.adventure.title.TitlePart.TITLE) {
+-            final ClientboundSetTitleTextPacket tp = new ClientboundSetTitleTextPacket((net.minecraft.network.chat.Component) null);
+-            tp.adventure$text = (net.kyori.adventure.text.Component) value;
+-            this.getHandle().connection.send(tp);
++            this.getHandle().connection.send(new ClientboundSetTitleTextPacket(io.papermc.paper.adventure.PaperAdventure.asVanilla((net.kyori.adventure.text.Component) value)));
+         } else if (part == net.kyori.adventure.title.TitlePart.SUBTITLE) {
+-            final ClientboundSetSubtitleTextPacket sp = new ClientboundSetSubtitleTextPacket((net.minecraft.network.chat.Component) null);
+-            sp.adventure$text = (net.kyori.adventure.text.Component) value;
+-            this.getHandle().connection.send(sp);
++            this.getHandle().connection.send(new ClientboundSetSubtitleTextPacket(io.papermc.paper.adventure.PaperAdventure.asVanilla((net.kyori.adventure.text.Component) value)));
+         } else if (part == net.kyori.adventure.title.TitlePart.TIMES) {
+             final net.kyori.adventure.title.Title.Times times = (net.kyori.adventure.title.Title.Times) value;
+             this.getHandle().connection.send(new ClientboundSetTitlesAnimationPacket(ticks(times.fadeIn()), ticks(times.stay()), ticks(times.fadeOut())));
+@@ -3077,7 +3066,7 @@
+ 
+     @Override
+     public void openBook(final net.kyori.adventure.inventory.Book book) {
+-        final java.util.Locale locale = this.getHandle().adventure$locale;
++        final java.util.Locale locale = ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerPaperStateBridge) this.getHandle()).bridge$getAdventureLocale();
+         final net.minecraft.world.item.ItemStack item = io.papermc.paper.adventure.PaperAdventure.asItemStack(book, locale);
+         final ServerPlayer player = this.getHandle();
+         final ServerGamePacketListenerImpl connection = player.connection;
+@@ -3135,7 +3124,7 @@
+         @Override
+         public InetSocketAddress getRawAddress()
+         {
+-            return (InetSocketAddress) CraftPlayer.this.getHandle().connection.getRawAddress();
++            return (InetSocketAddress) ((org.craftamethyst.luminara.common.bridge.core.network.play.ServerPlayNetHandlerBridge) CraftPlayer.this.getHandle().connection).bridge$getRemoteAddress();
+         }
+ 
+         @Override
+@@ -3143,7 +3132,7 @@
+         {
+             if ( CraftPlayer.this.getHealth() <= 0 && CraftPlayer.this.isOnline() )
+             {
+-                server.getServer().getPlayerList().respawn( CraftPlayer.this.getHandle(), false, org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.PLUGIN );
++                ((org.craftamethyst.luminara.common.bridge.core.server.management.PlayerListPaperBridge) server.getServer().getPlayerList()).bridge$respawn(CraftPlayer.this.getHandle(), false, org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.PLUGIN);
+             }
+         }
+ 
+@@ -3201,7 +3190,8 @@
+         public void sendMessage(net.md_5.bungee.api.ChatMessageType position, UUID sender, BaseComponent... components) {
+             if ( CraftPlayer.this.getHandle().connection == null ) return;
+ 
+-            CraftPlayer.this.getHandle().connection.send(new net.minecraft.network.protocol.game.ClientboundSystemChatPacket(components, position == net.md_5.bungee.api.ChatMessageType.ACTION_BAR));
++            net.kyori.adventure.text.Component message = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(net.md_5.bungee.api.chat.TextComponent.toLegacyText(components));
++            CraftPlayer.this.getHandle().connection.send(new net.minecraft.network.protocol.game.ClientboundSystemChatPacket(io.papermc.paper.adventure.PaperAdventure.asVanilla(message), position == net.md_5.bungee.api.ChatMessageType.ACTION_BAR));
+         }
+ 
+         // Paper start
+@@ -3216,7 +3206,7 @@
+     // Paper start - brand support
+     @Override
+     public String getClientBrandName() {
+-        return getHandle().connection != null ? getHandle().connection.getClientBrandName() : null;
++        return getHandle().connection != null ? ((org.craftamethyst.luminara.common.bridge.core.network.play.ServerPlayNetHandlerBridge) getHandle().connection).bridge$getClientBrandName() : null;
+     }
+     // Paper end
+ 
+@@ -3228,37 +3218,37 @@
+ 
+     @Override
+     public int getWardenWarningCooldown() {
+-        return this.getHandle().wardenSpawnTracker.cooldownTicks;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.player.WardenSpawnTrackerBridge) this.getHandle().getWardenSpawnTracker().orElseThrow()).bridge$getCooldownTicks();
+     }
+ 
+     @Override
+     public void setWardenWarningCooldown(int cooldown) {
+-        this.getHandle().wardenSpawnTracker.cooldownTicks = Math.max(cooldown, 0);
++        ((org.craftamethyst.luminara.common.bridge.core.entity.player.WardenSpawnTrackerBridge) this.getHandle().getWardenSpawnTracker().orElseThrow()).bridge$setCooldownTicks(Math.max(cooldown, 0));
+     }
+ 
+     @Override
+     public int getWardenTimeSinceLastWarning() {
+-        return this.getHandle().wardenSpawnTracker.ticksSinceLastWarning;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.player.WardenSpawnTrackerBridge) this.getHandle().getWardenSpawnTracker().orElseThrow()).bridge$getTicksSinceLastWarning();
+     }
+ 
+     @Override
+     public void setWardenTimeSinceLastWarning(int time) {
+-        this.getHandle().wardenSpawnTracker.ticksSinceLastWarning = time;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.player.WardenSpawnTrackerBridge) this.getHandle().getWardenSpawnTracker().orElseThrow()).bridge$setTicksSinceLastWarning(time);
+     }
+ 
+     @Override
+     public int getWardenWarningLevel() {
+-        return this.getHandle().wardenSpawnTracker.getWarningLevel();
++        return this.getHandle().getWardenSpawnTracker().orElseThrow().getWarningLevel();
+     }
+ 
+     @Override
+     public void setWardenWarningLevel(int warningLevel) {
+-        this.getHandle().wardenSpawnTracker.setWarningLevel(warningLevel);
++        this.getHandle().getWardenSpawnTracker().orElseThrow().setWarningLevel(warningLevel);
+     }
+ 
+     @Override
+     public void increaseWardenWarningLevel() {
+-        this.getHandle().wardenSpawnTracker.increaseWarningLevel();
++        ((org.craftamethyst.luminara.common.bridge.core.entity.player.WardenSpawnTrackerBridge) this.getHandle().getWardenSpawnTracker().orElseThrow()).bridge$increaseWarningLevel();
+     }
+     // Paper end
+ 

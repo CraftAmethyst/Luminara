@@ -1,0 +1,33 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftItem.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftItem.java
+@@ -74,12 +74,12 @@
+     // Paper Start
+     @Override
+     public boolean canMobPickup() {
+-        return item.canMobPickup;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.PaperItemEntityBridge) item).bridge$canMobPickup();
+     }
+ 
+     @Override
+     public void setCanMobPickup(boolean canMobPickup) {
+-        item.canMobPickup = canMobPickup;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.PaperItemEntityBridge) item).bridge$setCanMobPickup(canMobPickup);
+     }
+ 
+      @Override
+@@ -105,13 +105,13 @@
+      @org.jetbrains.annotations.NotNull
+      @Override
+      public net.kyori.adventure.util.TriState getFrictionState() {
+-        return this.item.frictionState;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.PaperItemEntityBridge) this.item).bridge$getFrictionState();
+      }
+ 
+      @Override
+      public void setFrictionState(@org.jetbrains.annotations.NotNull net.kyori.adventure.util.TriState state) {
+          java.util.Objects.requireNonNull(state, "state may not be null");
+-         this.item.frictionState = state;
++         ((org.craftamethyst.luminara.common.bridge.core.entity.PaperItemEntityBridge) this.item).bridge$setFrictionState(state);
+      }
+ 
+     @Override

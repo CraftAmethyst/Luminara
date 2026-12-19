@@ -1,0 +1,40 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftItemStack.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftItemStack.java
+@@ -143,7 +143,8 @@
+         } else if (this.handle == null) {
+             this.handle = new net.minecraft.world.item.ItemStack(CraftMagicNumbers.getItem(type), 1);
+         } else {
+-            this.handle.setItem(CraftMagicNumbers.getItem(type));
++            ((org.craftamethyst.luminara.common.bridge.core.item.ItemStackMetaBridge) (Object) this.handle)
++                    .bridge$setItem(CraftMagicNumbers.getItem(type));
+             if (this.hasItemMeta()) {
+                 // This will create the appropriate item meta, which will contain all the data we intend to keep
+                 CraftItemStack.setItemMeta(this.handle, CraftItemStack.getItemMeta(this.handle));
+@@ -650,14 +651,16 @@
+         Item oldItem = item.getItem();
+         Item newItem = CraftMagicNumbers.getItem(CraftItemFactory.instance().updateMaterial(itemMeta, CraftMagicNumbers.getMaterial(oldItem)));
+         if (oldItem != newItem) {
+-            item.setItem(newItem);
++            ((org.craftamethyst.luminara.common.bridge.core.item.ItemStackMetaBridge) (Object) item)
++                    .bridge$setItem(newItem);
+         }
+ 
+         CompoundTag tag = new CompoundTag();
+         item.setTag(tag);
+ 
+         ((CraftMetaItem) itemMeta).applyToItem(tag);
+-        item.convertStack(((CraftMetaItem) itemMeta).getVersion());
++        ((org.craftamethyst.luminara.common.bridge.core.item.ItemStackMetaBridge) (Object) item)
++            .bridge$convertStack(((CraftMetaItem) itemMeta).getVersion());
+         // SpigotCraft#463 this is required now by the Vanilla client, so mimic ItemStack constructor in ensuring it
+         if (item.getItem() != null && item.getItem().canBeDepleted()) {
+             item.setDamageValue(item.getDamageValue());
+@@ -694,7 +697,7 @@
+ 
+     @Override
+     public boolean hasItemMeta() {
+-        return CraftItemStack.hasItemMeta(this.handle) && (this.handle.getDamageValue() != 0 || (this.handle.getTag() != null && this.handle.getTag().tags.size() >= (this.handle.getTag().contains(CraftMetaItem.DAMAGE.NBT) ? 2 : 1))); // Paper - keep 1.12 CraftBukkit behavior without calling getItemMeta
++        return CraftItemStack.hasItemMeta(this.handle) && (this.handle.getDamageValue() != 0 || (this.handle.getTag() != null && this.handle.getTag().getAllKeys().size() >= (this.handle.getTag().contains(CraftMetaItem.DAMAGE.NBT) ? 2 : 1))); // Paper - keep 1.12 CraftBukkit behavior without calling getItemMeta
+     }
+ 
+     static boolean hasItemMeta(net.minecraft.world.item.ItemStack item) {

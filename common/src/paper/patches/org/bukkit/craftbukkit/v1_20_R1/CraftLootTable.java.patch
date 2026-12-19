@@ -1,0 +1,57 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/CraftLootTable.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/CraftLootTable.java
+@@ -68,7 +68,7 @@
+         Container handle = craftInventory.getInventory();
+ 
+         // TODO: When events are added, call event here w/ custom reason?
+-        this.getHandle().fillInventory(handle, nmsContext, random.nextLong(), true);
++        this.getHandle().fill(handle, nmsContext, random == null ? 0L : random.nextLong());
+     }
+ 
+     @Override
+@@ -108,7 +108,7 @@
+ 
+             // SPIGOT-5603 - Use LootContext#lootingModifier
+             if (context.getLootingModifier() != LootContext.DEFAULT_LOOT_MODIFIER) {
+-                this.setMaybe(builder, LootContextParams.LOOTING_MOD, context.getLootingModifier());
++                this.setMaybe(builder, org.craftamethyst.luminara.common.mod.ArclightConstants.LOOTING_MOD, context.getLootingModifier());
+             }
+         }
+ 
+@@ -122,7 +122,7 @@
+                 nmsBuilder.optional(param);
+             }
+         }
+-        nmsBuilder.optional(LootContextParams.LOOTING_MOD);
++        nmsBuilder.optional(org.craftamethyst.luminara.common.mod.ArclightConstants.LOOTING_MOD);
+ 
+         return builder.create(this.getHandle().getParamSet());
+     }
+@@ -138,22 +138,22 @@
+         if (position == null) {
+             position = info.getParamOrNull(LootContextParams.THIS_ENTITY).position(); // Every vanilla context has origin or this_entity, see LootContextParameterSets
+         }
+-        Location location = CraftLocation.toBukkit(position, info.getLevel().getWorld());
++        Location location = CraftLocation.toBukkit(position, ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) info.getLevel()).bridge$getWorld());
+         LootContext.Builder contextBuilder = new LootContext.Builder(location);
+ 
+         if (info.hasParam(LootContextParams.KILLER_ENTITY)) {
+-            CraftEntity killer = info.getParamOrNull(LootContextParams.KILLER_ENTITY).getBukkitEntity();
++            CraftEntity killer = ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) info.getParamOrNull(LootContextParams.KILLER_ENTITY)).bridge$getBukkitEntity();
+             if (killer instanceof CraftHumanEntity) {
+                 contextBuilder.killer((CraftHumanEntity) killer);
+             }
+         }
+ 
+         if (info.hasParam(LootContextParams.THIS_ENTITY)) {
+-            contextBuilder.lootedEntity(info.getParamOrNull(LootContextParams.THIS_ENTITY).getBukkitEntity());
++            contextBuilder.lootedEntity(((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) info.getParamOrNull(LootContextParams.THIS_ENTITY)).bridge$getBukkitEntity());
+         }
+ 
+-        if (info.hasParam(LootContextParams.LOOTING_MOD)) {
+-            contextBuilder.lootingModifier(info.getParamOrNull(LootContextParams.LOOTING_MOD));
++        if (info.hasParam(org.craftamethyst.luminara.common.mod.ArclightConstants.LOOTING_MOD)) {
++            contextBuilder.lootingModifier(info.getParamOrNull(org.craftamethyst.luminara.common.mod.ArclightConstants.LOOTING_MOD));
+         }
+ 
+         contextBuilder.luck(info.getLuck());

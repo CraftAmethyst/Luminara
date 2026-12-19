@@ -1,0 +1,28 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/util/ServerShutdownThread.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/util/ServerShutdownThread.java
+@@ -13,19 +13,19 @@
+     public void run() {
+         try {
+             // Paper start - try to shutdown on main
+-            server.safeShutdown(false, false);
+-            for (int i = 1000; i > 0 && !server.hasStopped(); i -= 100) {
++            ((org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) server).bridge$safeShutdown(false, false);
++            for (int i = 1000; i > 0 && !((org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) server).bridge$hasStopped(); i -= 100) {
+                 Thread.sleep(100);
+             }
+-            if (server.hasStopped()) {
+-                while (!server.hasFullyShutdown) Thread.sleep(1000);
++            if (((org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) server).bridge$hasStopped()) {
++                while (!((org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) server).bridge$hasFullyShutdown()) Thread.sleep(1000);
+                 return;
+             }
+             // Looks stalled, close async
+             org.spigotmc.AsyncCatcher.enabled = false; // Spigot
+-            server.forceTicks = true;
++            ((org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) server).bridge$setForceTicks(true);
+             this.server.close();
+-            while (!server.hasFullyShutdown) Thread.sleep(1000);
++            while (!((org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) server).bridge$hasFullyShutdown()) Thread.sleep(1000);
+         } catch (InterruptedException e) {
+             e.printStackTrace();
+             // Paper end

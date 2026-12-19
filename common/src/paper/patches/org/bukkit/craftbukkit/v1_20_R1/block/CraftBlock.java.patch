@@ -1,0 +1,244 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/block/CraftBlock.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/block/CraftBlock.java
+@@ -65,7 +65,7 @@
+ import org.bukkit.util.RayTraceResult;
+ import org.bukkit.util.Vector;
+ 
+-public class CraftBlock implements Block {
++public class CraftBlock implements org.craftamethyst.luminara.common.bridge.bukkit.block.CraftBlockSoundGroupBridge {
+     private final net.minecraft.world.level.LevelAccessor world;
+     private final BlockPos position;
+ 
+@@ -90,9 +90,19 @@
+         return this.world;
+     }
+ 
++    private net.minecraft.world.level.Level getMinecraftWorld() {
++        if (this.world instanceof org.craftamethyst.luminara.common.bridge.core.world.IWorldBridge) {
++            return ((org.craftamethyst.luminara.common.bridge.core.world.IWorldBridge) this.world)
++                    .bridge$getMinecraftWorld();
++        }
++        return this.world instanceof net.minecraft.world.level.Level
++                ? (net.minecraft.world.level.Level) this.world
++                : ((net.minecraft.world.level.WorldGenLevel) this.world).getLevel();
++    }
++
+     @Override
+     public World getWorld() {
+-        return this.world.getMinecraftWorld().getWorld();
++        return ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.getMinecraftWorld()).bridge$getWorld();
+     }
+ 
+     public CraftWorld getCraftWorld() {
+@@ -211,7 +221,7 @@
+         } else {
+             boolean success = world.setBlock(position, blockData, 2 | 16 | 1024); // NOTIFY | NO_OBSERVER | NO_PLACE (custom)
+             if (success && world instanceof net.minecraft.world.level.Level) {
+-                world.getMinecraftWorld().sendBlockUpdated(
++                ((net.minecraft.world.level.Level) world).sendBlockUpdated(
+                         position,
+                         old,
+                         blockData,
+@@ -224,12 +234,12 @@
+ 
+     @Override
+     public Material getType() {
+-        return this.world.getBlockState(this.position).getBukkitMaterial(); // Paper - optimise getType calls
++        return org.bukkit.craftbukkit.v1_20_R1.util.CraftMagicNumbers.getMaterial(this.world.getBlockState(this.position).getBlock());
+     }
+ 
+     @Override
+     public byte getLightLevel() {
+-        return (byte) this.world.getMinecraftWorld().getMaxLocalRawBrightness(position);
++        return (byte) this.getMinecraftWorld().getMaxLocalRawBrightness(position);
+     }
+ 
+     @Override
+@@ -390,12 +400,12 @@
+ 
+     @Override
+     public boolean isBlockPowered() {
+-        return this.world.getMinecraftWorld().getDirectSignalTo(position) > 0;
++        return this.world.getDirectSignalTo(position) > 0;
+     }
+ 
+     @Override
+     public boolean isBlockIndirectlyPowered() {
+-        return this.world.getMinecraftWorld().hasNeighborSignal(position);
++        return this.world.hasNeighborSignal(position);
+     }
+ 
+     @Override
+@@ -417,12 +427,12 @@
+ 
+     @Override
+     public boolean isBlockFacePowered(BlockFace face) {
+-        return this.world.getMinecraftWorld().hasSignal(position, CraftBlock.blockFaceToNotch(face));
++        return this.world.hasSignal(position, CraftBlock.blockFaceToNotch(face));
+     }
+ 
+     @Override
+     public boolean isBlockFaceIndirectlyPowered(BlockFace face) {
+-        int power = this.world.getMinecraftWorld().getSignal(position, CraftBlock.blockFaceToNotch(face));
++        int power = this.world.getSignal(position, CraftBlock.blockFaceToNotch(face));
+ 
+         Block relative = this.getRelative(face);
+         if (relative.getType() == Material.REDSTONE_WIRE) {
+@@ -435,7 +445,7 @@
+     @Override
+     public int getBlockPower(BlockFace face) {
+         int power = 0;
+-        net.minecraft.world.level.Level world = this.world.getMinecraftWorld();
++        net.minecraft.world.level.Level world = this.getMinecraftWorld();
+         int x = this.getX();
+         int y = this.getY();
+         int z = this.getZ();
+@@ -493,7 +503,7 @@
+ 
+     @Override
+     public boolean isCollidable() {
+-        return getNMS().getBlock().hasCollision;
++        return !getNMS().getCollisionShape(this.world, this.position).isEmpty();
+     }
+     // Paper end
+ 
+@@ -529,7 +539,7 @@
+ 
+         // Modelled off EntityHuman#hasBlock
+         if (block != Blocks.AIR && (item == null || !iblockdata.requiresCorrectToolForDrops() || nmsItem.isCorrectToolForDrops(iblockdata))) {
+-            net.minecraft.world.level.block.Block.dropResources(iblockdata, this.world.getMinecraftWorld(), position, this.world.getBlockEntity(position), null, nmsItem);
++            net.minecraft.world.level.block.Block.dropResources(iblockdata, this.getMinecraftWorld(), position, this.world.getBlockEntity(position), null, nmsItem);
+             // Paper start - improve Block#breanNaturally
+             if (triggerEffect) {
+                 if (iblockdata.getBlock() instanceof net.minecraft.world.level.block.BaseFireBlock) {
+@@ -538,7 +548,7 @@
+                     this.world.levelEvent(net.minecraft.world.level.block.LevelEvent.PARTICLES_DESTROY_BLOCK, this.position, net.minecraft.world.level.block.Block.getId(iblockdata));
+                 }
+             }
+-            if (dropExperience) block.popExperience(this.world.getMinecraftWorld(), this.position, block.getExpDrop(iblockdata, this.world.getMinecraftWorld(), this.position, nmsItem, true));
++            if (dropExperience) block.popExperience((ServerLevel) this.getMinecraftWorld(), this.position, ((org.craftamethyst.luminara.common.bridge.core.block.BlockBridge) block).bridge$getExpDrop(iblockdata, (ServerLevel) this.getMinecraftWorld(), this.position, nmsItem));
+             // Paper end
+             result = true;
+         }
+@@ -551,10 +561,25 @@
+         }
+         if (result) {
+             // special cases
+-            if (block instanceof net.minecraft.world.level.block.IceBlock iceBlock) {
+-                iceBlock.afterDestroy(this.world.getMinecraftWorld(), this.position, nmsItem);
++            if (block instanceof net.minecraft.world.level.block.IceBlock) {
++                if (net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(
++                        net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH, nmsItem)
++                    <= 0) {
++                    net.minecraft.world.level.Level world = this.getMinecraftWorld();
++                    if (world.dimensionType().ultraWarm()) {
++                        world.removeBlock(this.position, false);
++                    } else {
++                        net.minecraft.world.level.block.state.BlockState below =
++                            world.getBlockState(this.position.below());
++                        if (below.blocksMotion() || below.liquid()) {
++                            world.setBlockAndUpdate(
++                                this.position, net.minecraft.world.level.block.IceBlock.meltsInto());
++                        }
++                    }
++                }
+             } else if (block instanceof net.minecraft.world.level.block.TurtleEggBlock turtleEggBlock) {
+-                turtleEggBlock.decreaseEggs(this.world.getMinecraftWorld(), this.position, iblockdata);
++                ((org.craftamethyst.luminara.common.bridge.core.world.level.block.TurtleEggBlockBridge) turtleEggBlock)
++                        .bridge$decreaseEggs(this.getMinecraftWorld(), this.position, iblockdata);
+             }
+         }
+         return destroyed && result;
+@@ -569,15 +594,19 @@
+         UseOnContext context = new UseOnContext(world, null, InteractionHand.MAIN_HAND, Items.BONE_MEAL.getDefaultInstance(), new BlockHitResult(Vec3.ZERO, direction, this.getPosition(), false));
+ 
+         // SPIGOT-6895: Call StructureGrowEvent and BlockFertilizeEvent
+-        world.captureTreeGeneration = true;
+-        InteractionResult result = BoneMealItem.applyBonemeal(context);
+-        world.captureTreeGeneration = false;
++        org.craftamethyst.luminara.common.bridge.core.world.WorldBridge worldBridge = (org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world;
++        worldBridge.bridge$setCapturingTreeGeneration(true);
++        InteractionResult result;
++        try {
++            result = org.craftamethyst.luminara.common.bridge.PlatformHooksBridge.applyBonemeal(context);
++        } finally {
++            worldBridge.bridge$setCapturingTreeGeneration(false);
++        }
+ 
+-        if (world.capturedBlockStates.size() > 0) {
+-            TreeType treeType = SaplingBlock.treeType;
+-            SaplingBlock.treeType = null;
+-            List<BlockState> blocks = new ArrayList<>(world.capturedBlockStates.values());
+-            world.capturedBlockStates.clear();
++        if (!worldBridge.bridge$getCapturedBlockStates().isEmpty()) {
++            TreeType treeType = org.craftamethyst.luminara.common.mod.util.ArclightCaptures.consumeCapturedTreeType();
++            List<BlockState> blocks = new ArrayList<>(worldBridge.bridge$getCapturedBlockStates().values());
++            worldBridge.bridge$getCapturedBlockStates().clear();
+             StructureGrowEvent structureEvent = null;
+ 
+             if (treeType != null) {
+@@ -592,7 +621,7 @@
+             if (!event.isCancelled()) {
+                 for (BlockState blockstate : blocks) {
+                     blockstate.update(true);
+-                    world.checkCapturedTreeStateForObserverNotify(this.position, (org.bukkit.craftbukkit.v1_20_R1.block.CraftBlockState) blockstate); // Paper - notify observers even if grow failed
++                    worldBridge.bridge$checkCapturedTreeStateForObserverNotify(this.position, (org.bukkit.craftbukkit.v1_20_R1.block.CraftBlockState) blockstate); // Paper - notify observers even if grow failed
+                 }
+             }
+         }
+@@ -617,7 +646,7 @@
+ 
+         // Modelled off EntityHuman#hasBlock
+         if (item == null || CraftBlockData.isPreferredTool(iblockdata, nms)) {
+-            return net.minecraft.world.level.block.Block.getDrops(iblockdata, (ServerLevel) this.world.getMinecraftWorld(), position, this.world.getBlockEntity(position), entity == null ? null : ((CraftEntity) entity).getHandle(), nms)
++            return net.minecraft.world.level.block.Block.getDrops(iblockdata, (ServerLevel) this.getMinecraftWorld(), position, this.world.getBlockEntity(position), entity == null ? null : ((CraftEntity) entity).getHandle(), nms)
+                     .stream().map(CraftItemStack::asBukkitCopy).collect(Collectors.toList());
+         } else {
+             return Collections.emptyList();
+@@ -681,7 +710,7 @@
+         Vec3 startPos = CraftLocation.toVec3D(start);
+         Vec3 endPos = startPos.add(dir.getX(), dir.getY(), dir.getZ());
+ 
+-        HitResult nmsHitResult = this.world.clip(new ClipContext(startPos, endPos, ClipContext.Block.OUTLINE, CraftFluidCollisionMode.toNMS(fluidCollisionMode), null), position);
++        HitResult nmsHitResult = this.world.clip(new ClipContext(startPos, endPos, ClipContext.Block.OUTLINE, CraftFluidCollisionMode.toNMS(fluidCollisionMode), null));
+         return CraftRayTraceResult.fromNMS(this.getWorld(), nmsHitResult);
+     }
+ 
+@@ -707,7 +736,7 @@
+     public boolean canPlace(BlockData data) {
+         Preconditions.checkArgument(data != null, "BlockData cannot be null");
+         net.minecraft.world.level.block.state.BlockState iblockdata = ((CraftBlockData) data).getState();
+-        net.minecraft.world.level.Level world = this.world.getMinecraftWorld();
++        net.minecraft.world.level.Level world = this.getMinecraftWorld();
+ 
+         return iblockdata.canSurvive(world, this.position);
+     }
+@@ -718,10 +747,6 @@
+     }
+ 
+     // Paper start
+-    @Override
+-    public com.destroystokyo.paper.block.BlockSoundGroup getSoundGroup() {
+-        return new com.destroystokyo.paper.block.CraftBlockSoundGroup(getNMS().getBlock().defaultBlockState().getSoundType());
+-    }
+ 
+     @Override
+     public org.bukkit.SoundGroup getBlockSoundGroup() {
+@@ -740,7 +765,7 @@
+     @Override
+     public void tick() {
+         net.minecraft.world.level.block.state.BlockState blockData = this.getNMS();
+-        net.minecraft.server.level.ServerLevel level = this.world.getMinecraftWorld();
++        net.minecraft.server.level.ServerLevel level = (ServerLevel) this.getMinecraftWorld();
+ 
+         blockData.getBlock().tick(blockData, level, this.position, level.random);
+     }
+@@ -748,7 +773,7 @@
+     @Override
+     public void randomTick() {
+         net.minecraft.world.level.block.state.BlockState blockData = this.getNMS();
+-        net.minecraft.server.level.ServerLevel level = this.world.getMinecraftWorld();
++        net.minecraft.server.level.ServerLevel level = (ServerLevel) this.getMinecraftWorld();
+ 
+         blockData.getBlock().randomTick(blockData, level, this.position, level.random);
+     }

@@ -1,0 +1,39 @@
+--- a/patches/com/destroystokyo/paper/loottable/PaperLootableInventory.java
++++ b/patches/com/destroystokyo/paper/loottable/PaperLootableInventory.java
+@@ -1,5 +1,7 @@
+ package com.destroystokyo.paper.loottable;
+ 
++import io.papermc.paper.configuration.WorldLootableSettings;
++import org.craftamethyst.luminara.common.bridge.core.world.WorldBridge;
+ import org.bukkit.loot.Lootable;
+ import java.util.UUID;
+ import net.minecraft.world.level.Level;
+@@ -11,13 +13,17 @@
+ 
+     Level getNMSWorld();
+ 
++    default WorldLootableSettings getLootableSettings() {
++        return ((WorldBridge) this.getNMSWorld()).bridge$getLootableSettings();
++    }
++
+     default org.bukkit.World getBukkitWorld() {
+-        return getNMSWorld().getWorld();
++        return ((WorldBridge) getNMSWorld()).bridge$getWorld();
+     }
+ 
+     @Override
+     default boolean isRefillEnabled() {
+-        return getNMSWorld().paperConfig().lootables.autoReplenish;
++        return getLootableSettings().autoReplenish;
+     }
+ 
+     @Override
+@@ -32,7 +38,7 @@
+ 
+     @Override
+     default boolean canPlayerLoot(final UUID player) {
+-        return getLootableData().canPlayerLoot(player, this.getNMSWorld().paperConfig());
++        return getLootableData().canPlayerLoot(player, getLootableSettings());
+     }
+ 
+     @Override

@@ -1,0 +1,11 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/generator/OldCraftChunkData.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/generator/OldCraftChunkData.java
+@@ -181,7 +181,7 @@
+         int offset = (y - this.minHeight) >> 4;
+         LevelChunkSection section = this.sections[offset];
+         if (create && section == null) {
+-            this.sections[offset] = section = new LevelChunkSection(this.biomes, this.world instanceof org.bukkit.craftbukkit.v1_20_R1.CraftWorld ? ((org.bukkit.craftbukkit.v1_20_R1.CraftWorld) this.world).getHandle() : null, null, offset + (this.minHeight >> 4)); // Paper - Anti-Xray - Add parameters
++            this.sections[offset] = section = new LevelChunkSection(this.biomes); // Paper - Anti-Xray constructor parameters are absent from the host
+         }
+         return section;
+     }

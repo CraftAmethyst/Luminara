@@ -1,0 +1,72 @@
+--- a/patches/io/papermc/paper/command/subcommands/FixLightCommand.java
++++ b/patches/io/papermc/paper/command/subcommands/FixLightCommand.java
+@@ -3,7 +3,6 @@
+ import io.papermc.paper.command.PaperSubcommand;
+ import java.util.ArrayDeque;
+ import java.util.Deque;
+-import io.papermc.paper.util.MCUtil;
+ import net.minecraft.server.MinecraftServer;
+ import net.minecraft.server.level.ChunkHolder;
+ import net.minecraft.server.level.ServerLevel;
+@@ -65,6 +64,22 @@
+         this.starlightFixLight(handle, world, lightengine, radius, post);
+     }
+ 
++    private static java.util.LinkedHashSet<ChunkPos> collectChunks(ChunkPos origin, int radius) {
++        java.util.LinkedHashSet<ChunkPos> chunks = new java.util.LinkedHashSet<>();
++        chunks.add(origin);
++        for (int ring = 1; ring <= radius; ring++) {
++            int x = -ring;
++            int z = ring;
++            while (x <= ring && z > -ring) {
++                chunks.add(new ChunkPos(origin.x + x, origin.z + z));
++                chunks.add(new ChunkPos(origin.x - x, origin.z - z));
++                if (x < ring) ++x;
++                else --z;
++            }
++        }
++        return chunks;
++    }
++
+     private void starlightFixLight(
+         final ServerPlayer sender,
+         final ServerLevel world,
+@@ -73,7 +88,7 @@
+         final @Nullable Runnable done
+     ) {
+         final long start = System.nanoTime();
+-        final java.util.LinkedHashSet<ChunkPos> chunks = new java.util.LinkedHashSet<>(MCUtil.getSpiralOutChunks(sender.blockPosition(), radius)); // getChunkCoordinates is actually just bad mappings, this function rets position as blockpos
++        final java.util.LinkedHashSet<ChunkPos> chunks = collectChunks(sender.chunkPosition(), radius);
+ 
+         final int[] pending = new int[1];
+         for (java.util.Iterator<ChunkPos> iterator = chunks.iterator(); iterator.hasNext(); ) {
+@@ -90,10 +105,10 @@
+         }
+ 
+         final int[] relitChunks = new int[1];
+-        lightengine.relight(chunks,
++        ((org.craftamethyst.luminara.common.bridge.core.world.server.ThreadedLevelLightEngineBridge) lightengine).bridge$relight(chunks,
+             (final ChunkPos chunkPos) -> {
+                 ++relitChunks[0];
+-                sender.getBukkitEntity().sendMessage(text().color(DARK_AQUA).append(
++                ((CraftPlayer) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) sender).bridge$getBukkitEntity()).sendMessage(text().color(DARK_AQUA).append(
+                     text("Relit chunk ", BLUE), text(chunkPos.toString()),
+                     text(", progress: ", BLUE), text((int) (Math.round(100.0 * (double) (relitChunks[0]) / (double) pending[0])) + "%")
+                 ));
+@@ -101,7 +116,7 @@
+             (final int totalRelit) -> {
+                 final long end = System.nanoTime();
+                 final long diff = Math.round(1.0e-6 * (end - start));
+-                sender.getBukkitEntity().sendMessage(text().color(DARK_AQUA).append(
++                ((CraftPlayer) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) sender).bridge$getBukkitEntity()).sendMessage(text().color(DARK_AQUA).append(
+                     text("Relit ", BLUE), text(totalRelit),
+                     text(" chunks. Took ", BLUE), text(diff + "ms")
+                 ));
+@@ -110,6 +125,6 @@
+                 }
+             }
+         );
+-        sender.getBukkitEntity().sendMessage(text().color(BLUE).append(text("Relighting "), text(pending[0], DARK_AQUA), text(" chunks")));
++        ((CraftPlayer) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) sender).bridge$getBukkitEntity()).sendMessage(text().color(BLUE).append(text("Relighting "), text(pending[0], DARK_AQUA), text(" chunks")));
+     }
+ }

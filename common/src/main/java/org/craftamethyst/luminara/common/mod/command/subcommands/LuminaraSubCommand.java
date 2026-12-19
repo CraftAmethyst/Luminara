@@ -1,21 +1,22 @@
 package org.craftamethyst.luminara.common.mod.command.subcommands;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+
 import net.minecraft.commands.CommandSourceStack;
 
 /** Luminara subcommand interface */
 public interface LuminaraSubCommand {
-  String getName();
+    String getName();
 
-  String getDescription();
+    String getDescription();
 
-  LiteralArgumentBuilder<CommandSourceStack> build();
+    LiteralArgumentBuilder<CommandSourceStack> build();
 
-  default int getRequiredPermissionLevel() {
-    return 3;
-  }
+    default int getRequiredPermissionLevel() {
+        return 3;
+    }
 
-  default boolean isEnabled() {
-    return true;
-  }
+    default boolean isEnabled() {
+        return true;
+    }
 }

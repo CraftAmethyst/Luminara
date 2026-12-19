@@ -29,7 +29,9 @@
             <PatternLayout>
                 <!-- use white for info output -->
                 <LoggerNamePatternSelector
-                        defaultPattern="[%style{%d{HH:mm:ss}}{cyan} %highlight{%level}{INFO=green, WARN=yellow, ERROR=red}] [%style{%c{1.}%notEmpty{/%markerSimpleName}}{magenta}] %highlight{%msg{nolookup}%n%xEx}{INFO=normal, WARN=normal, ERROR=red}">
+                        defaultPattern="[%style{%d{HH:mm:ss}}{cyan} %highlight{%level}{INFO=green, WARN=yellow, ERROR=red}] [%style{%c{1.}%notEmpty{/%markerSimpleName}}{magenta}] %highlight{%luminaraFormatting{%msg{nolookup}}%n%xEx}{INFO=normal, WARN=normal, ERROR=red}">
+                    <PatternMatch key="Luminara.Plugins"
+                                  pattern="%msg{console}%n"/>
                     <PatternMatch key="Luminara.Banner"
                                   pattern="%style{%msg{console}}{bright_cyan}%n"/>
                     <PatternMatch key="Luminara.Banner.Details"
@@ -38,11 +40,11 @@
                                   pattern="%style{%msg{nolookup}}{bright_green}%n"/>
                     <!-- don't include the full logger name for Mojang's logs since they use full class names and it's very verbose -->
                     <PatternMatch key="net.minecraft."
-                                  pattern="[%style{%d{HH:mm:ss}}{cyan} %highlight{%level}{INFO=green, WARN=yellow, ERROR=red}] %highlight{%msg{nolookup}%n%xEx}{INFO=normal, WARN=normal, ERROR=red}"/>
+                                  pattern="[%style{%d{HH:mm:ss}}{cyan} %highlight{%level}{INFO=green, WARN=yellow, ERROR=red}] %highlight{%luminaraFormatting{%msg{nolookup}}%n%xEx}{INFO=normal, WARN=normal, ERROR=red}"/>
                     <PatternMatch key="com.mojang."
-                                  pattern="[%style{%d{HH:mm:ss}}{cyan} %highlight{%level}{INFO=green, WARN=yellow, ERROR=red}] %highlight{%msg{nolookup}%n%xEx}{INFO=normal, WARN=normal, ERROR=red}"/>
+                                  pattern="[%style{%d{HH:mm:ss}}{cyan} %highlight{%level}{INFO=green, WARN=yellow, ERROR=red}] %highlight{%luminaraFormatting{%msg{nolookup}}%n%xEx}{INFO=normal, WARN=normal, ERROR=red}"/>
                     <PatternMatch key="net.minecraftforge."
-                                  pattern="[%style{%d{HH:mm:ss}}{cyan} %highlight{%level}{INFO=green, WARN=yellow, ERROR=red}] %highlight{%msg{nolookup}%n%xEx}{INFO=normal, WARN=normal, ERROR=red}"/>
+                                  pattern="[%style{%d{HH:mm:ss}}{cyan} %highlight{%level}{INFO=green, WARN=yellow, ERROR=red}] %highlight{%luminaraFormatting{%msg{nolookup}}%n%xEx}{INFO=normal, WARN=normal, ERROR=red}"/>
                 </LoggerNamePatternSelector>
             </PatternLayout>
         </TerminalConsole>

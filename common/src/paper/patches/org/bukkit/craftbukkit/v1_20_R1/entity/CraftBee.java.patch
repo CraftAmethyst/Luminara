@@ -1,0 +1,20 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftBee.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftBee.java
+@@ -89,7 +89,7 @@
+     // Paper start
+     @Override
+     public void setRollingOverride(net.kyori.adventure.util.TriState rolling) {
+-        this.getHandle().rollingOverride = rolling;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.passive.BeeEntityBridge) this.getHandle()).bridge$setRollingOverride(rolling);
+ 
+         this.getHandle().setRolling(this.getHandle().isRolling()); // Refresh rolling state
+     }
+@@ -101,7 +101,7 @@
+ 
+     @Override
+     public net.kyori.adventure.util.TriState getRollingOverride() {
+-        return this.getHandle().rollingOverride;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.passive.BeeEntityBridge) this.getHandle()).bridge$getRollingOverride();
+     }
+ 
+     @Override

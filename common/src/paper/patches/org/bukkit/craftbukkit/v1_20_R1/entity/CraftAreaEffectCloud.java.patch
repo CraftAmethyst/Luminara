@@ -1,0 +1,37 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftAreaEffectCloud.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftAreaEffectCloud.java
+@@ -146,14 +146,14 @@
+             this.getHandle().effects.remove(existing);
+         }
+         this.getHandle().addEffect(CraftPotionUtil.fromBukkit(effect));
+-        this.getHandle().updateColor();
++        ((org.craftamethyst.luminara.common.bridge.core.entity.AreaEffectCloudEntityBridge) this.getHandle()).bridge$refreshEffects();
+         return true;
+     }
+ 
+     @Override
+     public void clearCustomEffects() {
+         this.getHandle().effects.clear();
+-        this.getHandle().updateColor();
++        ((org.craftamethyst.luminara.common.bridge.core.entity.AreaEffectCloudEntityBridge) this.getHandle()).bridge$refreshEffects();
+     }
+ 
+     @Override
+@@ -193,7 +193,7 @@
+             return false;
+         }
+         this.getHandle().effects.remove(existing);
+-        this.getHandle().updateColor();
++        ((org.craftamethyst.luminara.common.bridge.core.entity.AreaEffectCloudEntityBridge) this.getHandle()).bridge$refreshEffects();
+         return true;
+     }
+ 
+@@ -211,7 +211,7 @@
+     @Override
+     public ProjectileSource getSource() {
+         net.minecraft.world.entity.LivingEntity source = this.getHandle().getOwner();
+-        return (source == null) ? null : (LivingEntity) source.getBukkitEntity();
++        return (source == null) ? null : (LivingEntity) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) source).bridge$getBukkitEntity();
+     }
+ 
+     @Override

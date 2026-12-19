@@ -1,0 +1,62 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/CraftOfflinePlayer.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/CraftOfflinePlayer.java
+@@ -90,7 +90,7 @@
+ 
+     @Override
+     public com.destroystokyo.paper.profile.PlayerProfile getPlayerProfile() { // Paper
+-        return new com.destroystokyo.paper.profile.CraftPlayerProfile(this.profile); // Paper
++        return org.bukkit.craftbukkit.v1_20_R1.profile.CraftPlayerProfile.asBukkitCopy(this.profile); // Paper
+     }
+ 
+     public Server getServer() {
+@@ -206,7 +206,7 @@
+     }
+ 
+     private CompoundTag getData() {
+-        return this.storage.getPlayerData(this.getUniqueId().toString());
++        return ((org.craftamethyst.luminara.common.bridge.core.world.storage.PlayerDataBridge) this.storage).bridge$getPlayerData(this.getUniqueId().toString());
+     }
+ 
+     private CompoundTag getBukkitData() {
+@@ -223,7 +223,7 @@
+     }
+ 
+     private File getDataFile() {
+-        return new File(this.storage.getPlayerDir(), this.getUniqueId() + ".dat");
++        return new File(((org.craftamethyst.luminara.common.bridge.core.world.storage.PlayerDataBridge) this.storage).bridge$getPlayerDir(), this.getUniqueId() + ".dat");
+     }
+ 
+     @Override
+@@ -345,7 +345,7 @@
+                 com.mojang.serialization.DataResult<net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>> result = net.minecraft.world.level.Level.RESOURCE_KEY_CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, data.get("SpawnDimension"));
+                 net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> levelKey = result.resultOrPartial(LOGGER::error).orElse(net.minecraft.world.level.Level.OVERWORLD);
+                 net.minecraft.server.level.ServerLevel level = this.server.console.getLevel(levelKey);
+-                spawnWorld = level != null ? level.getWorld() : spawnWorld;
++                spawnWorld = level != null ? ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) level).bridge$getWorld() : spawnWorld;
+             }
+             if (spawnWorld == null) {
+                 return null;
+@@ -373,7 +373,22 @@
+     }
+ 
+     private ServerStatsCounter getStatisticManager() {
+-        return this.server.getHandle().getPlayerStats(this.getUniqueId(), this.getName());
++        net.minecraft.server.level.ServerPlayer online = this.server.getHandle().getPlayer(this.getUniqueId());
++        if (online != null) {
++            return this.server.getHandle().getPlayerStats(online);
++        }
++        net.minecraft.server.MinecraftServer minecraft = this.server.getServer();
++        java.nio.file.Path statsDir = minecraft.getWorldPath(net.minecraft.world.level.storage.LevelResource.PLAYER_STATS_DIR);
++        File stats = statsDir.resolve(this.getUniqueId() + ".json").toFile();
++        String name = this.getName();
++        if (!stats.exists() && name != null) {
++            java.nio.file.Path legacy = statsDir.resolve(name + ".json");
++            if (net.minecraft.FileUtil.isPathNormalized(legacy) && net.minecraft.FileUtil.isPathPortable(legacy)
++                    && legacy.startsWith(statsDir) && legacy.toFile().isFile()) {
++                legacy.toFile().renameTo(stats);
++            }
++        }
++        return new ServerStatsCounter(minecraft, stats);
+     }
+ 
+     @Override

@@ -13,8 +13,21 @@ java {
     withJavadocJar()
 }
 
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs.addAll(['-Xmaxerrs', '10000'])
+}
+
 repositories {
     mavenCentral()
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'FabricMappingIO'
+                url = 'https://maven.fabricmc.net/'
+            }
+        }
+        filter { includeModule 'net.fabricmc', 'mapping-io' }
+    }
     // https://docs.gradle.org/current/userguide/declaring_repositories.html#declaring_content_exclusively_found_in_one_repository
     exclusiveContent {
         forRepository {
@@ -42,6 +55,21 @@ repositories {
         name = 'BlameJared'
         url = 'https://maven.blamejared.com'
     }
+    ivy {
+        name = 'PaperPinnedBuild'
+        url = 'https://repo.papermc.io/repository/maven-public/'
+        patternLayout {
+            artifact '[organisation]/[module]/1.20.1-R0.1-SNAPSHOT/[module]-[revision](-[classifier]).[ext]'
+            setM2compatible(true)
+        }
+        metadataSources { artifact() }
+        content { includeGroup 'io.papermc.paper' }
+    }
+    maven {
+        name = 'PaperBungeeChat'
+        url = 'https://repo.papermc.io/repository/maven-public/'
+        content { includeModule 'net.md-5', 'bungeecord-chat' }
+    }
 }
 
 // Declare capabilities on the outgoing configurations.
@@ -58,6 +86,11 @@ repositories {
     }
 }
 
+def luminaraGitCommit = providers.environmentVariable('GITHUB_SHA').getOrElse('unknown')
+def luminaraGitBranch = providers.environmentVariable('GITHUB_HEAD_REF')
+        .orElse(providers.environmentVariable('GITHUB_REF_NAME'))
+        .getOrElse('unknown')
+
 sourcesJar {
     from(rootProject.file('LICENSE')) {
         rename { "${it}_${mod_name}" }
@@ -65,6 +98,7 @@ sourcesJar {
 }
 
 jar {
+    exclude 'com/mojang/logging/LogUtils*.class'
     from(rootProject.file('LICENSE')) {
         rename { "${it}_${mod_name}" }
     }
@@ -77,7 +111,18 @@ jar {
                 'Implementation-Title'  : project.name,
                 'Implementation-Version': project.jar.archiveVersion,
                 'Implementation-Vendor' : mod_author,
-                'Built-On-Minecraft'    : minecraft_version
+                'Built-On-Minecraft'    : minecraft_version,
+                'Git-Commit'            : luminaraGitCommit,
+                'Git-Branch'            : luminaraGitBranch
+        ])
+    }
+}
+
+plugins.withId('fabric-loom') {
+    tasks.named('remapJar') {
+        manifest.attributes([
+                'Git-Commit': luminaraGitCommit,
+                'Git-Branch': luminaraGitBranch
         ])
     }
 }
@@ -143,3 +188,74 @@ tasks.withType(Javadoc).configureEach {
 tasks.withType(Test).configureEach {
     useJUnitPlatform()
 }
+
+def paperVersion = libs.versions.paper.get()
+def paperBungeeChat = 'net.md-5:bungeecord-chat:1.20-R0.1-deprecated+build.14'
+def paperAdventureArtifacts = [
+        'adventure-api', 'adventure-key', 'adventure-text-serializer-gson',
+        'adventure-text-serializer-json', 'adventure-text-serializer-legacy',
+        'adventure-text-serializer-plain', 'adventure-text-serializer-ansi',
+        'adventure-text-minimessage', 'adventure-text-logger-slf4j'
+]
+def paperSharedDependencies = configurations.create('paperSharedDependencies') {
+    canBeConsumed = false
+    canBeResolved = true
+    transitive = false
+}
+dependencies {
+    api 'org.apache.maven:maven-resolver-provider:3.8.5'
+    api 'org.apache.maven.resolver:maven-resolver-connector-basic:1.7.3'
+    api 'org.apache.maven.resolver:maven-resolver-transport-http:1.7.3'
+    add('paperSharedDependencies', paperBungeeChat)
+    add('paperSharedDependencies', 'org.yaml:snakeyaml:2.0')
+    add('paperSharedDependencies', 'com.googlecode.json-simple:json-simple:1.1.1') {
+        exclude group: 'junit', module: 'junit'
+    }
+    add('paperSharedDependencies', 'org.checkerframework:checker-qual:3.21.0')
+    add('paperSharedDependencies', 'commons-lang:commons-lang:2.6')
+    paperAdventureArtifacts.each { add('paperSharedDependencies', "net.kyori:${it}:${libs.versions.adventure.get()}") }
+    add('paperSharedDependencies', 'net.kyori:option:1.1.0')
+    add('paperSharedDependencies', 'net.kyori:ansi:1.1.1')
+    add('paperSharedDependencies', 'net.fabricmc:mapping-io:0.3.0')
+    add('paperSharedDependencies', 'net.kyori:examination-api:1.3.0')
+    add('paperSharedDependencies', 'net.kyori:examination-string:1.3.0')
+    add('paperSharedDependencies', 'com.electronwill.night-config:core:3.6.4')
+    add('paperSharedDependencies', 'jline:jline:2.12.1')
+    add('paperSharedDependencies', 'org.jline:jline-reader:3.20.0')
+    add('paperSharedDependencies', 'org.jline:jline-terminal:3.21.0')
+    add('paperSharedDependencies', 'org.jline:jline-terminal-jansi:3.21.0')
+    add('paperSharedDependencies', 'org.jline:jline-terminal-jna:3.21.0')
+    add('paperSharedDependencies', 'org.fusesource.jansi:jansi:2.4.0')
+    add('paperSharedDependencies', 'net.java.dev.jna:jna:5.12.1')
+    add('paperSharedDependencies', 'net.java.dev.jna:jna-platform:5.12.1')
+    add('paperSharedDependencies', "com.mysql:mysql-connector-j:${libs.versions.mysql.get()}")
+    add('paperSharedDependencies', "org.xerial:sqlite-jdbc:${libs.versions.sqlite.get()}")
+    add('paperSharedDependencies', 'com.electronwill.night-config:toml:3.6.4')
+    add('paperSharedDependencies', 'net.minecrell:terminalconsoleappender:1.3.0')
+    add('paperSharedDependencies', 'io.izzel.arclight:arclight-api:1.5.4')
+    compileOnly "io.izzel.arclight:mixin-tools:${libs.versions.mixin.tools.get()}"
+    add('paperSharedDependencies', 'org.spongepowered:configurate-core:3.6.1')
+    add('paperSharedDependencies', 'org.spongepowered:configurate-yaml:3.6.1')
+}
+configurations.api.extendsFrom(paperSharedDependencies)
+
+def paperConfigLibs = configurations.create('paperConfigLibs') {
+    canBeConsumed = false
+    canBeResolved = true
+    transitive = false
+}
+dependencies {
+    add('paperConfigLibs', 'org.spongepowered:configurate-core:4.1.2')
+    add('paperConfigLibs', 'org.spongepowered:configurate-yaml:4.1.2')
+    add('paperConfigLibs', 'io.leangen.geantyref:geantyref:1.3.11')
+    compileOnly files(paperConfigLibs)
+}
+def paperConfigLibsJar = tasks.register('paperConfigLibsJar', Jar) {
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    archiveBaseName = 'luminara-paper-config-libs'
+    destinationDirectory = layout.buildDirectory.dir('paper-config-libs')
+    from({ paperConfigLibs.collect { zipTree(it) } })
+    exclude 'META-INF/MANIFEST.MF', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA'
+    exclude 'META-INF/services/**', 'module-info.class', 'META-INF/versions/*/module-info.class'
+}
+

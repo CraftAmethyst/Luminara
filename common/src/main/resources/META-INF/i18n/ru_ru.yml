@@ -56,6 +56,7 @@ symlink-file-exist: "Файл уже существует при создани�
 
 # Server lifecycle messages (合并所有server相关配置)
 server:
+  plugins: "Обнаруженные плагины ({0}):"
   starting: "Запуск сервера Luminara..."
   stopping: "Остановка сервера Luminara..."
   stopped: "Сервер Luminara остановлен"
@@ -222,15 +223,6 @@ player:
 # Bootstrap messages
 bootstrap:
   error: "Ошибка загрузки Arclight"
-
-# Component bridge messages
-component:
-  bridge:
-    method-not-found: "Не удалось найти метод getSiblings в классе Component"
-    init-failed: "Не удалось инициализировать ComponentBridgeHandler: {}"
-    get-siblings-failed: "Не удалось получить siblings из Component: {}"
-    create-stream-failed: "Не удалось создать Component stream: {}"
-    create-iterator-failed: "Не удалось создать Component iterator: {}"
 
 # Material messages
 material:

@@ -16,6 +16,7 @@
     "NetworkHooksMixin",
     "async.NetworkHooksAsyncMixin",
     "PacketDistributorMixin",
-    "PermissionAPIMixin"
+    "PermissionAPIMixin",
+    "TerminalHandlerMixin"
   ]
 }

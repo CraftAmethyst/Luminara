@@ -1,0 +1,12 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftSmithingTransformRecipe.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftSmithingTransformRecipe.java
+@@ -29,6 +29,8 @@
+     public void addToCraftingManager() {
+         ItemStack result = this.getResult();
+ 
+-        MinecraftServer.getServer().getRecipeManager().addRecipe(new net.minecraft.world.item.crafting.SmithingTransformRecipe(CraftNamespacedKey.toMinecraft(this.getKey()), toNMS(this.getTemplate(), true), toNMS(this.getBase(), true), toNMS(this.getAddition(), true), CraftItemStack.asNMSCopy(result), this.willCopyNbt())); // Paper
++        net.minecraft.world.item.crafting.SmithingTransformRecipe recipe = new net.minecraft.world.item.crafting.SmithingTransformRecipe(CraftNamespacedKey.toMinecraft(this.getKey()), toNMS(this.getTemplate(), true), toNMS(this.getBase(), true), toNMS(this.getAddition(), true), CraftItemStack.asNMSCopy(result));
++        ((org.craftamethyst.luminara.common.bridge.core.item.crafting.IRecipeBridge) (Object) recipe).bridge$setCopyNbt(this.willCopyNbt());
++        ((org.craftamethyst.luminara.common.bridge.core.item.crafting.RecipeManagerBridge) org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer().getRecipeManager()).bridge$addRecipe(recipe);
+     }
+ }

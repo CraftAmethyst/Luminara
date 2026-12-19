@@ -1,0 +1,84 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/util/CraftMagicNumbers.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/util/CraftMagicNumbers.java
+@@ -320,7 +320,7 @@
+     }
+ 
+     private static File getBukkitDataPackFolder() {
+-        return new File(MinecraftServer.getServer().getWorldPath(LevelResource.DATAPACK_DIR).toFile(), "bukkit");
++        return new File(org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer().getWorldPath(LevelResource.DATAPACK_DIR).toFile(), "bukkit");
+     }
+ 
+     @Override
+@@ -330,9 +330,9 @@
+ 
+         JsonElement jsonelement = ServerAdvancementManager.GSON.fromJson(advancement, JsonElement.class);
+         JsonObject jsonobject = GsonHelper.convertToJsonObject(jsonelement, "advancement");
+-        net.minecraft.advancements.Advancement.Builder nms = net.minecraft.advancements.Advancement.Builder.fromJson(jsonobject, new DeserializationContext(minecraftkey, MinecraftServer.getServer().getLootData()));
++        net.minecraft.advancements.Advancement.Builder nms = net.minecraft.advancements.Advancement.Builder.fromJson(jsonobject, new DeserializationContext(minecraftkey, org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer().getLootData()));
+         if (nms != null) {
+-            MinecraftServer.getServer().getAdvancements().advancements.add(Maps.newHashMap(Collections.singletonMap(minecraftkey, nms)));
++            org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer().getAdvancements().advancements.add(Maps.newHashMap(Collections.singletonMap(minecraftkey, nms)));
+             Advancement bukkit = Bukkit.getAdvancement(key);
+ 
+             if (bukkit != null) {
+@@ -347,8 +347,8 @@
+ 
+                 // Paper start
+                 //MinecraftServer.getServer().getPlayerList().reload();
+-                MinecraftServer.getServer().getPlayerList().getPlayers().forEach(player -> {
+-                    player.getAdvancements().reload(MinecraftServer.getServer().getAdvancements());
++                org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer().getPlayerList().getPlayers().forEach(player -> {
++                    player.getAdvancements().reload(org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer().getAdvancements());
+                     player.getAdvancements().flushDirty(player);
+                 });
+                 // Paper end
+@@ -370,7 +370,7 @@
+ 
+     @Override
+     public void checkSupported(PluginDescriptionFile pdf) throws InvalidPluginException {
+-        String minimumVersion = MinecraftServer.getServer().server.minimumAPI;
++        String minimumVersion = org.craftamethyst.luminara.common.mod.server.ArclightServer.get().minimumAPI;
+         int minimumIndex = CraftMagicNumbers.SUPPORTED_API.indexOf(minimumVersion);
+ 
+         if (pdf.getAPIVersion() != null) {
+@@ -497,7 +497,12 @@
+         Preconditions.checkArgument(entity instanceof org.bukkit.craftbukkit.v1_20_R1.entity.CraftEntity, "only CraftEntities can be serialized");
+ 
+         CompoundTag compound = new CompoundTag();
+-        ((org.bukkit.craftbukkit.v1_20_R1.entity.CraftEntity) entity).getHandle().serializeEntity(compound);
++        net.minecraft.world.entity.Entity handle = ((org.bukkit.craftbukkit.v1_20_R1.entity.CraftEntity) entity).getHandle();
++        String id = handle.getEncodeId();
++        Preconditions.checkArgument(id != null, "Entity has no registered save ID");
++        compound.putString("id", id);
++        handle.saveWithoutId(compound);
++        compound.remove("Passengers"); // Paper serializes the requested entity, not its passengers.
+         return serializeNbtToBytes(compound);
+     }
+ 
+@@ -510,8 +515,9 @@
+         int dataVersion = compound.getInt("DataVersion");
+         compound = ca.spottedleaf.dataconverter.minecraft.MCDataConverter.convertTag(ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry.ENTITY, compound, dataVersion, getDataVersion());
+         if (!preserveUUID) compound.remove("UUID"); // Generate a new UUID so we don't have to worry about deserializing the same entity twice
+-        return net.minecraft.world.entity.EntityType.create(compound, ((org.bukkit.craftbukkit.v1_20_R1.CraftWorld) world).getHandle())
+-            .orElseThrow(() -> new IllegalArgumentException("An ID was not found for the data. Did you downgrade?")).getBukkitEntity();
++        net.minecraft.world.entity.Entity entity = net.minecraft.world.entity.EntityType.create(compound, ((org.bukkit.craftbukkit.v1_20_R1.CraftWorld) world).getHandle())
++            .orElseThrow(() -> new IllegalArgumentException("An ID was not found for the data. Did you downgrade?"));
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$getBukkitEntity();
+     }
+ 
+     private byte[] serializeNbtToBytes(CompoundTag compound) {
+@@ -544,12 +550,12 @@
+ 
+     @Override
+     public int nextEntityId() {
+-        return net.minecraft.world.entity.Entity.nextEntityId();
++        return org.craftamethyst.luminara.common.mixin.core.world.entity.access.EntityCounterAccess.bridge$entityCounter().incrementAndGet();
+     }
+ 
+     @Override
+     public String getMainLevelName() {
+-        return ((net.minecraft.server.dedicated.DedicatedServer) net.minecraft.server.MinecraftServer.getServer()).getProperties().levelName;
++        return ((net.minecraft.server.dedicated.DedicatedServer) org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer()).getProperties().levelName;
+     }
+ 
+     @Override

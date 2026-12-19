@@ -1,0 +1,13 @@
+--- a/patches/io/papermc/paper/command/PaperCommands.java
++++ b/patches/io/papermc/paper/command/PaperCommands.java
+@@ -23,8 +23,8 @@
+ 
+     public static void registerCommands(final MinecraftServer server) {
+         COMMANDS.forEach((s, command) -> {
+-            server.server.getCommandMap().register(s, "Paper", command);
++            org.craftamethyst.luminara.common.mod.server.ArclightServer.get().getCommandMap().register(s, "Paper", command);
+         });
+-        server.server.getCommandMap().register("bukkit", new PaperPluginsCommand());
++        org.craftamethyst.luminara.common.mod.server.ArclightServer.get().getCommandMap().register("bukkit", new PaperPluginsCommand());
+     }
+ }

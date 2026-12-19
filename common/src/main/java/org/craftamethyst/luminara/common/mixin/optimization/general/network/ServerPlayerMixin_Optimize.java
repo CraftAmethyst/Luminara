@@ -1,6 +1,7 @@
 package org.craftamethyst.luminara.common.mixin.optimization.general.network;
 
 import net.minecraft.server.level.ServerPlayer;
+
 import org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerEntityBridge;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -8,15 +9,15 @@ import org.spongepowered.asm.mixin.Unique;
 @Mixin(ServerPlayer.class)
 public abstract class ServerPlayerMixin_Optimize implements ServerPlayerEntityBridge {
 
-  @Unique private boolean trackerDirty;
+    @Unique private boolean trackerDirty;
 
-  @Override
-  public boolean bridge$isTrackerDirty() {
-    return this.trackerDirty;
-  }
+    @Override
+    public boolean bridge$isTrackerDirty() {
+        return this.trackerDirty;
+    }
 
-  @Override
-  public void bridge$setTrackerDirty(boolean flag) {
-    this.trackerDirty = flag;
-  }
+    @Override
+    public void bridge$setTrackerDirty(boolean flag) {
+        this.trackerDirty = flag;
+    }
 }

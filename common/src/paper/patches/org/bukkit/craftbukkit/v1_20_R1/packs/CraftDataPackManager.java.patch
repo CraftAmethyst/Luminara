@@ -1,0 +1,33 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/packs/CraftDataPackManager.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/packs/CraftDataPackManager.java
+@@ -50,7 +50,7 @@
+         Preconditions.checkArgument(world != null, "world cannot be null");
+ 
+         CraftWorld craftWorld = ((CraftWorld) world);
+-        return craftWorld.getHandle().serverLevelData.getDataConfiguration().dataPacks().getEnabled().stream().map(packName -> {
++        return getDataConfiguration(craftWorld).dataPacks().getEnabled().stream().map(packName -> {
+             Pack resourcePackLoader = this.getHandle().getPack(packName);
+             if (resourcePackLoader != null) {
+                 return new CraftDataPack(resourcePackLoader);
+@@ -64,7 +64,7 @@
+         Preconditions.checkArgument(world != null, "world cannot be null");
+ 
+         CraftWorld craftWorld = ((CraftWorld) world);
+-        return craftWorld.getHandle().serverLevelData.getDataConfiguration().dataPacks().getDisabled().stream().map(packName -> {
++        return getDataConfiguration(craftWorld).dataPacks().getDisabled().stream().map(packName -> {
+             Pack resourcePackLoader = this.getHandle().getPack(packName);
+             if (resourcePackLoader != null) {
+                 return new CraftDataPack(resourcePackLoader);
+@@ -98,4 +98,12 @@
+         net.minecraft.world.entity.EntityType<?> nmsEntity = BuiltInRegistries.ENTITY_TYPE.get(new ResourceLocation(entityType.getKey().getKey()));
+         return nmsEntity.isEnabled(craftWorld.getHandle().enabledFeatures());
+     }
++    private static net.minecraft.world.level.WorldDataConfiguration getDataConfiguration(CraftWorld world) {
++        net.minecraft.world.level.storage.ServerLevelData levelData = world.getHandle().serverLevelData;
++        if (levelData instanceof org.craftamethyst.luminara.common.bridge.core.world.storage.DerivedWorldInfoBridge derived) {
++            return derived.bridge$getDataConfiguration();
++        }
++        return ((org.craftamethyst.luminara.common.bridge.core.world.storage.WorldInfoBridge) levelData).bridge$getDataConfiguration();
++    }
++
+ }

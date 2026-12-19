@@ -1,0 +1,23 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/potion/CraftPotionBrewer.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/potion/CraftPotionBrewer.java
+@@ -53,17 +53,17 @@
+     // Paper start
+     @Override
+     public void addPotionMix(io.papermc.paper.potion.PotionMix potionMix) {
+-        net.minecraft.world.item.alchemy.PotionBrewing.addPotionMix(potionMix);
++        org.craftamethyst.luminara.common.mod.server.PaperPotionBrewing.addPotionMix(potionMix);
+     }
+ 
+     @Override
+     public void removePotionMix(org.bukkit.NamespacedKey key) {
+-        net.minecraft.world.item.alchemy.PotionBrewing.removePotionMix(key);
++        org.craftamethyst.luminara.common.mod.server.PaperPotionBrewing.removePotionMix(key);
+     }
+ 
+     @Override
+     public void resetPotionMixes() {
+-        net.minecraft.world.item.alchemy.PotionBrewing.reload();
++        org.craftamethyst.luminara.common.mod.server.PaperPotionBrewing.resetPotionMixes();
+     }
+     // Paper end
+ }

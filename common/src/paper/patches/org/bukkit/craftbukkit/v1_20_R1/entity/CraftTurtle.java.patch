@@ -1,0 +1,17 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftTurtle.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftTurtle.java
+@@ -32,12 +32,12 @@
+     // Paper start
+     @Override
+     public org.bukkit.Location getHome() {
+-        return io.papermc.paper.util.MCUtil.toLocation(this.getHandle().level(), this.getHandle().getHomePos());
++        return org.bukkit.craftbukkit.v1_20_R1.util.CraftLocation.toBukkit(this.getHandle().getHomePos(), ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.getHandle().level()).bridge$getWorld());
+     }
+ 
+     @Override
+     public void setHome(org.bukkit.Location location) {
+-        this.getHandle().setHomePos(io.papermc.paper.util.MCUtil.toBlockPosition(location));
++        this.getHandle().setHomePos(org.bukkit.craftbukkit.v1_20_R1.util.CraftLocation.toBlockPosition(location));
+     }
+ 
+     @Override

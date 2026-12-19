@@ -1,0 +1,52 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/generator/CraftLimitedRegion.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/generator/CraftLimitedRegion.java
+@@ -53,7 +53,7 @@
+         this.centerChunkX = center.x;
+         this.centerChunkZ = center.z;
+ 
+-        World world = access.getMinecraftWorld().getWorld();
++        World world = ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) access).bridge$getWorld();
+         int xCenter = this.centerChunkX << 4;
+         int zCenter = this.centerChunkZ << 4;
+         int xMin = xCenter - this.getBuffer();
+@@ -83,9 +83,9 @@
+             for (int z = -(this.buffer >> 4); z <= (this.buffer >> 4); z++) {
+                 ProtoChunk chunk = (ProtoChunk) access.getChunk(this.centerChunkX + x, this.centerChunkZ + z);
+                 for (CompoundTag compound : chunk.getEntities()) {
+-                    EntityType.loadEntityRecursive(compound, access.getMinecraftWorld(), (entity) -> {
++                    EntityType.loadEntityRecursive(compound, ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) access).bridge$getWorld().getHandle(), (entity) -> {
+                         if (this.region.contains(entity.getX(), entity.getY(), entity.getZ())) {
+-                            entity.generation = true;
++                            ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$setGeneration(true);
+                             this.entities.add(entity);
+                         } else {
+                             this.outsideEntities.add(entity);
+@@ -177,7 +177,7 @@
+     public void setBiome(int x, int y, int z, Holder<net.minecraft.world.level.biome.Biome> biomeBase) {
+         Preconditions.checkArgument(this.isInRegion(x, y, z), "Coordinates %s, %s, %s are not in the region", x, y, z);
+         ChunkAccess chunk = this.getHandle().getChunk(x >> 4, z >> 4, ChunkStatus.EMPTY);
+-        chunk.setBiome(x >> 2, y >> 2, z >> 2, biomeBase);
++        ((org.craftamethyst.luminara.common.bridge.core.world.chunk.LevelChunkSectionBridge) chunk.getSections()[(y >> 4) - (chunk.getMinBuildHeight() >> 4)]).bridge$setBiome((x >> 2) & 3, (y >> 2) & 3, (z >> 2) & 3, biomeBase);
+     }
+ 
+     @Override
+@@ -262,8 +262,8 @@
+     @Override
+     public void setBlockState(int x, int y, int z, BlockState state) {
+         BlockPos pos = new BlockPos(x, y, z);
+-        if (!state.getBlockData().matches(getHandle().getBlockState(pos).createCraftBlockData())) {
+-            throw new IllegalArgumentException("BlockData does not match! Expected " + state.getBlockData().getAsString(false) + ", got " + getHandle().getBlockState(pos).createCraftBlockData().getAsString(false));
++        if (!state.getBlockData().matches(org.bukkit.craftbukkit.v1_20_R1.block.data.CraftBlockData.fromData(getHandle().getBlockState(pos)))) {
++            throw new IllegalArgumentException("BlockData does not match! Expected " + state.getBlockData().getAsString(false) + ", got " + org.bukkit.craftbukkit.v1_20_R1.block.data.CraftBlockData.fromData(getHandle().getBlockState(pos)).getAsString(false));
+         }
+         getHandle().getBlockEntity(pos).load(((org.bukkit.craftbukkit.v1_20_R1.block.CraftBlockEntityState<?>) state).getSnapshotNBT());
+     }
+@@ -285,7 +285,7 @@
+         // reading/writing the returned Minecraft world causes a deadlock.
+         // By implementing this, and covering it in warnings, we're assuming people won't be stupid, and
+         // if they are stupid, they'll figure it out pretty fast.
+-        return getHandle().getMinecraftWorld().getWorld();
++        return ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) getHandle()).bridge$getWorld();
+     }
+ 
+     @Override

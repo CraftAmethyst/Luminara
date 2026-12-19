@@ -1,0 +1,24 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/block/CapturedBlockState.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/block/CapturedBlockState.java
+@@ -45,7 +45,7 @@
+                 int j = 2 + random.nextInt(2);
+ 
+                 for (int k = 0; k < j; ++k) {
+-                    Bee entitybee = new Bee(EntityType.BEE, generatoraccessseed.getMinecraftWorld());
++                    Bee entitybee = new Bee(EntityType.BEE, this.world.getHandle());
+ 
+                     tileentitybeehive.addOccupantWithPresetTicks(entitybee, false, random.nextInt(599));
+                 }
+@@ -57,10 +57,10 @@
+     }
+ 
+     public static CapturedBlockState getBlockState(Level world, BlockPos pos, int flag) {
+-        return new CapturedBlockState(world.getWorld().getBlockAt(pos.getX(), pos.getY(), pos.getZ()), flag, false);
++        return new CapturedBlockState(CraftBlock.at(world, pos), flag, false);
+     }
+ 
+     public static CapturedBlockState getTreeBlockState(Level world, BlockPos pos, int flag) {
+-        return new CapturedBlockState(world.getWorld().getBlockAt(pos.getX(), pos.getY(), pos.getZ()), flag, true);
++        return new CapturedBlockState(CraftBlock.at(world, pos), flag, true);
+     }
+ }

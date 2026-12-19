@@ -1,0 +1,11 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/legacy/CraftLegacy.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/legacy/CraftLegacy.java
+@@ -257,7 +257,7 @@
+ 
+     static {
+         LOGGER.warn("Initializing Legacy Material Support. Unless you have legacy plugins and/or data this is a bug!"); // Paper - doesn't need to be an error
+-        if (MinecraftServer.getServer() != null && MinecraftServer.getServer().isDebugging()) {
++        if (org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer() != null && ((org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer()).bridge$isDebugging()) {
+             new Exception().printStackTrace();
+         }
+ 

@@ -1,26 +1,27 @@
 package org.craftamethyst.luminara.common.mixin.optimization.general.activationrange.entity;
 
 import net.minecraft.world.entity.AreaEffectCloud;
+
 import org.craftamethyst.luminara.common.mixin.optimization.general.activationrange.EntityMixin_ActivationRange;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
 @Mixin(AreaEffectCloud.class)
 public abstract class AreaEffectCloudEntityMixin_ActivationRange
-    extends EntityMixin_ActivationRange {
+        extends EntityMixin_ActivationRange {
 
-  // @formatter:off
-  @Shadow public int waitTime;
+    // @formatter:off
+    @Shadow public int waitTime;
 
-  @Shadow private int duration;
+    @Shadow private int duration;
 
-  // @formatter:on
+    // @formatter:on
 
-  @Override
-  public void inactiveTick() {
-    super.inactiveTick();
-    if (this.tickCount >= this.waitTime + this.duration) {
-      this.discard();
+    @Override
+    public void inactiveTick() {
+        super.inactiveTick();
+        if (this.tickCount >= this.waitTime + this.duration) {
+            this.discard();
+        }
     }
-  }
 }

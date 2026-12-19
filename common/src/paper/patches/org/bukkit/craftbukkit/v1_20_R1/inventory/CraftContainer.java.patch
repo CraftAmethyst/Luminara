@@ -1,0 +1,29 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftContainer.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftContainer.java
+@@ -64,7 +64,7 @@
+ 
+             @Override
+             public HumanEntity getPlayer() {
+-                return player.getBukkitEntity();
++                return ((org.craftamethyst.luminara.common.bridge.core.entity.player.PlayerEntityBridge) player).bridge$getBukkitEntity();
+             }
+ 
+             @Override
+@@ -98,7 +98,6 @@
+         }, player, id);
+     }
+ 
+-    @Override
+     public InventoryView getBukkitView() {
+         return this.view;
+     }
+@@ -217,7 +216,8 @@
+                 this.delegate = new BlastFurnaceMenu(windowId, bottom, top, new SimpleContainerData(4));
+                 break;
+             case LECTERN:
+-                this.delegate = new LecternMenu(windowId, top, new SimpleContainerData(1), bottom);
++                this.delegate = new LecternMenu(windowId, top, new SimpleContainerData(1));
++                ((org.craftamethyst.luminara.common.bridge.core.inventory.container.LecternContainerBridge) this.delegate).bridge$setPlayerInventory(bottom);
+                 break;
+             case SMOKER:
+                 this.delegate = new SmokerMenu(windowId, bottom, top, new SimpleContainerData(4));

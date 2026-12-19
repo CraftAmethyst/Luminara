@@ -1,0 +1,35 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/block/CraftCreatureSpawner.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/block/CraftCreatureSpawner.java
+@@ -9,6 +9,7 @@
+ import org.bukkit.World;
+ import org.bukkit.block.CreatureSpawner;
+ import org.bukkit.entity.EntityType;
++import org.craftamethyst.luminara.common.bridge.core.world.spawner.BaseSpawnerPaperBridge;
+ 
+ public class CraftCreatureSpawner extends CraftBlockEntityState<SpawnerBlockEntity> implements CreatureSpawner {
+ 
+@@ -139,13 +140,13 @@
+     @Override
+     public boolean isActivated() {
+         this.requirePlaced();
+-        return this.getSnapshot().getSpawner().isNearPlayer(this.world.getHandle(), this.getPosition());
++        return ((BaseSpawnerPaperBridge) this.getSnapshot().getSpawner()).bridge$isNearPlayer(this.world.getHandle(), this.getPosition());
+     }
+ 
+     @Override
+     public void resetTimer() {
+         this.requirePlaced();
+-        this.getSnapshot().getSpawner().delay(this.world.getHandle(), this.getPosition());
++        ((BaseSpawnerPaperBridge) this.getSnapshot().getSpawner()).bridge$delay(this.world.getHandle(), this.getPosition());
+     }
+ 
+     @Override
+@@ -155,7 +156,7 @@
+         net.minecraft.nbt.CompoundTag entity = new net.minecraft.nbt.CompoundTag();
+         entity.putString("id", net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(net.minecraft.world.entity.EntityType.ITEM).toString());
+         entity.put("Item", item.save(new net.minecraft.nbt.CompoundTag()));
+-        this.getSnapshot().getSpawner().setNextSpawnData(this.isPlaced() ? this.world.getHandle() : null, this.getPosition(), new net.minecraft.world.level.SpawnData(entity, java.util.Optional.empty()));
++        ((BaseSpawnerPaperBridge) this.getSnapshot().getSpawner()).bridge$setNextSpawnData(this.isPlaced() ? this.world.getHandle() : null, this.getPosition(), new net.minecraft.world.level.SpawnData(entity, java.util.Optional.empty()));
+     }
+     // Paper end
+ }

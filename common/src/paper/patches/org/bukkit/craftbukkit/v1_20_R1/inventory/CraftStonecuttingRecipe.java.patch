@@ -1,0 +1,10 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftStonecuttingRecipe.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftStonecuttingRecipe.java
+@@ -25,6 +25,6 @@
+     public void addToCraftingManager() {
+         ItemStack result = this.getResult();
+ 
+-        MinecraftServer.getServer().getRecipeManager().addRecipe(new net.minecraft.world.item.crafting.StonecutterRecipe(CraftNamespacedKey.toMinecraft(this.getKey()), this.getGroup(), toNMS(this.getInputChoice(), true), CraftItemStack.asNMSCopy(result)));
++        CraftRecipe.addToManager(new net.minecraft.world.item.crafting.StonecutterRecipe(CraftNamespacedKey.toMinecraft(this.getKey()), this.getGroup(), toNMS(this.getInputChoice(), true), CraftItemStack.asNMSCopy(result)));
+     }
+ }

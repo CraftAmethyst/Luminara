@@ -1,0 +1,38 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftTNTPrimed.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftTNTPrimed.java
+@@ -14,22 +14,22 @@
+ 
+     @Override
+     public float getYield() {
+-        return this.getHandle().yield;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.PrimedTntBridge) this.getHandle()).bridge$getYield();
+     }
+ 
+     @Override
+     public boolean isIncendiary() {
+-        return this.getHandle().isIncendiary;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.PrimedTntBridge) this.getHandle()).bridge$isIncendiary();
+     }
+ 
+     @Override
+     public void setIsIncendiary(boolean isIncendiary) {
+-        this.getHandle().isIncendiary = isIncendiary;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.PrimedTntBridge) this.getHandle()).bridge$setIncendiary(isIncendiary);
+     }
+ 
+     @Override
+     public void setYield(float yield) {
+-        this.getHandle().yield = yield;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.PrimedTntBridge) this.getHandle()).bridge$setYield(yield);
+     }
+ 
+     @Override
+@@ -56,7 +56,7 @@
+     public Entity getSource() {
+         net.minecraft.world.entity.LivingEntity source = this.getHandle().getOwner();
+ 
+-        return (source != null) ? source.getBukkitEntity() : null;
++        return (source != null) ? ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) source).bridge$getBukkitEntity() : null;
+     }
+ 
+     @Override

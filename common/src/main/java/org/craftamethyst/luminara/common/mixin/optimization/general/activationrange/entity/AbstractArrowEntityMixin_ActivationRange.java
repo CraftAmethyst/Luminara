@@ -1,6 +1,7 @@
 package org.craftamethyst.luminara.common.mixin.optimization.general.activationrange.entity;
 
 import net.minecraft.world.entity.projectile.AbstractArrow;
+
 import org.craftamethyst.luminara.common.mixin.optimization.general.activationrange.EntityMixin_ActivationRange;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -8,18 +9,18 @@ import org.spongepowered.asm.mixin.Shadow;
 @Mixin(AbstractArrow.class)
 public abstract class AbstractArrowEntityMixin_ActivationRange extends EntityMixin_ActivationRange {
 
-  // @formatter:off
-  @Shadow public boolean inGround;
+    // @formatter:off
+    @Shadow public boolean inGround;
 
-  @Shadow protected int inGroundTime;
+    @Shadow protected int inGroundTime;
 
-  // @formatter:on
+    // @formatter:on
 
-  @Override
-  public void inactiveTick() {
-    super.inactiveTick();
-    if (this.inGround) {
-      this.inGroundTime++;
+    @Override
+    public void inactiveTick() {
+        super.inactiveTick();
+        if (this.inGround) {
+            this.inGroundTime++;
+        }
     }
-  }
 }

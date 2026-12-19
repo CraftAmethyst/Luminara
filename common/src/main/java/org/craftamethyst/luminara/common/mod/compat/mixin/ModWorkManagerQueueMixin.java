@@ -13,8 +13,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @LoadIfMod(modid = ModIds.MODERNFIX, condition = LoadIfMod.ModCondition.PRESENT)
 public abstract class ModWorkManagerQueueMixin {
 
-  @Inject(method = "replace", at = @At("HEAD"), cancellable = true)
-  private static void arclight$disableQueueReplacement(CallbackInfo ci) {
-    ci.cancel();
-  }
+    @Inject(method = "replace", at = @At("HEAD"), cancellable = true)
+    private static void arclight$disableQueueReplacement(CallbackInfo ci) {
+        ci.cancel();
+    }
 }

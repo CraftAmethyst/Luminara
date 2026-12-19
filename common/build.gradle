@@ -11,7 +11,12 @@ mixin {
 }
 
 legacyForge {
-    version = "${minecraft_version}-${forge_version}"
+    // Forge 1.20.1 source recompilation fails at EntityType.FALLING_BLOCK.
+    // Use ModDev's precompiled binary-patch pipeline instead.
+    enable {
+        forgeVersion = "${minecraft_version}-${forge_version}"
+        disableRecompilation = true
+    }
     if (file("src/main/resources/META-INF/accesstransformer.cfg").exists()) {
         accessTransformers = ["src/main/resources/META-INF/accesstransformer.cfg"]
     }
@@ -20,6 +25,13 @@ legacyForge {
         mappingsVersion = parchment_version
     }
 }
+def minecraftToolsJava = javaToolchains.launcherFor {
+    languageVersion = JavaLanguageVersion.of(Integer.parseInt(java_version))
+}
+
+tasks.named('createMinecraftArtifacts') {
+    toolsJavaExecutable.set(minecraftToolsJava.map { it.executablePath.asFile.absolutePath })
+}
 
 repositories {
     maven {
@@ -27,7 +39,6 @@ repositories {
         url = 'https://maven.izzel.io/releases'
         content {
             includeGroupByRegex 'io\\.izzel(\\..*)?'
-            includeGroup 'net.md-5'
         }
     }
     maven {
@@ -40,16 +51,69 @@ repositories {
         url = 'https://maven.minecraftforge.net'
         content { includeGroup 'net.minecraftforge' }
     }
-    ivy {
-        name = 'SpigotPinnedSnapshot'
-        url = 'https://hub.spigotmc.org/nexus/content/repositories/snapshots'
-        patternLayout {
-            artifact '[organisation]/[module]/1.20.1-R0.1-SNAPSHOT/[module]-[revision](-[classifier]).[ext]'
-            setM2compatible(true)
-        }
-        metadataSources { artifact() }
-        content { includeGroupByRegex 'org\\.spigotmc(\\..*)?' }
-    }
+}
+
+def paperPinnedRevision = libs.versions.paper.get()
+def paperInputFiles = configurations.create('paperInputFiles') {
+    canBeConsumed = false
+    canBeResolved = true
+    transitive = false
+}
+
+dependencies {
+    add('paperInputFiles', "io.papermc.paper:paper-api:${paperPinnedRevision}@jar")
+    add('paperInputFiles', "io.papermc.paper:paper-api:${paperPinnedRevision}:sources@jar")
+    add('paperInputFiles', "io.papermc.paper:paper-mojangapi:${paperPinnedRevision}@jar")
+    add('paperInputFiles', "io.papermc.paper:dev-bundle:${paperPinnedRevision}@zip")
+}
+
+def paperManifest = layout.projectDirectory.file('src/paper/includes.txt')
+def paperPatches = fileTree('src/paper/patches') { include '**/*.java.patch' }
+def verifyPaperInputs = tasks.register('verifyPaperInputs', org.craftamethyst.luminara.build.VerifyPaperInputs) {
+    paperFiles.from(paperInputFiles)
+    verifiedDirectory.set(layout.buildDirectory.dir('verified/paper-inputs'))
+    expectedSha256.set([
+            'paper-api-1.20.1-R0.1-20230921.165944-178.jar'         : '161ecf24e6ffb325a79eb7eb04904419c2b80f602672e4758785e9389e9038d1',
+            'paper-api-1.20.1-R0.1-20230921.165944-178-sources.jar' : '5bd121fbc5b2d87ff72bcd74372e02a57a37aca4c1b89d036b38bfca20961377',
+            'paper-mojangapi-1.20.1-R0.1-20230921.165944-178.jar'   : '72b92626d3c0b3244bb31a1c156ad49c84135303f35b9385bb56eac897d1e347',
+            'dev-bundle-1.20.1-R0.1-20230921.165944-178.zip'        : 'a7dcb6f9a867ca028d6c53ed2489bad10b0fe13d6a66fa9151c2d44e9d7faee1'
+    ])
+}
+
+tasks.register('preparePaperSources', org.craftamethyst.luminara.build.PreparePaperSources) {
+    dependsOn(verifyPaperInputs)
+    bundleFiles.from(verifyPaperInputs.flatMap { it.verifiedDirectory }.map { it.file("dev-bundle-${paperPinnedRevision}.zip") })
+    manifestAndPatches.from(paperManifest, paperPatches)
+    manifestFile.set(paperManifest)
+    includedSources.set(providers.provider {
+        paperManifest.asFile.readLines('UTF-8').collect { it.trim() }.findAll { it && !it.startsWith('#') }
+    })
+    outputDirectory.set(layout.buildDirectory.dir('generated/paper/java'))
+}
+
+def paperPatchSourcePath = providers.gradleProperty('paperSourcePath')
+def paperPatchEditedSource = providers.gradleProperty('paperEditedSource')
+tasks.register('generatePaperPatch', org.craftamethyst.luminara.build.GeneratePaperPatch) {
+ group = 'paper'
+ description = 'Generate a unified diff from the pinned Paper source and an edited source file.'
+    dependsOn(verifyPaperInputs)
+    bundleFiles.from(verifyPaperInputs.flatMap { it.verifiedDirectory }.map { it.file("dev-bundle-${paperPinnedRevision}.zip") })
+    sourcePath.set(paperPatchSourcePath)
+    editedSourceFile.set(layout.file(paperPatchEditedSource.map { project.file(it) }))
+    patchFile.set(layout.file(paperPatchSourcePath.map { String path ->
+        org.craftamethyst.luminara.build.PreparePaperSources.validateRelativeJavaPath(path, '-PpaperSourcePath')
+        project.file("src/paper/patches/${path}.patch")
+    }))
+}
+
+tasks.register('generatePaperPatches', org.craftamethyst.luminara.build.GeneratePaperPatches) {
+    group = 'paper'
+    description = 'Generate exact patches for all changes in the existing prepared Paper source tree.'
+    dependsOn('preparePaperSources')
+    bundleFiles.from(verifyPaperInputs.flatMap { it.verifiedDirectory }.map { it.file("dev-bundle-${paperPinnedRevision}.zip") })
+    manifestFile.set(paperManifest)
+    editedSourceDirectory.set(layout.buildDirectory.dir('generated/paper/java'))
+    patchDirectory.set(layout.projectDirectory.dir('src/paper/patches'))
 }
 
 dependencies {
@@ -57,32 +121,8 @@ dependencies {
     compileOnly group: 'com.google.code.findbugs', name: 'jsr305', version: '3.0.1'
     compileOnly "net.minecraftforge:eventbus:4.0.0"
 
-    api files('libs/spigot-1.20.1-mapped-deobf.jar')
-    api "org.spigotmc:spigot-api:${libs.versions.spigot.get()}@jar"
-    api "io.izzel.arclight:arclight-api:${libs.versions.arclight.api.get()}"
-    api "io.izzel:tools:${libs.versions.tools.get()}"
-    api "io.izzel.arclight:mixin-tools:${libs.versions.mixin.tools.get()}"
-    api "org.spongepowered:configurate-core:${libs.versions.configurate.get()}"
-    api "org.spongepowered:configurate-yaml:${libs.versions.configurate.get()}"
-    api "com.electronwill.night-config:toml:${libs.versions.night.config.get()}"
-    api 'org.yaml:snakeyaml:2.0'
-    api 'net.md-5:SpecialSource:1.11.0'
-    api 'jline:jline:2.12.1'
-    api "org.xerial:sqlite-jdbc:${libs.versions.sqlite.get()}"
-    api "com.mysql:mysql-connector-j:${libs.versions.mysql.get()}"
-    api "org.apache.logging.log4j:log4j-jul:${libs.versions.log4j.get()}"
-    api 'net.md-5:bungeecord-chat:1.16-R0.4'
-    api 'net.minecrell:terminalconsoleappender:1.2.0'
-    api platform("net.kyori:adventure-bom:${libs.versions.adventure.get()}")
-    api 'net.kyori:adventure-api'
-    api 'net.kyori:adventure-key'
-    api 'net.kyori:adventure-text-serializer-gson'
-    api 'net.kyori:adventure-text-serializer-json'
-    api 'net.kyori:adventure-text-serializer-legacy'
-    api 'net.kyori:adventure-text-serializer-plain'
-    api 'net.kyori:adventure-text-minimessage'
-    api 'net.kyori:adventure-text-logger-slf4j'
-    api 'net.kyori:examination-api'
+    api("io.papermc.paper:paper-api:${libs.versions.paper.get()}@jar") { transitive = false }
+    api("io.papermc.paper:paper-mojangapi:${libs.versions.paper.get()}@jar") { transitive = false }
 
     annotationProcessor "org.spongepowered:mixin:${libs.versions.mixin.processor.get()}:processor"
     annotationProcessor "io.izzel.arclight:mixin-tools:${libs.versions.mixin.tools.get()}"
@@ -90,6 +130,7 @@ dependencies {
 
     testImplementation platform("org.junit:junit-bom:${libs.versions.junit.get()}")
     testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation "org.apache.logging.log4j:log4j-api:${libs.versions.log4j.get()}"
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     testRuntimeOnly "org.apache.logging.log4j:log4j-core:${libs.versions.log4j.get()}"
     testRuntimeOnly 'org.apache.maven:maven-artifact:3.8.5'
@@ -144,4 +185,204 @@ processResources {
 tasks.withType(Javadoc).configureEach {
     options.addStringOption('Xdoclint:none', '-quiet')
     options.tags = ['author:a:Author', 'reason:a:Reason']
+}
+configurations {
+    paperConfigLibsElements {
+        canBeConsumed = true
+        canBeResolved = false
+    }
+}
+artifacts {
+    paperConfigLibsElements tasks.named('paperConfigLibsJar')
+}
+tasks.named('compileJava', JavaCompile) {
+    dependsOn(tasks.named('verifyPaperInputs'), tasks.named('preparePaperSources'))
+    source(layout.buildDirectory.dir('generated/paper/java'))
+}
+tasks.named('javadoc', Javadoc) {
+    dependsOn(tasks.named('verifyPaperInputs'), tasks.named('preparePaperSources'))
+    source(layout.buildDirectory.dir('generated/paper/java'))
+}
+tasks.named('sourcesJar', Jar) {
+    dependsOn(tasks.named('verifyPaperInputs'), tasks.named('preparePaperSources'))
+    from(layout.buildDirectory.dir('generated/paper/java'))
+}
+
+configurations {
+    paperJava {
+        canBeConsumed = true
+        canBeResolved = false
+    }
+}
+artifacts {
+    paperJava(layout.buildDirectory.dir('generated/paper/java')) {
+        builtBy tasks.named('preparePaperSources')
+    }
+}
+
+def paperFixtureCompile = configurations.create('paperFixtureCompile') {
+    canBeConsumed = false
+    canBeResolved = true
+    transitive = false
+}
+def paperFixtureResolver = configurations.create('paperFixtureResolver') {
+    canBeConsumed = false
+    canBeResolved = true
+    transitive = true
+}
+dependencies {
+    add('paperFixtureCompile', "io.papermc.paper:paper-api:${paperPinnedRevision}@jar")
+    add('paperFixtureCompile', "io.papermc.paper:paper-mojangapi:${paperPinnedRevision}@jar")
+    add('paperFixtureCompile', 'net.md-5:bungeecord-chat:1.20-R0.1-deprecated+build.14')
+    add('paperFixtureCompile', "net.kyori:adventure-api:${libs.versions.adventure.get()}")
+    add('paperFixtureCompile', "net.kyori:adventure-key:${libs.versions.adventure.get()}")
+    add('paperFixtureCompile', "net.kyori:adventure-text-serializer-gson:${libs.versions.adventure.get()}")
+    add('paperFixtureCompile', "net.kyori:adventure-text-serializer-legacy:${libs.versions.adventure.get()}")
+    add('paperFixtureCompile', "net.kyori:adventure-text-serializer-plain:${libs.versions.adventure.get()}")
+    add('paperFixtureCompile', 'net.kyori:examination-api:1.3.0')
+    add('paperFixtureCompile', 'net.kyori:examination-string:1.3.0')
+    add('paperFixtureCompile', 'net.kyori:option:1.1.0')
+    add('paperFixtureCompile', 'com.mojang:brigadier:1.1.8')
+    add('paperFixtureCompile', 'org.apache.commons:commons-csv:1.10.0')
+    add('paperFixtureResolver', 'org.apache.maven:maven-resolver-provider:3.8.5')
+    add('paperFixtureResolver', 'org.apache.maven.resolver:maven-resolver-connector-basic:1.7.3')
+    add('paperFixtureResolver', 'org.apache.maven.resolver:maven-resolver-transport-http:1.7.3')
+}
+
+sourceSets {
+    paperFixtures {
+        java.srcDir('src/smokePlugin/java')
+        resources.srcDir('src/smokePlugin/resources')
+        compileClasspath = configurations.paperFixtureCompile
+    }
+}
+tasks.named('compilePaperFixturesJava', JavaCompile) {
+    dependsOn(verifyPaperInputs)
+    options.release = 17
+}
+def paperFixtures = tasks.register('paperFixtures', Jar) {
+    dependsOn('compilePaperFixturesJava', 'processPaperFixturesResources', verifyPaperInputs)
+    archiveFileName = 'LuminaraSmoke.jar'
+    destinationDirectory = layout.buildDirectory.dir('paper-fixtures/legacy')
+    from(sourceSets.paperFixtures.output)
+}
+
+def registerPaperFixtureSourceSet = { String name, String directory, List extraClasspath = [] ->
+    def fixtureSources = sourceSets.create(name) {
+        java.srcDir("src/paperSmoke/${directory}/java")
+        resources.srcDir("src/paperSmoke/${directory}/resources")
+        compileClasspath = files(configurations.paperFixtureCompile, extraClasspath)
+    }
+    tasks.named("compile${name.capitalize()}Java", JavaCompile) {
+        dependsOn(verifyPaperInputs)
+        options.release = 17
+    }
+    fixtureSources
+}
+
+def baseFixtureSources = registerPaperFixtureSourceSet('paperBase', 'base')
+def libraryFixtureSources = registerPaperFixtureSourceSet('paperLibrary', 'library')
+def probeFixtureSources = registerPaperFixtureSourceSet('paperProbe', 'probe', [baseFixtureSources.output, libraryFixtureSources.output, configurations.paperFixtureResolver])
+tasks.named('compilePaperProbeJava') {
+    dependsOn('compilePaperBaseJava', 'compilePaperLibraryJava')
+}
+
+def paperBaseJar = tasks.register('paperBaseFixtureJar', Jar) {
+    dependsOn('compilePaperBaseJava', 'processPaperBaseResources')
+    archiveFileName = 'PaperBase.jar'
+    destinationDirectory = layout.buildDirectory.dir('paper-fixtures/valid')
+    from(baseFixtureSources.output)
+}
+def paperProbeJar = tasks.register('paperProbeFixtureJar', Jar) {
+    dependsOn('compilePaperProbeJava', 'processPaperProbeResources')
+    archiveFileName = 'PaperProbe.jar'
+    destinationDirectory = layout.buildDirectory.dir('paper-fixtures/valid')
+    from(probeFixtureSources.output)
+}
+def paperLibraryJar = tasks.register('paperProbeLibraryJar', Jar) {
+    dependsOn('compilePaperLibraryJava')
+    archiveFileName = 'probe-lib.jar'
+    destinationDirectory = layout.buildDirectory.dir('paper-fixtures/lib')
+    from(libraryFixtureSources.output.classesDirs)
+}
+
+def failureFixtureSpecs = [
+        'dualDescriptor': [directory: 'failures/dual-descriptor', jars: [['DualDescriptor.jar', '']]],
+        'missingRequired': [directory: 'failures/missing-required', jars: [['MissingRequired.jar', '']]],
+        'missingOptional': [directory: 'failures/missing-optional', jars: [['MissingOptional.jar', '']]],
+        'joinClasspathFalse': [directory: 'failures/join-classpath', jars: [['JoinClasspathFalse.jar', '']]],
+        'cycle': [directory: 'failures/cycle', jars: [['CycleFirst.jar', 'CycleFirst'], ['CycleSecond.jar', 'CycleSecond']]],
+        'duplicateName': [directory: 'failures/duplicate-name', jars: [['DuplicateFirst.jar', 'first'], ['DuplicateSecond.jar', 'second']]],
+        'invalidApi': [directory: 'failures/invalid-api', jars: [['InvalidApiVersion.jar', '']]],
+        'missingLibrary': [directory: 'failures/missing-library', jars: [['MissingLibrary.jar', '']]],
+        'throwingBootstrap': [directory: 'failures/throwing-bootstrap', jars: [['ThrowingBootstrap.jar', '']]]
+]
+def failureFixtureJarTasks = []
+failureFixtureSpecs.each { String name, Map spec ->
+    String sourceDirectory = spec.directory
+    def failureSources = registerPaperFixtureSourceSet("paperFailure${name.capitalize()}", sourceDirectory)
+    spec.jars.eachWithIndex { List jarSpec, int index ->
+        String archiveName = jarSpec[0]
+        String resourceSubdirectory = jarSpec[1]
+        String taskSuffix = "${name.capitalize()}${index + 1}"
+        def jarTask = tasks.register("paperFailure${taskSuffix}Jar", Jar) {
+            dependsOn("compilePaperFailure${name.capitalize()}Java", "processPaperFailure${name.capitalize()}Resources")
+            archiveFileName = archiveName
+            destinationDirectory = layout.buildDirectory.dir('paper-fixtures/failures')
+            from(failureSources.output.classesDirs)
+            if (resourceSubdirectory) {
+                from("src/paperSmoke/${sourceDirectory}/resources/${resourceSubdirectory}")
+            } else {
+                from("src/paperSmoke/${sourceDirectory}/resources")
+            }
+        }
+        failureFixtureJarTasks << jarTask
+    }
+}
+tasks.named('paperFixtures') {
+    dependsOn(paperBaseJar, paperProbeJar, paperLibraryJar, failureFixtureJarTasks)
+}
+
+def paperRuntimeResources = [
+        'META-INF/services/io.papermc.paper.plugin.entrypoint.classloader.ClassloaderBytecodeModifier',
+        'META-INF/services/io.papermc.paper.plugin.provider.classloader.PaperClassLoaderStorage',
+        'META-INF/services/net.kyori.adventure.bossbar.BossBarImplementation$Provider',
+        'META-INF/services/net.kyori.adventure.text.event.ClickCallback$Provider',
+        'META-INF/services/net.kyori.adventure.text.logger.slf4j.ComponentLoggerProvider',
+        'META-INF/services/net.kyori.adventure.text.minimessage.MiniMessage$Provider',
+        'META-INF/services/net.kyori.adventure.text.serializer.gson.GsonComponentSerializer$Provider',
+        'META-INF/services/net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer$Provider',
+        'META-INF/services/net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer$Provider',
+        'META-INF/services/org.bukkit.plugin.PluginLoader',
+        'configurations/bukkit.yml', 'configurations/commands.yml', 'configurations/help.yml',
+        'META-INF/maven/io.papermc.paper/paper-api/pom.properties'
+]
+
+def registerPaperApiVerification = { Project loaderProject, String artifactTask ->
+    loaderProject.tasks.register('verifyPaperApi', org.craftamethyst.luminara.build.VerifyPaperApi) {
+        dependsOn(loaderProject.tasks.named(artifactTask), verifyPaperInputs)
+        if (artifactTask == 'reobfJar') dependsOn(loaderProject.tasks.named('jar'))
+        classDirectories.from(loaderProject.sourceSets.main.output.classesDirs)
+        apiArtifacts.from(paperInputFiles)
+        String bundleConfiguration = artifactTask == 'reobfJar' ? 'forgeBundle' : 'fabricBundle'
+        packagedInputJars.from(loaderProject.configurations.getByName(bundleConfiguration), loaderProject.configurations.getByName('libraryResolver'))
+        String packagedTask = artifactTask == 'reobfJar' ? 'jar' : artifactTask
+        packagedJarFiles.from(loaderProject.tasks.named(packagedTask).flatMap { it.archiveFile })
+        requiredEntries.set(paperRuntimeResources)
+    }
+}
+
+['fabric', 'forge'].each { String module ->
+    Project loaderProject = rootProject.project(":" + module)
+    String pluginId = module == 'forge' ? 'net.neoforged.moddev.legacyforge' : 'fabric-loom'
+    loaderProject.plugins.withId(pluginId) {
+        registerPaperApiVerification(loaderProject, module == 'forge' ? 'reobfJar' : 'remapJar')
+        loaderProject.tasks.named('check') { dependsOn(loaderProject.tasks.named('verifyPaperApi')) }
+    }
+}
+
+tasks.register('comparePaperRuns', org.craftamethyst.luminara.build.ComparePaperRuns) {
+    referenceReport.set(layout.file(providers.gradleProperty('paperReference').map { file(it) }))
+    forgeReport.set(layout.file(providers.gradleProperty('paperForge').map { file(it) }))
+    fabricReport.set(layout.file(providers.gradleProperty('paperFabric').map { file(it) }))
 }

@@ -6,6 +6,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MerchantContainer;
 import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.item.trading.Merchant;
+
 import org.bukkit.craftbukkit.v.inventory.CraftInventoryMerchant;
 import org.bukkit.craftbukkit.v.inventory.CraftInventoryView;
 import org.craftamethyst.luminara.common.bridge.core.entity.player.PlayerEntityBridge;
@@ -19,41 +20,42 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(MerchantMenu.class)
 public abstract class MerchantContainerMixin extends AbstractContainerMenuMixin {
 
-  // @formatter:off
-  @Shadow @Final private Merchant trader;
+    // @formatter:off
+    @Shadow @Final private Merchant trader;
 
-  @Shadow @Final private MerchantContainer tradeContainer;
+    @Shadow @Final private MerchantContainer tradeContainer;
 
-  // @formatter:on
+    // @formatter:on
 
-  private CraftInventoryView bukkitEntity = null;
-  private Inventory playerInventory;
+    private CraftInventoryView bukkitEntity = null;
+    private Inventory playerInventory;
 
-  @Inject(
-      method =
-          "<init>(ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/item/trading/Merchant;)V",
-      at = @At("RETURN"))
-  public void arclight$init(
-      int id, Inventory playerInventoryIn, Merchant merchantIn, CallbackInfo ci) {
-    this.playerInventory = playerInventoryIn;
-  }
-
-  @Inject(method = "playTradeSound", cancellable = true, at = @At("HEAD"))
-  public void arclight$returnIfFail(CallbackInfo ci) {
-    if (!(this.trader instanceof Entity)) {
-      ci.cancel();
+    @Inject(
+            method =
+                    "<init>(ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/item/trading/Merchant;)V",
+            at = @At("RETURN"))
+    public void arclight$init(
+            int id, Inventory playerInventoryIn, Merchant merchantIn, CallbackInfo ci) {
+        this.playerInventory = playerInventoryIn;
     }
-  }
 
-  @Override
-  public CraftInventoryView getBukkitView() {
-    if (bukkitEntity == null) {
-      bukkitEntity =
-          new CraftInventoryView(
-              ((PlayerEntityBridge) this.playerInventory.player).bridge$getBukkitEntity(),
-              new CraftInventoryMerchant(this.trader, this.tradeContainer),
-              (AbstractContainerMenu) (Object) this);
+    @Inject(method = "playTradeSound", cancellable = true, at = @At("HEAD"))
+    public void arclight$returnIfFail(CallbackInfo ci) {
+        if (!(this.trader instanceof Entity)) {
+            ci.cancel();
+        }
     }
-    return bukkitEntity;
-  }
+
+    @Override
+    public CraftInventoryView getBukkitView() {
+        if (bukkitEntity == null) {
+            bukkitEntity =
+                    new CraftInventoryView(
+                            ((PlayerEntityBridge) this.playerInventory.player)
+                                    .bridge$getBukkitEntity(),
+                            new CraftInventoryMerchant(this.trader, this.tradeContainer),
+                            (AbstractContainerMenu) (Object) this);
+        }
+        return bukkitEntity;
+    }
 }

@@ -1,0 +1,23 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftMetaItem.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftMetaItem.java
+@@ -112,7 +112,7 @@
+  * <li> SerializableMeta.Deserializers deserializer()
+  */
+ @DelegateDeserialization(CraftMetaItem.SerializableMeta.class)
+-class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
++public class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
+ 
+     static class ItemMetaKey {
+ 
+@@ -1106,9 +1106,10 @@
+     @Override
+     public BlockData getBlockData(Material material) {
+         BlockState defaultData = CraftMagicNumbers.getBlock(material).defaultBlockState();
+-        return CraftBlockData.fromData((this.hasBlockData()) ? BlockItem.getBlockState(defaultData, blockData) : defaultData);
++        return CraftBlockData.fromData((this.hasBlockData()) ? org.craftamethyst.luminara.common.mod.util.BlockItemStateHelper.getBlockState(defaultData, blockData) : defaultData);
+     }
+ 
++
+     @Override
+     public void setBlockData(BlockData blockData) {
+         this.blockData = (blockData == null) ? null : ((CraftBlockData) blockData).toStates();

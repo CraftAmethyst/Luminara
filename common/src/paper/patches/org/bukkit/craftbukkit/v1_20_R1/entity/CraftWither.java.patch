@@ -1,0 +1,20 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftWither.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftWither.java
+@@ -53,7 +53,7 @@
+             return null;
+         }
+         Entity target = this.getHandle().level().getEntity(entityId);
+-        return (target != null) ? (LivingEntity) target.getBukkitEntity() : null;
++        return (target != null) ? (LivingEntity) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) target).bridge$getBukkitEntity() : null;
+     }
+ 
+     @Override
+@@ -91,7 +91,7 @@
+ 
+     @Override
+     public void setCanTravelThroughPortals(boolean value) {
+-        getHandle().setCanTravelThroughPortals(value);
++        ((org.craftamethyst.luminara.common.bridge.core.entity.PaperWitherBridge) this.getHandle()).bridge$setCanTravelThroughPortals(value);
+     }
+ 
+     @Override

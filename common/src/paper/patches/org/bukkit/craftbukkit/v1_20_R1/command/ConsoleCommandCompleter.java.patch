@@ -1,0 +1,29 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/command/ConsoleCommandCompleter.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/command/ConsoleCommandCompleter.java
+@@ -28,7 +28,7 @@
+     // Paper start - Change method signature for JLine update
+     @Override
+     public void complete(LineReader reader, ParsedLine line, List<Candidate> candidates) {
+-        final CraftServer server = this.server.server;
++        final CraftServer server = (CraftServer) org.bukkit.Bukkit.getServer();
+         final String buffer = line.line();
+         // Async Tab Complete
+         final com.destroystokyo.paper.event.server.AsyncTabCompleteEvent event =
+@@ -50,7 +50,7 @@
+                         return syncEvent.callEvent() ? syncEvent.getCompletions() : com.google.common.collect.ImmutableList.of();
+                     }
+                 };
+-                server.getServer().processQueue.add(syncCompletions);
++                ((org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) this.server).bridge$queuedProcess(syncCompletions);
+                 try {
+                     final List<String> legacyCompletions = syncCompletions.get();
+                     completions.removeIf(it -> !legacyCompletions.contains(it.suggestion())); // remove any suggestions that were removed
+@@ -98,7 +98,7 @@
+                 return tabEvent.isCancelled() ? Collections.EMPTY_LIST : tabEvent.getCompletions();
+             }
+         };
+-        server.getServer().processQueue.add(waitable); // Paper - Remove "this."
++        ((org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) this.server).bridge$queuedProcess(waitable); // Paper - Remove "this."
+         try {
+             List<String> offers = waitable.get();
+             if (offers == null) {

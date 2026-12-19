@@ -1,0 +1,710 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/CraftServer.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/CraftServer.java
+@@ -164,6 +164,8 @@
+ import org.bukkit.craftbukkit.v1_20_R1.inventory.CraftBlastingRecipe;
+ import org.bukkit.craftbukkit.v1_20_R1.inventory.CraftCampfireRecipe;
+ import org.bukkit.craftbukkit.v1_20_R1.inventory.CraftFurnaceRecipe;
++import org.bukkit.craftbukkit.v1_20_R1.inventory.CraftInventoryCrafting;
++import org.bukkit.craftbukkit.v1_20_R1.inventory.CraftInventoryView;
+ import org.bukkit.craftbukkit.v1_20_R1.inventory.CraftItemFactory;
+ import org.bukkit.craftbukkit.v1_20_R1.inventory.CraftItemStack;
+ import org.bukkit.craftbukkit.v1_20_R1.inventory.CraftMerchantCustom;
+@@ -198,7 +200,6 @@
+ import org.bukkit.craftbukkit.v1_20_R1.util.CraftMagicNumbers;
+ import org.bukkit.craftbukkit.v1_20_R1.util.CraftNamespacedKey;
+ import org.bukkit.craftbukkit.v1_20_R1.util.CraftSpawnCategory;
+-import org.bukkit.craftbukkit.v1_20_R1.util.DatFileFilter;
+ import org.bukkit.craftbukkit.v1_20_R1.util.Versioning;
+ import org.bukkit.craftbukkit.v1_20_R1.util.permissions.CraftDefaultPermissions;
+ import org.bukkit.entity.Entity;
+@@ -265,7 +266,7 @@
+ import javax.annotation.Nonnull; // Paper
+ 
+ public final class CraftServer implements Server {
+-    private final String serverName = "Paper"; // Paper
++    private final String serverName = "Luminara";
+     private final String serverVersion;
+     private final String bukkitVersion = Versioning.getBukkitVersion();
+     private final Logger logger = Logger.getLogger("Minecraft");
+@@ -302,6 +303,7 @@
+     private final List<CraftPlayer> playerView;
+     public int reloadCount;
+     private final io.papermc.paper.datapack.PaperDatapackManager datapackManager; // Paper
++    private final io.papermc.paper.configuration.PaperConfigurations paperConfigurations;
+     public static Exception excessiveVelEx; // Paper - Velocity warnings
+     private final io.papermc.paper.logging.SysoutCatcher sysoutCatcher = new io.papermc.paper.logging.SysoutCatcher(); // Paper
+     private final CraftPotionBrewer potionBrewer = new CraftPotionBrewer(); // Paper
+@@ -379,7 +381,6 @@
+     static {
+         ConfigurationSerialization.registerClass(CraftOfflinePlayer.class);
+         ConfigurationSerialization.registerClass(CraftPlayerProfile.class);
+-        ConfigurationSerialization.registerClass(com.destroystokyo.paper.profile.CraftPlayerProfile.class); // Paper
+         CraftItemFactory.instance();
+     }
+ 
+@@ -389,12 +390,17 @@
+         this.playerView = Collections.unmodifiableList(Lists.transform(playerList.players, new Function<ServerPlayer, CraftPlayer>() {
+             @Override
+             public CraftPlayer apply(ServerPlayer player) {
+-                return player.getBukkitEntity();
++                return ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerEntityBridge) player).bridge$getBukkitEntity();
+             }
+         }));
+         this.serverVersion = CraftServer.class.getPackage().getImplementationVersion();
+         this.structureManager = new CraftStructureManager(console.getStructureManager());
+         this.dataPackManager = new CraftDataPackManager(this.getServer().getPackRepository());
++        try {
++            this.paperConfigurations = io.papermc.paper.configuration.PaperConfigurations.setup(new File("paper.yml").toPath(), new File(io.papermc.paper.configuration.PaperConfigurations.CONFIG_DIR).toPath(), console.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT), new File("spigot.yml"));
++        } catch (Exception exception) {
++            throw new RuntimeException("Could not setup PaperConfigurations", exception);
++        }
+ 
+         Bukkit.setServer(this);
+ 
+@@ -409,9 +415,6 @@
+         PotionEffectType.stopAcceptingRegistrations();
+         // Ugly hack :(
+ 
+-        if (!Main.useConsole) {
+-            this.getLogger().info("Console input is disabled due to --noconsole command argument");
+-        }
+ 
+         this.configuration = YamlConfiguration.loadConfiguration(this.getConfigFile());
+         this.configuration.options().copyDefaults(true);
+@@ -457,9 +460,8 @@
+         this.ignoreVanillaPermissions = this.commandsConfiguration.getBoolean("ignore-vanilla-permissions");
+         //this.pluginManager.useTimings(this.configuration.getBoolean("settings.plugin-profiling")); // Paper - we already moved this
+         this.overrideSpawnLimits();
+-        console.autosavePeriod = this.configuration.getInt("ticks-per.autosave");
++        ((org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) console).bridge$setAutosavePeriod(this.configuration.getInt("ticks-per.autosave"));
+         this.warningState = WarningState.value(this.configuration.getString("settings.deprecated-verbose"));
+-        TicketType.PLUGIN.timeout = Math.min(20, this.configuration.getInt("chunk-gc.period-in-ticks")); // Paper - cap plugin loads to 1 second
+         this.minimumAPI = this.configuration.getString("settings.minimum-api");
+         this.loadIcon();
+ 
+@@ -475,11 +477,11 @@
+     }
+ 
+     private File getConfigFile() {
+-        return (File) console.options.valueOf("bukkit-settings");
++        return (File) org.craftamethyst.luminara.common.mod.server.PaperPluginLifecycle.options().valueOf("bukkit-settings");
+     }
+ 
+     private File getCommandsConfigFile() {
+-        return (File) console.options.valueOf("commands-settings");
++        return (File) org.craftamethyst.luminara.common.mod.server.PaperPluginLifecycle.options().valueOf("commands-settings");
+     }
+ 
+     private void overrideSpawnLimits() {
+@@ -513,12 +515,14 @@
+     // Paper start
+     @Override
+     public File getPluginsFolder() {
+-        return (File) this.console.options.valueOf("plugins");
++        return (File) org.craftamethyst.luminara.common.mod.server.PaperPluginLifecycle.options().valueOf("plugins");
+     }
+ 
+     private List<File> extraPluginJars() {
+         @SuppressWarnings("unchecked")
+-        final List<File> jars = (List<File>) this.console.options.valuesOf("add-plugin");
++        final List<File> jars = new ArrayList<>();
++        jars.addAll((List<File>) org.craftamethyst.luminara.common.mod.server.PaperPluginLifecycle.options().valuesOf("add-plugin"));
++        jars.addAll((List<File>) org.craftamethyst.luminara.common.mod.server.PaperPluginLifecycle.options().valuesOf("add-extra-plugin-jar"));
+         final List<File> list = new ArrayList<>();
+         for (final File file : jars) {
+             if (!file.exists()) {
+@@ -574,7 +578,7 @@
+     }
+ 
+     private void setVanillaCommands(boolean first) { // Spigot
+-        Commands dispatcher = console.vanillaCommandDispatcher;
++        Commands dispatcher = ((org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) console).bridge$getVanillaCommands();
+ 
+         // Build a list of all Vanilla commands and create wrappers
+         for (CommandNode<CommandSourceStack> cmd : dispatcher.getDispatcher().getRoot().getChildren()) {
+@@ -593,7 +597,7 @@
+ 
+     public void syncCommands() {
+         // Clear existing commands
+-        Commands dispatcher = console.resources.managers().commands = new Commands();
++        Commands dispatcher = console.resources.managers().commands = new Commands(Commands.CommandSelection.DEDICATED, Commands.createValidationContext(this.console.registryAccess()));
+ 
+         // Register all commands, vanilla ones will be using the old dispatcher references
+         for (Map.Entry<String, Command> entry : this.commandMap.getKnownCommands().entrySet()) {
+@@ -610,7 +614,6 @@
+                     }
+                     node = clone;
+                 }
+-                dispatcher.vanillaCommandNodes.add(node); // Paper
+ 
+                 dispatcher.getDispatcher().getRoot().addChild(node);
+             } else {
+@@ -704,7 +707,7 @@
+         Preconditions.checkArgument(name != null, "name cannot be null");
+ 
+         ServerPlayer player = this.playerList.getPlayerByName(name);
+-        return (player != null) ? player.getBukkitEntity() : null;
++        return (player != null) ? ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerEntityBridge) player).bridge$getBukkitEntity() : null;
+     }
+ 
+     @Override
+@@ -713,7 +716,7 @@
+ 
+         ServerPlayer player = this.playerList.getPlayer(id);
+         if (player != null) {
+-            return player.getBukkitEntity();
++            return ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerEntityBridge) player).bridge$getBukkitEntity();
+         }
+ 
+         return null;
+@@ -871,7 +874,7 @@
+ 
+     @Override
+     public File getUpdateFolderFile() {
+-        return new File((File) console.options.valueOf("plugins"), this.configuration.getString("settings.update-folder", "update"));
++        return new File((File) org.craftamethyst.luminara.common.mod.server.PaperPluginLifecycle.options().valueOf("plugins"), this.configuration.getString("settings.update-folder", "update"));
+     }
+ 
+     @Override
+@@ -950,7 +953,12 @@
+ 
+     @Override
+     public boolean isTickingWorlds() {
+-        return console.isIteratingOverLevels;
++        for (ServerLevel world : this.console.getAllLevels()) {
++            if (world.isHandlingTick()) {
++                return true;
++            }
++        }
++        return false;
+     }
+ 
+     public DedicatedPlayerList getHandle() {
+@@ -1010,7 +1018,6 @@
+         this.configuration = YamlConfiguration.loadConfiguration(this.getConfigFile());
+         this.commandsConfiguration = YamlConfiguration.loadConfiguration(this.getCommandsConfigFile());
+ 
+-        console.settings = new DedicatedServerSettings(console.options);
+         DedicatedServerProperties config = console.settings.getProperties();
+ 
+         this.console.setPvpAllowed(config.pvp);
+@@ -1018,10 +1025,9 @@
+         this.console.setMotd(config.motd);
+         this.overrideSpawnLimits();
+         this.warningState = WarningState.value(this.configuration.getString("settings.deprecated-verbose"));
+-        TicketType.PLUGIN.timeout = Math.min(20, configuration.getInt("chunk-gc.period-in-ticks")); // Paper - cap plugin loads to 1 second
+         this.minimumAPI = this.configuration.getString("settings.minimum-api");
+         this.printSaveWarning = false;
+-        console.autosavePeriod = this.configuration.getInt("ticks-per.autosave");
++        ((org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) console).bridge$setAutosavePeriod(this.configuration.getInt("ticks-per.autosave"));
+         this.loadIcon();
+ 
+         try {
+@@ -1035,8 +1041,8 @@
+             this.logger.log(Level.WARNING, "Failed to load banned-players.json, " + ex.getMessage());
+         }
+ 
+-        org.spigotmc.SpigotConfig.init((File) console.options.valueOf("spigot-settings")); // Spigot
+-        this.console.paperConfigurations.reloadConfigs(this.console);
++        org.spigotmc.SpigotConfig.init((File) org.craftamethyst.luminara.common.mod.server.PaperPluginLifecycle.options().valueOf("spigot-settings")); // Spigot
++        this.paperConfigurations.reloadConfigs(this.console);
+         for (ServerLevel world : this.console.getAllLevels()) {
+             // world.serverLevelData.setDifficulty(config.difficulty); // Paper - per level difficulty
+             world.setSpawnSettings(world.serverLevelData.getDifficulty() != Difficulty.PEACEFUL && config.spawnMonsters, config.spawnAnimals); // Paper - per level difficulty (from MinecraftServer#setDifficulty(ServerLevel, Difficulty, boolean))
+@@ -1045,13 +1051,13 @@
+                 if (CraftSpawnCategory.isValidForLimits(spawnCategory)) {
+                     long ticksPerCategorySpawn = this.getTicksPerSpawns(spawnCategory);
+                     if (ticksPerCategorySpawn < 0) {
+-                        world.ticksPerSpawnCategory.put(spawnCategory, CraftSpawnCategory.getDefaultTicksPerSpawn(spawnCategory));
++                        ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$ticksPerSpawnCategory().put(spawnCategory, CraftSpawnCategory.getDefaultTicksPerSpawn(spawnCategory));
+                     } else {
+-                        world.ticksPerSpawnCategory.put(spawnCategory, ticksPerCategorySpawn);
++                        ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$ticksPerSpawnCategory().put(spawnCategory, ticksPerCategorySpawn);
+                     }
+                 }
+             }
+-            world.spigotConfig.init(); // Spigot
++            ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$spigotConfig().init(); // Spigot
+         }
+ 
+         Plugin[] pluginClone = pluginManager.getPlugins().clone(); // Paper
+@@ -1089,7 +1095,7 @@
+                 plugin.getDescription().getFullName(),
+                 "This plugin is not properly shutting down its async tasks when it is being reloaded.  This may cause conflicts with the newly loaded version of the plugin"
+             ));
+-            if (console.isDebugging()) io.papermc.paper.util.TraceUtil.dumpTraceForThread(worker.getThread(), "still running"); // Paper
++            if (((org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) console).bridge$isDebugging()) io.papermc.paper.util.TraceUtil.dumpTraceForThread(worker.getThread(), "still running"); // Paper
+         }
+         io.papermc.paper.plugin.PluginInitializerManager.reload(this.console); // Paper
+         this.loadPlugins();
+@@ -1126,7 +1132,7 @@
+ 
+     @Override
+     public void reloadData() {
+-        ReloadCommand.reload(console);
++        ReloadCommand.reloadPacks(console.getPackRepository().getSelectedIds(), console.createCommandSourceStack());
+     }
+ 
+     // Paper start
+@@ -1137,10 +1143,17 @@
+ 
+     @Override
+     public void updateRecipes() {
+-        this.playerList.reloadRecipeData();
++        this.sendRecipeUpdate();
+     }
+     // Paper end
++    private void sendRecipeUpdate() {
++        net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket packet = new net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket(this.console.getRecipeManager().getRecipes());
++        for (net.minecraft.server.level.ServerPlayer player : this.playerList.getPlayers()) {
++            player.connection.send(packet);
++        }
++    }
+ 
++
+     private void loadIcon() {
+         this.icon = new CraftIconCache(null);
+         try {
+@@ -1272,7 +1285,7 @@
+ 
+         LevelStorageSource.LevelStorageAccess worldSession;
+         try {
+-            worldSession = LevelStorageSource.createDefault(this.getWorldContainer().toPath()).validateAndCreateAccess(name, actualDimension);
++            worldSession = ((org.craftamethyst.luminara.common.bridge.core.world.storage.LevelStorageSourceBridge) LevelStorageSource.createDefault(this.getWorldContainer().toPath())).bridge$validateAndCreateAccess(name, actualDimension);
+         } catch (IOException | ContentValidationException ex) {
+             throw new RuntimeException(ex);
+         }
+@@ -1280,7 +1293,7 @@
+         boolean hardcore = creator.hardcore();
+ 
+         PrimaryLevelData worlddata;
+-        WorldLoader.DataLoadContext worldloader_a = console.worldLoader;
++        WorldLoader.DataLoadContext worldloader_a = ((org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) console).bridge$getWorldLoader();
+         net.minecraft.core.Registry<LevelStem> iregistry = worldloader_a.datapackDimensions().registryOrThrow(Registries.LEVEL_STEM);
+         DynamicOps<Tag> dynamicops = RegistryOps.create(NbtOps.INSTANCE, (HolderLookup.Provider) worldloader_a.datapackWorldgen());
+         Pair<WorldData, WorldDimensions.Complete> pair = worldSession.getDataTag(dynamicops, worldloader_a.dataConfiguration(), iregistry, worldloader_a.datapackWorldgen().allRegistriesLifecycle());
+@@ -1304,8 +1317,8 @@
+             worlddata = new PrimaryLevelData(worldsettings, worldoptions, worlddimensions_b.specialWorldProperty(), lifecycle);
+             iregistry = worlddimensions_b.dimensions();
+         }
+-        worlddata.customDimensions = iregistry;
+-        worlddata.checkName(name);
++        ((org.craftamethyst.luminara.common.bridge.core.world.storage.WorldInfoBridge) worlddata).bridge$setCustomDimensions(iregistry);
++        ((org.craftamethyst.luminara.common.bridge.core.world.storage.WorldInfoBridge) worlddata).bridge$setLevelName(name);
+         worlddata.setModdedInfo(this.console.getServerModName(), this.console.getModdedStatus().shouldReportAsModified());
+ 
+         // Paper - move down
+@@ -1320,10 +1333,9 @@
+         }
+ 
+         // Paper start - fix and optimise world upgrading
+-        if (console.options.has("forceUpgrade")) {
+-            net.minecraft.server.Main.convertWorldButItWorks(
+-                actualDimension,  worldSession, DataFixers.getDataFixer(), worlddimension.generator().getTypeNameForDataFixer(), console.options.has("eraseCache")
+-            );
++        if (org.craftamethyst.luminara.common.mod.server.PaperPluginLifecycle.options().has("forceUpgrade")) {
++            net.minecraft.server.Main.forceUpgrade(
++                worldSession, DataFixers.getDataFixer(), org.craftamethyst.luminara.common.mod.server.PaperPluginLifecycle.options().has("eraseCache"), () -> true, iregistry);
+         }
+         // Paper end - fix and optimise world upgrading
+         ResourceKey<net.minecraft.world.level.Level> worldKey;
+@@ -1336,25 +1348,24 @@
+             worldKey = ResourceKey.create(Registries.DIMENSION, new net.minecraft.resources.ResourceLocation(creator.key().getNamespace().toLowerCase(java.util.Locale.ENGLISH), creator.key().getKey().toLowerCase(java.util.Locale.ENGLISH))); // Paper
+         }
+ 
+-        ServerLevel internal = (ServerLevel) new ServerLevel(this.console, console.executor, worldSession, worlddata, worldKey, worlddimension, this.getServer().progressListenerFactory.create(11),
+-                worlddata.isDebugWorld(), j, creator.environment() == Environment.NORMAL ? list : ImmutableList.of(), true, this.console.overworld().getRandomSequences(), creator.environment(), generator, biomeProvider);
++        ServerLevel internal = org.craftamethyst.luminara.common.mod.server.PaperWorldFactory.create(this.console, console.executor, worldSession, worlddata, worldKey, worlddimension, this.getServer().progressListenerFactory.create(11), worlddata.isDebugWorld(), j, creator.environment() == Environment.NORMAL ? list : ImmutableList.of(), true, this.console.overworld().getRandomSequences(), creator.environment(), generator, biomeProvider);
+ 
+         if (!(this.worlds.containsKey(name.toLowerCase(java.util.Locale.ENGLISH)))) {
+             return null;
+         }
+ 
+-        this.console.addLevel(internal); // Paper - move up
+-        this.console.initWorld(internal, worlddata, worlddata, worlddata.worldGenOptions());
++        ((org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) this.console).bridge$addLevel(internal); // Paper - move up
++        ((org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) this.console).bridge$initWorld(internal, worlddata, worlddata, worlddata.worldGenOptions());
+ 
+         internal.setSpawnSettings(true, true);
+         // Paper - move up
+ 
+-        internal.keepSpawnInMemory = creator.keepSpawnLoaded().toBooleanOrElse(internal.getWorld().getKeepSpawnInMemory()); // Paper
+-        this.getServer().prepareLevels(internal.getChunkSource().chunkMap.progressListener, internal);
++        ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) internal).bridge$setKeepSpawnInMemory(creator.keepSpawnLoaded().toBooleanOrElse(((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) internal).bridge$isKeepSpawnInMemory())); // Paper
++        ((org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) this.getServer()).bridge$prepareLevels(internal.getChunkSource().chunkMap.progressListener, internal);
+         //internal.entityManager.tick(); // SPIGOT-6526: Load pending entities so they are available to the API // Paper - rewrite chunk system
+ 
+-        this.pluginManager.callEvent(new WorldLoadEvent(internal.getWorld()));
+-        return internal.getWorld();
++        this.pluginManager.callEvent(new WorldLoadEvent(((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) internal).bridge$getWorld()));
++        return ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) internal).bridge$getWorld();
+     }
+ 
+     @Override
+@@ -1383,7 +1394,7 @@
+             return false;
+         }
+ 
+-        WorldUnloadEvent e = new WorldUnloadEvent(handle.getWorld());
++        WorldUnloadEvent e = new WorldUnloadEvent(((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) handle).bridge$getWorld());
+         this.pluginManager.callEvent(e);
+ 
+         if (e.isCancelled()) {
+@@ -1395,15 +1406,15 @@
+                 handle.save(null, true, false); // Paper - don't disable saving
+             }
+ 
+-            handle.getChunkSource().close(save);
++            ((org.craftamethyst.luminara.common.bridge.core.world.server.ServerChunkCacheBridge) handle.getChunkSource()).bridge$close(save);
+             // handle.entityManager.close(save); // SPIGOT-6722: close entityManager // Paper - rewrite chunk system
+-            handle.convertable.close();
++            ((org.craftamethyst.luminara.common.bridge.core.world.server.ServerWorldBridge) handle).bridge$getConvertable().close();
+         } catch (Exception ex) {
+             this.getLogger().log(Level.SEVERE, null, ex);
+         }
+ 
+         this.worlds.remove(world.getName().toLowerCase(java.util.Locale.ENGLISH));
+-        this.console.removeLevel(handle);
++        ((org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) this.console).bridge$removeLevel(handle);
+         return true;
+     }
+ 
+@@ -1433,7 +1444,7 @@
+     public World getWorld(NamespacedKey worldKey) {
+         ServerLevel worldServer = console.getLevel(ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, CraftNamespacedKey.toMinecraft(worldKey)));
+         if (worldServer == null) return null;
+-        return worldServer.getWorld();
++        return ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) worldServer).bridge$getWorld();
+     }
+     // Paper end
+ 
+@@ -1521,7 +1532,7 @@
+         toAdd.addToCraftingManager();
+         // Paper start
+         if (resendRecipes) {
+-            this.playerList.reloadRecipeData();
++            this.sendRecipeUpdate();
+         }
+         // Paper end
+         return true;
+@@ -1550,31 +1561,16 @@
+     public Recipe getRecipe(NamespacedKey recipeKey) {
+         Preconditions.checkArgument(recipeKey != null, "NamespacedKey recipeKey cannot be null");
+ 
+-        return this.getServer().getRecipeManager().byKey(CraftNamespacedKey.toMinecraft(recipeKey)).map(net.minecraft.world.item.crafting.Recipe::toBukkitRecipe).orElse(null);
++        return this.getServer().getRecipeManager().byKey(CraftNamespacedKey.toMinecraft(recipeKey)).map(recipe -> ((org.craftamethyst.luminara.common.bridge.core.item.crafting.IRecipeBridge) recipe).bridge$toBukkitRecipe()).orElse(null);
+     }
+ 
+     @Override
+     public Recipe getCraftingRecipe(ItemStack[] craftingMatrix, World world) {
+         // Create a players Crafting Inventory
+-        AbstractContainerMenu container = new AbstractContainerMenu(null, -1) {
+-            @Override
+-            public InventoryView getBukkitView() {
+-                return null;
+-            }
+-
+-            @Override
+-            public boolean stillValid(net.minecraft.world.entity.player.Player player) {
+-                return false;
+-            }
+-
+-            @Override
+-            public net.minecraft.world.item.ItemStack quickMoveStack(net.minecraft.world.entity.player.Player player, int slot) {
+-                return net.minecraft.world.item.ItemStack.EMPTY;
+-            }
+-        };
++        AbstractContainerMenu container = new org.craftamethyst.luminara.common.mod.server.PaperCraftingMenu();
+         CraftingContainer inventoryCrafting = new TransientCraftingContainer(container, 3, 3);
+ 
+-        return this.getNMSRecipe(craftingMatrix, inventoryCrafting, (CraftWorld) world).map(net.minecraft.world.item.crafting.Recipe::toBukkitRecipe).orElse(null);
++        return this.getNMSRecipe(craftingMatrix, inventoryCrafting, (CraftWorld) world).map(recipe -> ((org.craftamethyst.luminara.common.bridge.core.item.crafting.IRecipeBridge) recipe).bridge$toBukkitRecipe()).orElse(null);
+     }
+ 
+     @Override
+@@ -1603,11 +1599,11 @@
+         }
+ 
+         // Call Bukkit event to check for matrix/result changes.
+-        net.minecraft.world.item.ItemStack result = CraftEventFactory.callPreCraftEvent(inventoryCrafting, craftResult, itemstack, container.getBukkitView(), recipe.orElse(null) instanceof RepairItemRecipe);
++        net.minecraft.world.item.ItemStack result = CraftEventFactory.callPreCraftEvent(inventoryCrafting, craftResult, itemstack, new CraftInventoryView(craftPlayer, new CraftInventoryCrafting(inventoryCrafting, craftResult), container), recipe.orElse(null) instanceof RepairItemRecipe);
+ 
+         // Set the resulting matrix items
+         for (int i = 0; i < craftingMatrix.length; i++) {
+-            Item remaining = inventoryCrafting.getContents().get(i).getItem().getCraftingRemainingItem();
++            Item remaining = inventoryCrafting.getItem(i).getItem().getCraftingRemainingItem();
+             craftingMatrix[i] = (remaining != null) ? CraftItemStack.asBukkitCopy(remaining.getDefaultInstance()) : null;
+         }
+ 
+@@ -1633,7 +1629,7 @@
+ 
+     @Override
+     public void clearRecipes() {
+-        this.console.getRecipeManager().clearRecipes();
++        ((org.craftamethyst.luminara.common.bridge.core.item.crafting.RecipeManagerBridge) this.console.getRecipeManager()).bridge$clearRecipes();
+     }
+ 
+     @Override
+@@ -1654,9 +1650,9 @@
+ 
+         ResourceLocation mcKey = CraftNamespacedKey.toMinecraft(recipeKey);
+         // Paper start - resend recipes on successful removal
+-        boolean removed = this.getServer().getRecipeManager().removeRecipe(mcKey);
++        boolean removed = ((org.craftamethyst.luminara.common.bridge.core.item.crafting.RecipeManagerBridge) this.getServer().getRecipeManager()).bridge$removeRecipe(mcKey);
+         if (removed && resendRecipes) {
+-            this.playerList.reloadRecipeData();
++            this.sendRecipeUpdate();
+         }
+         return removed;
+         // Paper end
+@@ -1826,7 +1822,7 @@
+         if (worldmap == null) {
+             return null;
+         }
+-        return worldmap.mapView;
++        return ((org.craftamethyst.luminara.common.bridge.core.world.storage.MapDataBridge) worldmap).bridge$getMapView();
+     }
+ 
+     @Override
+@@ -1836,7 +1832,7 @@
+         net.minecraft.world.level.Level minecraftWorld = ((CraftWorld) world).getHandle();
+         // creates a new map at world spawn with the scale of 3, with out tracking position and unlimited tracking
+         int newId = MapItem.createNewSavedData(minecraftWorld, minecraftWorld.getLevelData().getXSpawn(), minecraftWorld.getLevelData().getZSpawn(), 3, false, false, minecraftWorld.dimension());
+-        return minecraftWorld.getMapData(MapItem.makeKey(newId)).mapView;
++        return ((org.craftamethyst.luminara.common.bridge.core.world.storage.MapDataBridge) minecraftWorld.getMapData(MapItem.makeKey(newId))).bridge$getMapView();
+     }
+ 
+     @Override
+@@ -1994,7 +1990,7 @@
+ 
+         OfflinePlayer result = getPlayerExact(name);
+         if (result == null) {
+-            GameProfile profile = console.getProfileCache().getProfileIfCached(name);
++            GameProfile profile = console.getProfileCache().get(name).orElse(null);
+ 
+             if (profile != null) {
+                 result = getOfflinePlayer(profile);
+@@ -2160,7 +2156,7 @@
+ 
+     @Override
+     public ConsoleCommandSender getConsoleSender() {
+-        return console.console;
++        return ((org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) console).bridge$getConsole();
+     }
+ 
+     // Paper start
+@@ -2190,12 +2186,12 @@
+     @Override
+     public OfflinePlayer[] getOfflinePlayers() {
+         PlayerDataStorage storage = console.playerDataStorage;
+-        String[] files = storage.getPlayerDir().list(new DatFileFilter());
++        String[] files = storage.getSeenPlayers();
+         Set<OfflinePlayer> players = new HashSet<OfflinePlayer>();
+ 
+         for (String file : files) {
+             try {
+-                players.add(this.getOfflinePlayer(UUID.fromString(file.substring(0, file.length() - 4))));
++                players.add(this.getOfflinePlayer(UUID.fromString(file)));
+             } catch (IllegalArgumentException ex) {
+                 // Who knows what is in this directory, just ignore invalid files
+             }
+@@ -2357,11 +2353,11 @@
+     // Paper start - Adventure
+     @Override
+     public net.kyori.adventure.text.Component motd() {
+-        return this.console.motd();
++        return net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(this.console.getMotd());
+     }
+     @Override
+     public void motd(final net.kyori.adventure.text.Component motd) {
+-        this.console.motd(motd);
++        this.console.setMotd(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().serialize(motd));
+     }
+     // Paper end
+ 
+@@ -2393,7 +2389,7 @@
+             offers = this.tabCompleteChat(player, message);
+         }
+ 
+-        TabCompleteEvent tabEvent = new TabCompleteEvent(player, message, offers, message.startsWith("/") || forceCommand, pos != null ? io.papermc.paper.util.MCUtil.toLocation(((CraftWorld) player.getWorld()).getHandle(), BlockPos.containing(pos)) : null); // Paper
++        TabCompleteEvent tabEvent = new TabCompleteEvent(player, message, offers, message.startsWith("/") || forceCommand, pos != null ? CraftLocation.toBukkit(BlockPos.containing(pos), ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) ((CraftWorld) player.getWorld()).getHandle()).bridge$getWorld()) : null); // Paper
+         this.getPluginManager().callEvent(tabEvent);
+ 
+         return tabEvent.isCancelled() ? Collections.EMPTY_LIST : tabEvent.getCompletions();
+@@ -2416,7 +2412,7 @@
+             if (pos == null) {
+                 completions = this.getCommandMap().tabComplete(player, message);
+             } else {
+-                completions = this.getCommandMap().tabComplete(player, message, CraftLocation.toBukkit(pos, world.getWorld()));
++                completions = this.getCommandMap().tabComplete(player, message, CraftLocation.toBukkit(pos, ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$getWorld()));
+             }
+         } catch (CommandException ex) {
+             player.sendMessage(ChatColor.RED + "An internal error occurred while attempting to tab-complete this command");
+@@ -2465,7 +2461,7 @@
+     }
+ 
+     public void checkSaveState() {
+-        if (this.playerCommandState || this.printSaveWarning || this.console.autosavePeriod <= 0) {
++        if (this.playerCommandState || this.printSaveWarning || ((org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) this.console).bridge$getAutosavePeriod() <= 0) {
+             return;
+         }
+         this.printSaveWarning = true;
+@@ -2550,10 +2546,10 @@
+         );
+ 
+         final net.minecraft.world.level.chunk.ChunkGenerator chunkGenerator;
+-        if (serverLevel.chunkSource.getGenerator() instanceof org.bukkit.craftbukkit.v1_20_R1.generator.CustomChunkGenerator bukkit) {
++        if (serverLevel.getChunkSource().getGenerator() instanceof org.bukkit.craftbukkit.v1_20_R1.generator.CustomChunkGenerator bukkit) {
+             chunkGenerator = bukkit.getDelegate();
+         } else {
+-            chunkGenerator = serverLevel.chunkSource.getGenerator();
++            chunkGenerator = serverLevel.getChunkSource().getGenerator();
+         }
+ 
+         final net.minecraft.world.level.ChunkPos chunkPos = new net.minecraft.world.level.ChunkPos(x, z);
+@@ -2582,7 +2578,7 @@
+                 serverLevel,
+                 chunkGenerator,
+                 serverLevel.getStructureManager(),
+-                serverLevel.chunkSource.getLightEngine(),
++                serverLevel.getChunkSource().getLightEngine(),
+                 chunk -> {
+                     throw new UnsupportedOperationException("Not creating full chunks here");
+                 },
+@@ -2633,7 +2629,7 @@
+         return Iterators.unmodifiableIterator(Iterators.transform(this.getServer().getCustomBossEvents().getEvents().iterator(), new Function<CustomBossEvent, org.bukkit.boss.KeyedBossBar>() {
+             @Override
+             public org.bukkit.boss.KeyedBossBar apply(CustomBossEvent bossBattleCustom) {
+-                return bossBattleCustom.getBukkitEntity();
++                return ((org.craftamethyst.luminara.common.bridge.core.server.CustomServerBossInfoBridge) bossBattleCustom).bridge$getBukkitEntity();
+             }
+         }));
+     }
+@@ -2643,7 +2639,7 @@
+         Preconditions.checkArgument(key != null, "key");
+         net.minecraft.server.bossevents.CustomBossEvent bossBattleCustom = this.getServer().getCustomBossEvents().get(CraftNamespacedKey.toMinecraft(key));
+ 
+-        return (bossBattleCustom == null) ? null : bossBattleCustom.getBukkitEntity();
++        return (bossBattleCustom == null) ? null : ((org.craftamethyst.luminara.common.bridge.core.server.CustomServerBossInfoBridge) bossBattleCustom).bridge$getBukkitEntity();
+     }
+ 
+     @Override
+@@ -2667,7 +2663,7 @@
+         for (ServerLevel world : this.getServer().getAllLevels()) {
+             net.minecraft.world.entity.Entity entity = world.getEntity(uuid);
+             if (entity != null) {
+-                return entity.getBukkitEntity();
++                return ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$getBukkitEntity();
+             }
+         }
+ 
+@@ -2679,7 +2675,7 @@
+         Preconditions.checkArgument(key != null, "NamespacedKey key cannot be null");
+ 
+         Advancement advancement = this.console.getAdvancements().getAdvancement(CraftNamespacedKey.toMinecraft(key));
+-        return (advancement == null) ? null : advancement.bukkit;
++        return (advancement == null) ? null : ((org.craftamethyst.luminara.common.bridge.core.advancement.AdvancementBridge) advancement).bridge$getBukkit();
+     }
+ 
+     @Override
+@@ -2687,7 +2683,7 @@
+         return Iterators.unmodifiableIterator(Iterators.transform(this.console.getAdvancements().getAllAdvancements().iterator(), new Function<Advancement, org.bukkit.advancement.Advancement>() {
+             @Override
+             public org.bukkit.advancement.Advancement apply(Advancement advancement) {
+-                return advancement.bukkit;
++                return ((org.craftamethyst.luminara.common.bridge.core.advancement.AdvancementBridge) advancement).bridge$getBukkit();
+             }
+         }));
+     }
+@@ -2837,13 +2833,13 @@
+ 
+         try {
+             StringReader reader = new StringReader(selector);
+-            nms = arg.parse(reader, true).findEntities(VanillaCommandWrapper.getListener(sender));
++            nms = ((org.craftamethyst.luminara.common.bridge.core.command.arguments.EntityArgumentBridge) arg).bridge$parse(reader, true).findEntities(VanillaCommandWrapper.getListener(sender));
+             Preconditions.checkArgument(!reader.canRead(), "Spurious trailing data in selector: %s", selector);
+         } catch (CommandSyntaxException ex) {
+             throw new IllegalArgumentException("Could not parse selector: " + selector, ex);
+         }
+ 
+-        return new ArrayList<>(Lists.transform(nms, (entity) -> entity.getBukkitEntity()));
++        return new ArrayList<>(Lists.transform(nms, (entity) -> ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$getBukkitEntity()));
+     }
+ 
+     @Override
+@@ -2865,21 +2861,17 @@
+     // Paper - Add getTPS API - Further improve tick loop
+     @Override
+     public double[] getTPS() {
+-        return new double[] {
+-                net.minecraft.server.MinecraftServer.getServer().tps1.getAverage(),
+-                net.minecraft.server.MinecraftServer.getServer().tps5.getAverage(),
+-                net.minecraft.server.MinecraftServer.getServer().tps15.getAverage()
+-        };
++        return ((org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) this.getServer()).bridge$getRecentTps();
+     }
+ 
+     @Override
+     public long[] getTickTimes() {
+-        return getServer().tickTimes5s.getTimes();
++        return ((org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) this.getServer()).bridge$getRecentTickTimes();
+     }
+ 
+     @Override
+     public double getAverageTickTime() {
+-        return getServer().tickTimes5s.getAverage();
++        return ((org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) this.getServer()).bridge$getAverageTickTime();
+     }
+     // Paper end
+ 
+@@ -2909,7 +2901,7 @@
+         @Override
+         public YamlConfiguration getPaperConfig()
+         {
+-            return CraftServer.this.console.paperConfigurations.createLegacyObject(CraftServer.this.console);
++            return CraftServer.this.paperConfigurations.createLegacyObject(CraftServer.this.console);
+         }
+ 
+         @Override
+@@ -3079,33 +3071,33 @@
+     @Override
+     public com.destroystokyo.paper.profile.PlayerProfile createProfile(@Nullable UUID uuid, @Nullable String name) {
+         Player player = uuid != null ? Bukkit.getPlayer(uuid) : (name != null ? Bukkit.getPlayerExact(name) : null);
+-        if (player != null) return new com.destroystokyo.paper.profile.CraftPlayerProfile((CraftPlayer) player);
++        if (player != null) return new CraftPlayerProfile(((CraftPlayer) player).getProfile());
+ 
+-        return new com.destroystokyo.paper.profile.CraftPlayerProfile(uuid, name);
++        return new CraftPlayerProfile(uuid, name);
+     }
+ 
+     @Override
+     public com.destroystokyo.paper.profile.PlayerProfile createProfileExact(@Nullable UUID uuid, @Nullable String name) {
+         Player player = uuid != null ? Bukkit.getPlayer(uuid) : (name != null ? Bukkit.getPlayerExact(name) : null);
+-        if (player == null) return new com.destroystokyo.paper.profile.CraftPlayerProfile(uuid, name);
++        if (player == null) return new CraftPlayerProfile(uuid, name);
+ 
+         if (java.util.Objects.equals(uuid, player.getUniqueId()) && java.util.Objects.equals(name, player.getName())) {
+-            return new com.destroystokyo.paper.profile.CraftPlayerProfile((CraftPlayer) player);
++            return new CraftPlayerProfile(((CraftPlayer) player).getProfile());
+         }
+ 
+         final com.mojang.authlib.GameProfile profile = new com.mojang.authlib.GameProfile(uuid, name);
+-        profile.getProperties().putAll(((CraftPlayer)player).getHandle().getGameProfile().getProperties());
+-        return new com.destroystokyo.paper.profile.CraftPlayerProfile(profile);
++        profile.getProperties().putAll(((CraftPlayer) player).getHandle().getGameProfile().getProperties());
++        return new CraftPlayerProfile(profile);
+     }
+ 
+     @Override
+     public int getCurrentTick() {
+-        return net.minecraft.server.MinecraftServer.currentTick;
++        return ((org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) this.getServer()).bridge$getCurrentTick();
+     }
+ 
+     @Override
+     public boolean isStopping() {
+-        return net.minecraft.server.MinecraftServer.getServer().hasStopped();
++        return ((org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) this.getServer()).bridge$hasStopped();
+     }
+ 
+     private com.destroystokyo.paper.entity.ai.MobGoals mobGoals = new com.destroystokyo.paper.entity.ai.PaperMobGoals();

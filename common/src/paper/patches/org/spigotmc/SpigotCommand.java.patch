@@ -1,0 +1,19 @@
+--- a/patches/org/spigotmc/SpigotCommand.java
++++ b/patches/org/spigotmc/SpigotCommand.java
+@@ -29,12 +29,12 @@
+             Command.broadcastCommandMessage(sender, ChatColor.RED + "Please note that this command is not supported and may cause issues.");
+             Command.broadcastCommandMessage(sender, ChatColor.RED + "If you encounter any issues please use the /stop command to restart your server.");
+ 
+-            MinecraftServer console = MinecraftServer.getServer();
+-            org.spigotmc.SpigotConfig.init((File) console.options.valueOf("spigot-settings"));
++            MinecraftServer console = org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer();
++            org.spigotmc.SpigotConfig.init((File) org.craftamethyst.luminara.common.mod.server.PaperPluginLifecycle.options().valueOf("spigot-settings"));
+             for (ServerLevel world : console.getAllLevels()) {
+-                world.spigotConfig.init();
++                ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$spigotConfig().init();
+             }
+-            console.server.reloadCount++;
++            ((org.craftamethyst.luminara.common.bridge.core.server.management.PlayerListBridge) console.getPlayerList()).bridge$getCraftServer().reloadCount++;
+ 
+             Command.broadcastCommandMessage(sender, ChatColor.GREEN + "Reload complete.");
+         }

@@ -1,0 +1,17 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftEndermite.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftEndermite.java
+@@ -31,12 +31,12 @@
+     // Paper start
+     @Override
+     public void setLifetimeTicks(int ticks) {
+-        this.getHandle().life = ticks;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.monster.EndermiteEntityBridge) this.getHandle()).bridge$setLifetimeTicks(ticks);
+     }
+ 
+     @Override
+     public int getLifetimeTicks() {
+-        return this.getHandle().life;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.monster.EndermiteEntityBridge) this.getHandle()).bridge$getLifetimeTicks();
+     }
+     // Paper end
+ }

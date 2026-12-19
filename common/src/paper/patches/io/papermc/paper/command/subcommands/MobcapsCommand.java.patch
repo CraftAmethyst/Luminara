@@ -1,0 +1,33 @@
+--- a/patches/io/papermc/paper/command/subcommands/MobcapsCommand.java
++++ b/patches/io/papermc/paper/command/subcommands/MobcapsCommand.java
+@@ -135,7 +135,10 @@
+                         return state.getMobCategoryCounts().getOrDefault(category, 0);
+                     }
+                 },
+-                category -> NaturalSpawner.globalLimitForCategory(level, category, chunks)
++                category -> {
++                int limit = ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) level).bridge$getWorld().getSpawnLimitUnsafe(org.bukkit.craftbukkit.v1_20_R1.util.CraftSpawnCategory.toBukkit(category));
++                return limit < 1 ? limit : limit * chunks / (17 * 17);
++            }
+             ));
+         }
+     }
+@@ -164,15 +167,15 @@
+         final ServerPlayer serverPlayer = ((CraftPlayer) player).getHandle();
+         final ServerLevel level = serverPlayer.serverLevel();
+ 
+-        if (!level.paperConfig().entities.spawning.perPlayerMobSpawns) {
++        if (!((org.craftamethyst.luminara.common.bridge.core.server.level.ServerLevelBridge) level).bridge$getPaperConfig().entities.spawning.perPlayerMobSpawns) {
+             sender.sendMessage(Component.text("Use '/paper mobcaps' for worlds where per-player mob spawning is disabled.", NamedTextColor.RED));
+             return;
+         }
+ 
+         sender.sendMessage(Component.join(JoinConfiguration.noSeparators(), Component.text("Mobcaps for player: "), Component.text(player.getName(), NamedTextColor.GREEN)));
+         sender.sendMessage(createMobcapsComponent(
+-            category -> level.chunkSource.chunkMap.getMobCountNear(serverPlayer, category),
+-            category -> level.getWorld().getSpawnLimitUnsafe(org.bukkit.craftbukkit.v1_20_R1.util.CraftSpawnCategory.toBukkit(category))
++            category -> ((org.craftamethyst.luminara.common.bridge.core.world.server.ChunkMapBridge) ((org.craftamethyst.luminara.common.bridge.core.world.server.ServerChunkCacheBridge) level.getChunkSource()).bridge$getChunkMap()).bridge$getMobCountNear(serverPlayer, category),
++            category -> ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) level).bridge$getWorld().getSpawnLimitUnsafe(org.bukkit.craftbukkit.v1_20_R1.util.CraftSpawnCategory.toBukkit(category))
+         ));
+     }
+ 

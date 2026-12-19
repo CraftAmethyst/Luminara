@@ -1,0 +1,18 @@
+--- a/patches/io/papermc/paper/datapack/PaperDatapack.java
++++ b/patches/io/papermc/paper/datapack/PaperDatapack.java
+@@ -38,13 +38,13 @@
+             return;
+         }
+ 
+-        MinecraftServer server = MinecraftServer.getServer();
++        MinecraftServer server = org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer();
+         List<String> enabledKeys = server.getPackRepository().getSelectedPacks().stream().map(Pack::getId).collect(Collectors.toList());
+         if (enabled) {
+             enabledKeys.add(this.name);
+         } else {
+             enabledKeys.remove(this.name);
+         }
+-        server.reloadResources(enabledKeys, ServerResourcesReloadedEvent.Cause.PLUGIN);
++        server.reloadResources(enabledKeys).thenRun(() -> new ServerResourcesReloadedEvent(ServerResourcesReloadedEvent.Cause.PLUGIN).callEvent());
+     }
+ }

@@ -1,0 +1,125 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/profile/CraftPlayerProfile.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/profile/CraftPlayerProfile.java
+@@ -5,12 +5,15 @@
+ import com.mojang.authlib.GameProfile;
+ import com.mojang.authlib.properties.Property;
+ import com.mojang.authlib.properties.PropertyMap;
++import io.papermc.paper.configuration.GlobalConfiguration;
++import java.nio.charset.StandardCharsets;
+ import java.util.ArrayList;
+ import java.util.Iterator;
+ import java.util.LinkedHashMap;
+ import java.util.List;
+ import java.util.Map;
+ import java.util.Objects;
++import java.util.Optional;
+ import java.util.UUID;
+ import java.util.concurrent.CompletableFuture;
+ import java.util.stream.Collectors;
+@@ -44,8 +47,8 @@
+         return Iterables.getFirst(profile.getProperties().get(propertyName), null);
+     }
+ 
+-    private final UUID uniqueId;
+-    private final String name;
++    private UUID uniqueId;
++    private String name;
+ 
+     private final PropertyMap properties = new PropertyMap();
+     private final CraftPlayerTextures textures = new CraftPlayerTextures(this);
+@@ -123,9 +126,24 @@
+ 
+     @Override
+     public CompletableFuture update() { // Paper - have to remove generic to avoid clashing between bukkit.PlayerProfile and paper.PlayerProfile
+-        return CompletableFuture.supplyAsync(this::getUpdatedProfile, Util.PROFILE_EXECUTOR); // Paper - not a good idea to use BLOCKING OPERATIONS on the worldgen executor
++        return CompletableFuture.supplyAsync(this::getUpdatedProfile, Util.ioPool()); // Paper - not a good idea to use BLOCKING OPERATIONS on the worldgen executor
+     }
+ 
++    public static GameProfile asAuthlibCopy(com.destroystokyo.paper.profile.PlayerProfile profile) {
++        if (profile instanceof com.destroystokyo.paper.profile.SharedPlayerProfile shared) {
++            return shared.buildGameProfile();
++        }
++        GameProfile copy = new GameProfile(profile.getId(), profile.getName());
++        for (com.destroystokyo.paper.profile.ProfileProperty property : profile.getProperties()) {
++            copy.getProperties().put(property.getName(), new Property(property.getName(), property.getValue(), property.getSignature()));
++        }
++        return copy;
++    }
++
++    public static CraftPlayerProfile asBukkitCopy(GameProfile profile) {
++        return new CraftPlayerProfile(profile);
++    }
++
+     private CraftPlayerProfile getUpdatedProfile() {
+         DedicatedServer server = ((CraftServer) Bukkit.getServer()).getServer();
+         GameProfile profile = this.buildGameProfile();
+@@ -286,7 +304,7 @@
+ 
+     @Override
+     public UUID getId() {
+-        throw new UnsupportedOperationException("Do not cast to com.destroystokyo.paper.profile.PlayerProfile");
++        return this.getUniqueId();
+     }
+ 
+     @Override
+@@ -321,19 +339,57 @@
+ 
+     @Override
+     public boolean completeFromCache() {
+-        throw new UnsupportedOperationException("Do not cast to com.destroystokyo.paper.profile.PlayerProfile");
++        return this.completeFromCache(false, GlobalConfiguration.get().proxies.isProxyOnlineMode());
+     }
+ 
+     @Override
+     public boolean completeFromCache(final boolean onlineMode) {
+-        throw new UnsupportedOperationException("Do not cast to com.destroystokyo.paper.profile.PlayerProfile");
++        return this.completeFromCache(false, onlineMode);
+     }
+ 
+     @Override
+     public boolean completeFromCache(final boolean lookupUUID, final boolean onlineMode) {
+-        throw new UnsupportedOperationException("Do not cast to com.destroystokyo.paper.profile.PlayerProfile");
++        DedicatedServer server = ((CraftServer) Bukkit.getServer()).getServer();
++        GameProfile profile = this.buildGameProfile();
++        if (profile.getId() == null) {
++            if (onlineMode && lookupUUID) {
++                profile = server.getProfileCache().get(profile.getName()).orElse(profile);
++            } else if (!onlineMode) {
++                profile = new GameProfile(
++                        UUID.nameUUIDFromBytes(("OfflinePlayer:" + profile.getName()).getBytes(StandardCharsets.UTF_8)),
++                        profile.getName());
++            }
++        }
++
++        if (profile.getId() != null) {
++            Optional<GameProfile> cached = server.getProfileCache().get(profile.getId());
++            if (cached.isPresent()) {
++                GameProfile cachedProfile = cached.get();
++                if (profile.getName() == null) {
++                    copyProfileProperties(profile, cachedProfile);
++                    profile = cachedProfile;
++                } else {
++                    copyProfileProperties(cachedProfile, profile);
++                }
++            }
++        }
++
++        this.uniqueId = profile.getId();
++        this.name = profile.getName();
++        for (Property property : profile.getProperties().values()) {
++            this.properties.removeAll(property.getName());
++            this.properties.put(property.getName(), property);
++        }
++        return this.uniqueId != null && this.name != null;
+     }
+ 
++    private static void copyProfileProperties(GameProfile source, GameProfile target) {
++        for (Property property : source.getProperties().values()) {
++            target.getProperties().removeAll(property.getName());
++            target.getProperties().put(property.getName(), property);
++        }
++    }
++
+     @Override
+     public boolean complete(final boolean textures) {
+         throw new UnsupportedOperationException("Do not cast to com.destroystokyo.paper.profile.PlayerProfile");

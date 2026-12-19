@@ -1,0 +1,13 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftMetaCompass.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftMetaCompass.java
+@@ -130,8 +130,8 @@
+             return null;
+         }
+         Optional<ResourceKey<net.minecraft.world.level.Level>> key = net.minecraft.world.level.Level.RESOURCE_KEY_CODEC.parse(NbtOps.INSTANCE, lodestoneWorld).result();
+-        ServerLevel worldServer = key.isPresent() ? MinecraftServer.getServer().getLevel(key.get()) : null;
+-        World world = worldServer != null ? worldServer.getWorld() : null;
++        ServerLevel worldServer = key.isPresent() ? org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer().getLevel(key.get()) : null;
++        World world = worldServer != null ? ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) worldServer).bridge$getWorld() : null;
+         return new Location(world, this.lodestoneX, this.lodestoneY, this.lodestoneZ); // world may be null here, if the referenced world is not loaded
+     }
+ 

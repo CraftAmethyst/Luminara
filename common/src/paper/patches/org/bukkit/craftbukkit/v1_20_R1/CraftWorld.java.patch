@@ -1,0 +1,967 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/CraftWorld.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/CraftWorld.java
+@@ -139,6 +139,7 @@
+ import org.jetbrains.annotations.NotNull;
+ 
+ public class CraftWorld extends CraftRegionAccessor implements World {
++    private static final TicketType<net.minecraft.util.Unit> LUMINARA_PLUGIN_TICKET = TicketType.create("luminara_plugin", (left, right) -> 0);
+     public static final int CUSTOM_DIMENSION_OFFSET = 10;
+     private static final CraftPersistentDataTypeRegistry DATA_TYPE_REGISTRY = new CraftPersistentDataTypeRegistry();
+     private static final ChunkStatus[] REGEN_CHUNK_STATUSES = {ChunkStatus.BIOMES, ChunkStatus.NOISE, ChunkStatus.SURFACE, ChunkStatus.CARVERS, ChunkStatus.FEATURES, ChunkStatus.INITIALIZE_LIGHT}; // Paper - implement regenerate chunk method
+@@ -160,7 +161,7 @@
+     public int getEntityCount() {
+         int ret = 0;
+         for (net.minecraft.world.entity.Entity entity : world.getEntities().getAll()) {
+-            if (entity.isChunkLoaded()) {
++            if (((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$isChunkLoaded()) {
+                 ++ret;
+             }
+         }
+@@ -171,7 +172,7 @@
+     public int getTileEntityCount() {
+         // We don't use the full world tile entity list, so we must iterate chunks
+         int size = 0;
+-        for (ChunkHolder playerchunk : io.papermc.paper.chunk.system.ChunkSystem.getVisibleChunkHolders(this.world)) {
++        for (ChunkHolder playerchunk : ((org.craftamethyst.luminara.common.bridge.core.world.server.ChunkMapBridge) this.world.getChunkSource().chunkMap).bridge$getLoadedChunksIterable()) {
+             net.minecraft.world.level.chunk.LevelChunk chunk = playerchunk.getTickingChunk();
+             if (chunk == null) {
+                 continue;
+@@ -183,14 +184,14 @@
+ 
+     @Override
+     public int getTickableTileEntityCount() {
+-        return world.getTotalTileEntityTickers();
++        return ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$getTickableTileEntityCount();
+     }
+ 
+     @Override
+     public int getChunkCount() {
+         int ret = 0;
+ 
+-        for (ChunkHolder chunkHolder : io.papermc.paper.chunk.system.ChunkSystem.getVisibleChunkHolders(this.world)) {
++        for (ChunkHolder chunkHolder : ((org.craftamethyst.luminara.common.bridge.core.world.server.ChunkMapBridge) this.world.getChunkSource().chunkMap).bridge$getLoadedChunksIterable()) {
+             if (chunkHolder.getTickingChunk() != null) {
+                 ++ret;
+             }
+@@ -206,10 +207,10 @@
+ 
+     @Override
+     public BiomeProvider vanillaBiomeProvider() {
+-        net.minecraft.server.level.ServerChunkCache serverCache = this.getHandle().chunkSource;
++        net.minecraft.server.level.ServerChunkCache serverCache = this.getHandle().getChunkSource();
+ 
+         final net.minecraft.world.level.biome.BiomeSource biomeSource = serverCache.getGenerator().getBiomeSource();
+-        final net.minecraft.world.level.biome.Climate.Sampler sampler = serverCache.randomState().sampler();
++        final net.minecraft.world.level.biome.Climate.Sampler sampler = ((org.craftamethyst.luminara.common.bridge.core.world.server.ChunkMapBridge) serverCache.chunkMap).bridge$getRandomState().sampler();
+         final net.minecraft.core.Registry<net.minecraft.world.level.biome.Biome> biomeRegistry = this.getHandle().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
+ 
+         final List<Biome> possibleBiomes = biomeSource.possibleBiomes().stream()
+@@ -240,7 +241,7 @@
+         // Paper start - per world spawn limits
+         for (SpawnCategory spawnCategory : SpawnCategory.values()) {
+             if (CraftSpawnCategory.isValidForLimits(spawnCategory)) {
+-                setSpawnLimit(spawnCategory, this.world.paperConfig().entities.spawning.spawnLimits.getInt(CraftSpawnCategory.toNMS(spawnCategory)));
++                setSpawnLimit(spawnCategory, this.server.getSpawnLimit(spawnCategory));
+             }
+         }
+         // Paper end
+@@ -318,8 +319,8 @@
+             if (plugin != null) {
+                 plugin.getLogger().warning("Plugin is %s at (%s, %s), this might cause issues.".formatted(reason, x, z));
+             }
+-            if (net.minecraft.server.MinecraftServer.getServer().isDebugging()) {
+-                io.papermc.paper.util.TraceUtil.dumpTraceForThread("Dangerous chunk retrieval");
++            if (((org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer()).bridge$isDebugging()) {
++                ((org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer()).bridge$dumpTraceForThread("Dangerous chunk retrieval");
+             }
+         }
+     }
+@@ -329,7 +330,7 @@
+     public Chunk getChunkAt(int x, int z) {
+         warnUnsafeChunk("getting a faraway chunk", x, z); // Paper
+         // Paper start - add ticket to hold chunk for a little while longer if plugin accesses it
+-        net.minecraft.world.level.chunk.LevelChunk chunk = this.world.getChunkSource().getChunkAtIfLoadedImmediately(x, z);
++        net.minecraft.world.level.chunk.LevelChunk chunk = this.world.getChunkSource().getChunkNow(x, z);
+         if (chunk == null) {
+             this.addTicket(x, z);
+             chunk = this.world.getChunkSource().getChunk(x, z, true);
+@@ -350,7 +351,7 @@
+ 
+     // Paper start
+     private void addTicket(int x, int z) {
+-        io.papermc.paper.util.MCUtil.MAIN_EXECUTOR.execute(() -> this.world.getChunkSource().addRegionTicket(TicketType.PLUGIN, new ChunkPos(x, z), 0, Unit.INSTANCE)); // Paper
++        org.craftamethyst.luminara.common.mod.server.ArclightServer.getMainThreadExecutor().execute(() -> this.world.getChunkSource().addRegionTicket(LUMINARA_PLUGIN_TICKET, new ChunkPos(x, z), 0, Unit.INSTANCE)); // Paper
+     }
+     // Paper end
+ 
+@@ -363,7 +364,7 @@
+ 
+     @Override
+     public boolean isChunkLoaded(int x, int z) {
+-        return this.world.getChunkSource().isChunkLoaded(x, z);
++        return this.world.getChunkSource().hasChunk(x, z);
+     }
+ 
+     @Override
+@@ -372,17 +373,17 @@
+         if (!Bukkit.isPrimaryThread()) {
+             return java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+                 return CraftWorld.this.isChunkGenerated(x, z);
+-            }, world.getChunkSource().mainThreadProcessor).join();
++            }, org.craftamethyst.luminara.common.mod.server.ArclightServer.getMainThreadExecutor()).join();
+         }
+-        ChunkAccess chunk = world.getChunkSource().getChunkAtImmediately(x, z);
++        ChunkAccess chunk = world.getChunkSource().getChunkNow(x, z);
+         if (chunk == null) {
+-            chunk = world.getChunkSource().chunkMap.getUnloadingChunk(x, z);
++            chunk = ((org.craftamethyst.luminara.common.bridge.core.world.server.ChunkMapBridge) world.getChunkSource().chunkMap).bridge$getChunkOrUnloading(x, z);
+         }
+         if (chunk != null) {
+             return chunk instanceof ImposterProtoChunk || chunk instanceof net.minecraft.world.level.chunk.LevelChunk;
+         }
+         try {
+-            return world.getChunkSource().chunkMap.getChunkStatusOnDisk(new ChunkPos(x, z)) == ChunkStatus.FULL;
++            return ((org.craftamethyst.luminara.common.bridge.core.world.server.ChunkMapBridge) world.getChunkSource().chunkMap).bridge$isChunkGeneratedOnDisk(new ChunkPos(x, z));
+             // Paper end
+         } catch (java.io.IOException ex) {
+             throw new RuntimeException(ex);
+@@ -391,8 +392,9 @@
+ 
+     @Override
+     public Chunk[] getLoadedChunks() {
+-        List<ChunkHolder> chunks = io.papermc.paper.chunk.system.ChunkSystem.getVisibleChunkHolders(this.world); // Paper
+-        return chunks.stream().map(ChunkHolder::getFullChunkNow).filter(Objects::nonNull).map(CraftChunk::new).toArray(Chunk[]::new);
++        List<ChunkHolder> chunks = new ArrayList<>();
++        ((org.craftamethyst.luminara.common.bridge.core.world.server.ChunkMapBridge) this.world.getChunkSource().chunkMap).bridge$getLoadedChunksIterable().forEach(chunks::add);
++        return chunks.stream().map(chunk -> ((org.craftamethyst.luminara.common.bridge.core.world.server.ChunkHolderBridge) chunk).bridge$getFullChunk()).filter(Objects::nonNull).map(CraftChunk::new).toArray(Chunk[]::new);
+     }
+ 
+     @Override
+@@ -419,7 +421,7 @@
+     public boolean unloadChunkRequest(int x, int z) {
+         org.spigotmc.AsyncCatcher.catchOp("chunk unload"); // Spigot
+         if (this.isChunkLoaded(x, z)) {
+-            this.world.getChunkSource().removeRegionTicket(TicketType.PLUGIN, new ChunkPos(x, z), 0, Unit.INSTANCE); // Paper
++            this.world.getChunkSource().removeRegionTicket(LUMINARA_PLUGIN_TICKET, new ChunkPos(x, z), 0, Unit.INSTANCE); // Paper
+         }
+ 
+         return true;
+@@ -435,7 +437,7 @@
+         chunk.setUnsaved(!save); // Use method call to account for persistentDataContainer
+         this.unloadChunkRequest(x, z);
+ 
+-        this.world.getChunkSource().purgeUnload();
++        ((org.craftamethyst.luminara.common.bridge.core.world.server.ServerChunkCacheBridge) this.world.getChunkSource()).bridge$purgeUnload();
+         return !this.isChunkLoaded(x, z);
+     }
+ 
+@@ -479,7 +481,7 @@
+                 },
+                 list
+             );
+-            serverChunkCache.mainThreadProcessor.managedBlock(future::isDone);
++            org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer().managedBlock(future::isDone);
+             if (chunkStatus == ChunkStatus.NOISE) {
+                 future.join().left().ifPresent(chunk -> net.minecraft.world.level.levelgen.Heightmap.primeHeightmaps(chunk, ChunkStatus.POST_FEATURES));
+             }
+@@ -495,35 +497,30 @@
+                 chunksToRelight.add(new ChunkPos(chunkX, chunkZ));
+             }
+         }
+-        serverChunkCache.getLightEngine().relight(chunksToRelight, pos -> {}, relit -> {});
++        for (BlockPos pos : BlockPos.betweenClosed(chunkPos.getMinBlockX(), serverLevel.getMinBuildHeight(), chunkPos.getMinBlockZ(), chunkPos.getMaxBlockX(), serverLevel.getMaxBuildHeight() - 1, chunkPos.getMaxBlockZ())) {
++            serverChunkCache.getLightEngine().checkBlock(pos);
++        }
+         return true;
+         // Paper end
+     }
+ 
+     @Override
+     public boolean refreshChunk(int x, int z) {
+-        ChunkHolder playerChunk = this.world.getChunkSource().chunkMap.getVisibleChunkIfPresent(ChunkPos.asLong(x, z));
++        ChunkHolder playerChunk = ((org.craftamethyst.luminara.common.bridge.core.world.server.ChunkMapBridge) this.world.getChunkSource().chunkMap).bridge$getVisibleChunk(ChunkPos.asLong(x, z));
+         if (playerChunk == null) return false;
+ 
+         // Paper start - rewrite player chunk loader
+-        net.minecraft.world.level.chunk.LevelChunk chunk = playerChunk.getSendingChunk();
++        net.minecraft.world.level.chunk.LevelChunk chunk = ((org.craftamethyst.luminara.common.bridge.core.world.server.ChunkMapBridge) this.world.getChunkSource().chunkMap).bridge$getSendingChunk(playerChunk);
+         if (chunk == null) {
+             return false;
+         }
+         // Paper end - rewrite player chunk loader
+-                List<ServerPlayer> playersInRange = playerChunk.playerProvider.getPlayers(playerChunk.getPos(), false);
+-                if (playersInRange.isEmpty()) return true; // Paper - rewrite player chunk loader
+-
+-                // Paper start - Anti-Xray - Bypass
+-                Map<Object, ClientboundLevelChunkWithLightPacket> refreshPackets = new HashMap<>();
++                List<ServerPlayer> playersInRange = ((org.craftamethyst.luminara.common.bridge.core.world.server.ChunkMapBridge) this.world.getChunkSource().chunkMap).bridge$getPlayersInRange(playerChunk.getPos());
++                if (playersInRange.isEmpty()) return true;
+                 for (ServerPlayer player : playersInRange) {
+-                    if (player.connection == null) continue;
+-
+-                    Boolean shouldModify = chunk.getLevel().chunkPacketBlockController.shouldModify(player, chunk);
+-                    player.connection.send(refreshPackets.computeIfAbsent(shouldModify, s -> { // Use connection to prevent creating firing event
+-                        return new ClientboundLevelChunkWithLightPacket(chunk, this.world.getLightEngine(), null, null, (Boolean) s);
+-                    }));
+-                    // Paper end
++                    if (player.connection != null) {
++                        player.connection.send(new ClientboundLevelChunkWithLightPacket(chunk, this.world.getLightEngine(), null, null));
++                    }
+                 }
+         // Paper - rewrite player chunk loader
+ 
+@@ -541,36 +538,32 @@
+         warnUnsafeChunk("loading a faraway chunk", x, z); // Paper
+         // Paper start - Optimize this method
+         ChunkPos chunkPos = new ChunkPos(x, z);
+-        ChunkAccess immediate = world.getChunkSource().getChunkAtIfLoadedImmediately(x, z); // Paper
++        ChunkAccess immediate = world.getChunkSource().getChunkNow(x, z); // Paper
+         if (immediate != null) return true; // Paper
+ 
+         if (!generate) {
+ 
+             //IChunkAccess immediate = world.getChunkProvider().getChunkAtImmediately(x, z); // Paper
+             if (immediate == null) {
+-                immediate = world.getChunkSource().chunkMap.getUnloadingChunk(x, z);
++                immediate = ((org.craftamethyst.luminara.common.bridge.core.world.server.ChunkMapBridge) world.getChunkSource().chunkMap).bridge$getChunkOrUnloading(x, z);
+             }
+             if (immediate != null) {
+                 if (!(immediate instanceof ImposterProtoChunk) && !(immediate instanceof net.minecraft.world.level.chunk.LevelChunk)) {
+                     return false; // not full status
+                 }
+-                world.getChunkSource().addRegionTicket(TicketType.PLUGIN, chunkPos, 0, Unit.INSTANCE); // Paper
++                world.getChunkSource().addRegionTicket(org.craftamethyst.luminara.common.bridge.core.world.server.TicketTypeBridge.PLUGIN, chunkPos, 0, Unit.INSTANCE); // Paper
+                 world.getChunk(x, z); // make sure we're at ticket level 32 or lower
+                 return true;
+             }
+ 
+-            net.minecraft.world.level.chunk.storage.RegionFile file;
+             try {
+-                file = world.getChunkSource().chunkMap.regionFileCache.getRegionFile(chunkPos, false);
+-            } catch (java.io.IOException ex) {
+-                throw new RuntimeException(ex);
++                if (!((org.craftamethyst.luminara.common.bridge.core.world.server.ChunkMapBridge) world.getChunkSource().chunkMap).bridge$isChunkGeneratedOnDisk(chunkPos)) {
++                    return false;
++                }
++            } catch (java.io.IOException exception) {
++                throw new RuntimeException(exception);
+             }
+ 
+-            ChunkStatus status = file.getStatusIfCached(x, z);
+-            if (!file.hasChunk(chunkPos) || (status != null && status != ChunkStatus.FULL)) {
+-                return false;
+-            }
+-
+             ChunkAccess chunk = world.getChunkSource().getChunk(x, z, ChunkStatus.EMPTY, true);
+             if (!(chunk instanceof ImposterProtoChunk) && !(chunk instanceof net.minecraft.world.level.chunk.LevelChunk)) {
+                 return false;
+@@ -580,7 +573,7 @@
+             // we do this so we do not re-read the chunk data on disk
+         }
+ 
+-        world.getChunkSource().addRegionTicket(TicketType.PLUGIN, chunkPos, 0, Unit.INSTANCE); // Paper
++        world.getChunkSource().addRegionTicket(org.craftamethyst.luminara.common.bridge.core.world.server.TicketTypeBridge.PLUGIN, chunkPos, 0, Unit.INSTANCE); // Paper
+         world.getChunkSource().getChunk(x, z, ChunkStatus.FULL, true);
+         return true;
+         // Paper end
+@@ -606,9 +599,7 @@
+         Preconditions.checkArgument(plugin != null, "null plugin");
+         Preconditions.checkArgument(plugin.isEnabled(), "plugin is not enabled");
+ 
+-        DistanceManager chunkDistanceManager = this.world.getChunkSource().chunkMap.distanceManager;
+-
+-        if (chunkDistanceManager.addRegionTicketAtDistance(TicketType.PLUGIN_TICKET, new ChunkPos(x, z), 2, plugin)) { // keep in-line with force loading, add at level 31
++        if (((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.world).bridge$addPluginChunkTicket(x, z, plugin)) {
+             this.getChunkAt(x, z); // ensure loaded
+             return true;
+         }
+@@ -620,48 +611,30 @@
+     public boolean removePluginChunkTicket(int x, int z, Plugin plugin) {
+         Preconditions.checkNotNull(plugin, "null plugin");
+ 
+-        DistanceManager chunkDistanceManager = this.world.getChunkSource().chunkMap.distanceManager;
+-        return chunkDistanceManager.removeRegionTicketAtDistance(TicketType.PLUGIN_TICKET, new ChunkPos(x, z), 2, plugin); // keep in-line with force loading, remove at level 31
++        return ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.world).bridge$removePluginChunkTicket(x, z, plugin);
+     }
+ 
+     @Override
+     public void removePluginChunkTickets(Plugin plugin) {
+         Preconditions.checkNotNull(plugin, "null plugin");
+-
+-        DistanceManager chunkDistanceManager = this.world.getChunkSource().chunkMap.distanceManager;
+-        chunkDistanceManager.removeAllTicketsFor(TicketType.PLUGIN_TICKET, 31, plugin); // keep in-line with force loading, remove at level 31
++        ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.world).bridge$removePluginChunkTickets(plugin);
+     }
+ 
+     @Override
+     public Collection<Plugin> getPluginChunkTickets(int x, int z) {
+-        DistanceManager chunkDistanceManager = this.world.getChunkSource().chunkMap.distanceManager;
+-        return chunkDistanceManager.getChunkHolderManager().getPluginChunkTickets(x, z); // Paper - rewrite chunk system
++        return ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.world).bridge$getPluginChunkTickets(x, z);
+     }
+ 
+     @Override
+     public Map<Plugin, Collection<Chunk>> getPluginChunkTickets() {
+-        Map<Plugin, ImmutableList.Builder<Chunk>> ret = new HashMap<>();
+-        DistanceManager chunkDistanceManager = this.world.getChunkSource().chunkMap.distanceManager;
++        Map<Plugin, Collection<Chunk>> tickets = new HashMap<>();
++        ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.world).bridge$getPluginChunkTickets().forEach((plugin, positions) -> {
++            Collection<Chunk> chunks = new ArrayList<>(positions.size());
++            for (long position : positions) chunks.add(this.getChunkAt(ChunkPos.getX(position), ChunkPos.getZ(position)));
++            tickets.put(plugin, java.util.List.copyOf(chunks));
++        });
++        return java.util.Map.copyOf(tickets);
+ 
+-        for (Long2ObjectMap.Entry<SortedArraySet<Ticket<?>>> chunkTickets : chunkDistanceManager.getChunkHolderManager().getTicketsCopy().long2ObjectEntrySet()) { // Paper - rewrite chunk system
+-            long chunkKey = chunkTickets.getLongKey();
+-            SortedArraySet<Ticket<?>> tickets = chunkTickets.getValue();
+-
+-            Chunk chunk = null;
+-            for (Ticket<?> ticket : tickets) {
+-                if (ticket.getType() != TicketType.PLUGIN_TICKET) {
+-                    continue;
+-                }
+-
+-                if (chunk == null) {
+-                    chunk = this.getChunkAt(ChunkPos.getX(chunkKey), ChunkPos.getZ(chunkKey));
+-                }
+-
+-                ret.computeIfAbsent((Plugin) ticket.key, (key) -> ImmutableList.builder()).add(chunk);
+-            }
+-        }
+-
+-        return ret.entrySet().stream().collect(ImmutableMap.toImmutableMap(Map.Entry::getKey, (entry) -> entry.getValue().build()));
+     }
+ 
+     @Override
+@@ -701,12 +674,12 @@
+         Preconditions.checkArgument(item != null, "ItemStack cannot be null");
+ 
+         ItemEntity entity = new ItemEntity(this.world, loc.getX(), loc.getY(), loc.getZ(), CraftItemStack.asNMSCopy(item));
+-        org.bukkit.entity.Item itemEntity = (org.bukkit.entity.Item) entity.getBukkitEntity();
++        org.bukkit.entity.Item itemEntity = (org.bukkit.entity.Item) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$getBukkitEntity();
+         entity.pickupDelay = 10;
+         if (function != null) {
+             function.accept(itemEntity);
+         }
+-        this.world.addFreshEntity(entity, SpawnReason.CUSTOM);
++        ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.world).bridge$addEntity(entity, SpawnReason.CUSTOM);
+         return itemEntity;
+     }
+ 
+@@ -741,7 +714,7 @@
+         net.minecraft.world.entity.projectile.AbstractArrow arrow;
+         if (TippedArrow.class.isAssignableFrom(clazz)) {
+             arrow = EntityType.ARROW.create(world);
+-            ((Arrow) arrow.getBukkitEntity()).setBasePotionData(new PotionData(PotionType.WATER, false, false));
++            ((Arrow) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) arrow).bridge$getBukkitEntity()).setBasePotionData(new PotionData(PotionType.WATER, false, false));
+         } else if (SpectralArrow.class.isAssignableFrom(clazz)) {
+             arrow = EntityType.SPECTRAL_ARROW.create(world);
+         } else if (Trident.class.isAssignableFrom(clazz)) {
+@@ -752,8 +725,8 @@
+ 
+         arrow.moveTo(loc.getX(), loc.getY(), loc.getZ(), loc.getYaw(), loc.getPitch());
+         arrow.shoot(velocity.getX(), velocity.getY(), velocity.getZ(), speed, spread);
+-        this.world.addFreshEntity(arrow);
+-        return (T) arrow.getBukkitEntity();
++        ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.world).bridge$addEntity(arrow, SpawnReason.CUSTOM);
++        return (T) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) arrow).bridge$getBukkitEntity();
+     }
+ 
+     @Override
+@@ -772,27 +745,50 @@
+         LightningBolt lightning = EntityType.LIGHTNING_BOLT.create(world);
+         lightning.moveTo(loc.getX(), loc.getY(), loc.getZ());
+         lightning.setVisualOnly(isVisual);
+-        this.world.strikeLightning(lightning, LightningStrikeEvent.Cause.CUSTOM);
+-        return (LightningStrike) lightning.getBukkitEntity();
++        ((org.craftamethyst.luminara.common.bridge.core.world.server.ServerWorldBridge) this.world).bridge$strikeLightning(lightning, LightningStrikeEvent.Cause.CUSTOM);
++        return (LightningStrike) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) lightning).bridge$getBukkitEntity();
+     }
+ 
+-    // Paper start
+     @Override
+     public Location findLightningRod(Location location) {
+-        return this.world.findLightningRod(io.papermc.paper.util.MCUtil.toBlockPosition(location))
+-            .map(blockPos -> io.papermc.paper.util.MCUtil.toLocation(this.world, blockPos)
+-                // get the actual rod pos
+-                .subtract(0, 1, 0))
++        BlockPos origin = CraftLocation.toBlockPosition(location);
++        return findLightningRod(origin)
++            .map(pos -> CraftLocation.toBukkit(pos, this).subtract(0, 1, 0))
+             .orElse(null);
+     }
+ 
++    private java.util.Optional<BlockPos> findLightningRod(BlockPos origin) {
++        return this.world.getPoiManager().findClosest(
++            holder -> holder.is(net.minecraft.world.entity.ai.village.poi.PoiTypes.LIGHTNING_ROD),
++            pos -> pos.getY() == this.world.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, pos.getX(), pos.getZ()) - 1,
++            origin,
++            128,
++            net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY
++        ).map(BlockPos::above);
++    }
++
+     @Override
+     public Location findLightningTarget(Location location) {
+-        final BlockPos pos = this.world.findLightningTargetAround(io.papermc.paper.util.MCUtil.toBlockPosition(location), true);
+-        return pos == null ? null : io.papermc.paper.util.MCUtil.toLocation(this.world, pos);
++        BlockPos origin = CraftLocation.toBlockPosition(location);
++        BlockPos target = this.world.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, origin);
++        BlockPos rod = findLightningRod(target).orElse(null);
++        if (rod != null) return CraftLocation.toBukkit(rod, this);
++
++        net.minecraft.world.phys.AABB bounds = new net.minecraft.world.phys.AABB(
++            target,
++            new BlockPos(target.getX(), this.world.getMaxBuildHeight(), target.getZ())
++        ).inflate(3.0D);
++        java.util.List<net.minecraft.world.entity.LivingEntity> candidates = this.world.getEntitiesOfClass(
++            net.minecraft.world.entity.LivingEntity.class,
++            bounds,
++            entity -> entity.isAlive() && this.world.canSeeSky(entity.blockPosition()) && !entity.isSpectator()
++        );
++        if (candidates.isEmpty()) return null;
++        BlockPos entityTarget = candidates.get(this.world.getRandom().nextInt(candidates.size())).blockPosition();
++        return CraftLocation.toBukkit(entityTarget, this);
+     }
+-    // Paper end
+ 
++
+     @Override
+     public boolean generateTree(Location loc, TreeType type) {
+         return generateTree(loc, CraftWorld.rand, type);
+@@ -800,36 +796,36 @@
+ 
+     @Override
+     public boolean generateTree(Location loc, TreeType type, BlockChangeDelegate delegate) {
+-        world.captureTreeGeneration = true;
+-        world.captureBlockStates = true;
++        ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$setCapturingTreeGeneration(true);
++        ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$setCapturingBlockStates(true);
+         boolean grownTree = this.generateTree(loc, type);
+-        world.captureBlockStates = false;
+-        world.captureTreeGeneration = false;
++        ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$setCapturingBlockStates(false);
++        ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$setCapturingTreeGeneration(false);
+         if (grownTree) { // Copy block data to delegate
+-            for (BlockState blockstate : world.capturedBlockStates.values()) {
++            for (BlockState blockstate : ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$getCapturedBlockStates().values()) {
+                 BlockPos position = ((CraftBlockState) blockstate).getPosition();
+                 net.minecraft.world.level.block.state.BlockState oldBlock = this.world.getBlockState(position);
+                 int flag = ((CraftBlockState) blockstate).getFlag();
+                 delegate.setBlockData(blockstate.getX(), blockstate.getY(), blockstate.getZ(), blockstate.getBlockData());
+                 net.minecraft.world.level.block.state.BlockState newBlock = this.world.getBlockState(position);
+-                this.world.notifyAndUpdatePhysics(position, null, oldBlock, newBlock, newBlock, flag, 512);
++                ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$checkCapturedTreeStateForObserverNotify(position, (CraftBlockState) blockstate);
+             }
+-            world.capturedBlockStates.clear();
++            ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$clearCapturedBlockStates();
+             return true;
+         } else {
+-            world.capturedBlockStates.clear();
++            ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$clearCapturedBlockStates();
+             return false;
+         }
+     }
+ 
+     @Override
+     public String getName() {
+-        return world.serverLevelData.getLevelName();
++        return ((org.craftamethyst.luminara.common.bridge.core.world.server.ServerWorldBridge) world).bridge$getLevelData().getLevelName();
+     }
+ 
+     @Override
+     public UUID getUID() {
+-        return world.uuid;
++        return ((org.craftamethyst.luminara.common.bridge.core.world.server.ServerWorldBridge) world).bridge$getUUID();
+     }
+ 
+     @Override
+@@ -877,7 +873,7 @@
+             CraftPlayer cp = (CraftPlayer) p;
+             if (cp.getHandle().connection == null) continue;
+ 
+-            cp.getHandle().connection.send(new ClientboundSetTimePacket(cp.getHandle().level().getGameTime(), cp.getHandle().getPlayerTime(), cp.getHandle().level().getGameRules().getBoolean(GameRules.RULE_DAYLIGHT)));
++            cp.getHandle().connection.send(new ClientboundSetTimePacket(cp.getHandle().level().getGameTime(), cp.getPlayerTime(), cp.getHandle().level().getGameRules().getBoolean(GameRules.RULE_DAYLIGHT)));
+         }
+     }
+ 
+@@ -910,12 +906,12 @@
+ 
+     @Override
+     public boolean createExplosion(double x, double y, double z, float power, boolean setFire, boolean breakBlocks, Entity source) {
+-        return !this.world.explode(source == null ? null : ((CraftEntity) source).getHandle(), x, y, z, power, setFire, breakBlocks ? net.minecraft.world.level.Level.ExplosionInteraction.MOB : net.minecraft.world.level.Level.ExplosionInteraction.NONE).wasCanceled;
++        return !((org.craftamethyst.luminara.common.bridge.core.world.ExplosionBridge) this.world.explode(source == null ? null : ((CraftEntity) source).getHandle(), x, y, z, power, setFire, breakBlocks ? net.minecraft.world.level.Level.ExplosionInteraction.MOB : net.minecraft.world.level.Level.ExplosionInteraction.NONE)).bridge$wasCancelled();
+     }
+     // Paper start
+     @Override
+     public boolean createExplosion(Entity source, Location loc, float power, boolean setFire, boolean breakBlocks) {
+-        return !world.explode(source != null ? ((org.bukkit.craftbukkit.v1_20_R1.entity.CraftEntity) source).getHandle() : null, loc.getX(), loc.getY(), loc.getZ(), power, setFire, breakBlocks ? net.minecraft.world.level.Level.ExplosionInteraction.MOB : net.minecraft.world.level.Level.ExplosionInteraction.NONE).wasCanceled;
++        return !((org.craftamethyst.luminara.common.bridge.core.world.ExplosionBridge) world.explode(source != null ? ((org.bukkit.craftbukkit.v1_20_R1.entity.CraftEntity) source).getHandle() : null, loc.getX(), loc.getY(), loc.getZ(), power, setFire, breakBlocks ? net.minecraft.world.level.Level.ExplosionInteraction.MOB : net.minecraft.world.level.Level.ExplosionInteraction.NONE)).bridge$wasCancelled();
+     }
+     // Paper end
+ 
+@@ -1018,7 +1014,7 @@
+             net.minecraft.world.level.chunk.LevelChunk chunk = this.world.getChunkAt(pos);
+ 
+             if (chunk != null) {
+-                chunk.setBiome(x >> 2, y >> 2, z >> 2, bb);
++                ((org.craftamethyst.luminara.common.bridge.core.world.chunk.LevelChunkSectionBridge) chunk.getSection(chunk.getSectionIndex(y))).bridge$setBiome((x >> 2) & 3, (y >> 2) & 3, (z >> 2) & 3, bb);
+ 
+                 chunk.setUnsaved(true); // SPIGOT-2890
+             }
+@@ -1043,7 +1039,7 @@
+ 
+     @Override
+     public double getHumidity(int x, int y, int z) {
+-        return this.world.getNoiseBiome(x >> 2, y >> 2, z >> 2).value().climateSettings.downfall();
++        return org.craftamethyst.luminara.common.bridge.PlatformHooksBridge.getModifiedClimateSettings(this.world.getNoiseBiome(x >> 2, y >> 2, z >> 2).value()).downfall();
+     }
+ 
+     @Override
+@@ -1060,7 +1056,7 @@
+ 
+     @Override
+     public void addEntityToWorld(net.minecraft.world.entity.Entity entity, SpawnReason reason) {
+-        this.getHandle().addFreshEntity(entity, reason);
++        ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.getHandle()).bridge$addEntity(entity, reason);
+     }
+ 
+     @Override
+@@ -1092,7 +1088,7 @@
+         List<Entity> bukkitEntityList = new ArrayList<org.bukkit.entity.Entity>(entityList.size());
+ 
+         for (net.minecraft.world.entity.Entity entity : entityList) {
+-            Entity bukkitEntity = entity.getBukkitEntity();
++            Entity bukkitEntity = ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$getBukkitEntity();
+             if (filter == null || filter.test(bukkitEntity)) {
+                 bukkitEntityList.add(bukkitEntity);
+             }
+@@ -1227,7 +1223,7 @@
+         List<Player> list = new ArrayList<Player>(this.world.players().size());
+ 
+         for (net.minecraft.world.entity.player.Player human : this.world.players()) {
+-            HumanEntity bukkitEntity = human.getBukkitEntity();
++            HumanEntity bukkitEntity = (HumanEntity) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) human).bridge$getBukkitEntity();
+ 
+             if ((bukkitEntity != null) && (bukkitEntity instanceof Player)) {
+                 list.add((Player) bukkitEntity);
+@@ -1242,7 +1238,7 @@
+     public Entity getEntity(UUID uuid) {
+         Preconditions.checkArgument(uuid != null, "UUID cannot be null");
+         net.minecraft.world.entity.Entity entity = world.getEntity(uuid);
+-        return entity == null ? null : entity.getBukkitEntity();
++        return entity == null ? null : ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$getBukkitEntity();
+     }
+     // Paper end
+ 
+@@ -1270,7 +1266,7 @@
+ 
+     @Override
+     public void setDifficulty(Difficulty difficulty) {
+-        this.getHandle().getServer().setDifficulty(this.getHandle(), net.minecraft.world.Difficulty.byId(difficulty.getValue()), true); // Paper - don't skip other difficulty-changing logic
++        this.getHandle().getServer().setDifficulty(net.minecraft.world.Difficulty.byId(difficulty.getValue()), true);
+     }
+ 
+     @Override
+@@ -1289,19 +1285,19 @@
+ 
+     @Override
+     public void setStorm(boolean hasStorm) {
+-        world.serverLevelData.setRaining(hasStorm, org.bukkit.event.weather.WeatherChangeEvent.Cause.PLUGIN); // Paper
++        ((org.craftamethyst.luminara.common.bridge.core.world.server.ServerWorldBridge) world).bridge$getLevelData().setRaining(hasStorm);
+         this.setWeatherDuration(0); // Reset weather duration (legacy behaviour)
+         this.setClearWeatherDuration(0); // Reset clear weather duration (reset "/weather clear" commands)
+     }
+ 
+     @Override
+     public int getWeatherDuration() {
+-        return world.serverLevelData.getRainTime();
++        return ((org.craftamethyst.luminara.common.bridge.core.world.server.ServerWorldBridge) world).bridge$getLevelData().getRainTime();
+     }
+ 
+     @Override
+     public void setWeatherDuration(int duration) {
+-        world.serverLevelData.setRainTime(duration);
++        ((org.craftamethyst.luminara.common.bridge.core.world.server.ServerWorldBridge) world).bridge$getLevelData().setRainTime(duration);
+     }
+ 
+     @Override
+@@ -1311,19 +1307,19 @@
+ 
+     @Override
+     public void setThundering(boolean thundering) {
+-        world.serverLevelData.setThundering(thundering, org.bukkit.event.weather.ThunderChangeEvent.Cause.PLUGIN); // Paper
++        ((org.craftamethyst.luminara.common.bridge.core.world.server.ServerWorldBridge) world).bridge$getLevelData().setThundering(thundering);
+         this.setThunderDuration(0); // Reset weather duration (legacy behaviour)
+         this.setClearWeatherDuration(0); // Reset clear weather duration (reset "/weather clear" commands)
+     }
+ 
+     @Override
+     public int getThunderDuration() {
+-        return world.serverLevelData.getThunderTime();
++        return ((org.craftamethyst.luminara.common.bridge.core.world.server.ServerWorldBridge) world).bridge$getLevelData().getThunderTime();
+     }
+ 
+     @Override
+     public void setThunderDuration(int duration) {
+-        world.serverLevelData.setThunderTime(duration);
++        ((org.craftamethyst.luminara.common.bridge.core.world.server.ServerWorldBridge) world).bridge$getLevelData().setThunderTime(duration);
+     }
+ 
+     @Override
+@@ -1333,12 +1329,12 @@
+ 
+     @Override
+     public void setClearWeatherDuration(int duration) {
+-        world.serverLevelData.setClearWeatherTime(duration);
++        ((org.craftamethyst.luminara.common.bridge.core.world.server.ServerWorldBridge) world).bridge$getLevelData().setClearWeatherTime(duration);
+     }
+ 
+     @Override
+     public int getClearWeatherDuration() {
+-        return world.serverLevelData.getClearWeatherTime();
++        return ((org.craftamethyst.luminara.common.bridge.core.world.server.ServerWorldBridge) world).bridge$getLevelData().getClearWeatherTime();
+     }
+ 
+     @Override
+@@ -1348,12 +1344,12 @@
+ 
+     @Override
+     public boolean getPVP() {
+-        return world.pvpMode;
++        return ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$isPvpMode();
+     }
+ 
+     @Override
+     public void setPVP(boolean pvp) {
+-        world.pvpMode = pvp;
++        ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$setPvpMode(pvp);
+     }
+ 
+     public void playEffect(Player player, Effect effect, int data) {
+@@ -1418,12 +1414,12 @@
+         Preconditions.checkArgument(material.isBlock(), "Material.%s must be a block", material);
+ 
+         // Paper start - restore API behavior for spawning falling blocks
+-        FallingBlockEntity entity = new FallingBlockEntity(this.world, location.getX(), location.getY(), location.getZ(), CraftMagicNumbers.getBlock(material).defaultBlockState()); // Paper
++        FallingBlockEntity entity = new FallingBlockEntity(this.world, location.getX(), location.getY(), location.getZ(), CraftMagicNumbers.getBlock(material).defaultBlockState());
+         entity.time = 1;
+ 
+-        this.world.addFreshEntity(entity, SpawnReason.CUSTOM);
++        ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.world).bridge$addEntity(entity, SpawnReason.CUSTOM);
+         // Paper end
+-        return (FallingBlock) entity.getBukkitEntity();
++        return (FallingBlock) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$getBukkitEntity();
+     }
+ 
+     @Override
+@@ -1435,9 +1431,9 @@
+         FallingBlockEntity entity = new FallingBlockEntity(this.world, location.getX(), location.getY(), location.getZ(), ((CraftBlockData) data).getState());
+         entity.time = 1;
+ 
+-        this.world.addFreshEntity(entity, SpawnReason.CUSTOM);
++        ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.world).bridge$addEntity(entity, SpawnReason.CUSTOM);
+         // Paper end
+-        return (FallingBlock) entity.getBukkitEntity();
++        return (FallingBlock) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$getBukkitEntity();
+     }
+ 
+     @Override
+@@ -1447,7 +1443,8 @@
+ 
+     @Override
+     public void setSpawnFlags(boolean allowMonsters, boolean allowAnimals) {
+-        this.world.setSpawnSettings(allowMonsters, allowAnimals);
++        this.world.getChunkSource().spawnEnemies = allowMonsters;
++        this.world.getChunkSource().spawnFriendlies = allowAnimals;
+     }
+ 
+     @Override
+@@ -1522,27 +1519,28 @@
+ 
+     @Override
+     public boolean getKeepSpawnInMemory() {
+-        return world.keepSpawnInMemory;
++        return ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$isKeepSpawnInMemory();
+     }
+ 
+     @Override
+     public void setKeepSpawnInMemory(boolean keepLoaded) {
+         // Paper start - Configurable spawn radius
+-        if (keepLoaded == world.keepSpawnInMemory) {
+-            // do nothing, nothing has changed
++        if (keepLoaded == ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$isKeepSpawnInMemory()) {
+             return;
+         }
+-        this.world.keepSpawnInMemory = keepLoaded;
+-        // Grab the worlds spawn chunk
++        ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$setKeepSpawnInMemory(keepLoaded);
+         BlockPos chunkcoordinates = this.world.getSharedSpawnPos();
+         if (keepLoaded) {
+-            this.world.addTicketsForSpawn(this.world.paperConfig().spawn.keepSpawnLoadedRange * 16, chunkcoordinates);
++            this.world.getChunkSource().addRegionTicket(TicketType.START, new ChunkPos(chunkcoordinates), this.world.getServer().getSpawnRadius(this.world), Unit.INSTANCE);
+         } else {
+-            // TODO: doesn't work well if spawn changed.... // Paper - resolved
+-            this.world.removeTicketsForSpawn(this.world.paperConfig().spawn.keepSpawnLoadedRange * 16, chunkcoordinates);
++            this.world.getChunkSource().removeRegionTicket(TicketType.START, new ChunkPos(chunkcoordinates), this.world.getServer().getSpawnRadius(this.world), Unit.INSTANCE);
+         }
+         // Paper end
+     }
++    @Override
++    public File getWorldFolder() {
++        return ((org.craftamethyst.luminara.common.bridge.core.world.server.ServerWorldBridge) world).bridge$getConvertable().getLevelPath(LevelResource.ROOT).toFile().getParentFile();
++    }
+ 
+     @Override
+     public int hashCode() {
+@@ -1564,11 +1562,6 @@
+     }
+ 
+     @Override
+-    public File getWorldFolder() {
+-        return world.convertable.getLevelPath(LevelResource.ROOT).toFile().getParentFile();
+-    }
+-
+-    @Override
+     public void sendPluginMessage(Plugin source, String channel, byte[] message) {
+         StandardMessenger.validatePluginMessage(this.server.getMessenger(), source, channel, message);
+ 
+@@ -1595,7 +1588,7 @@
+ 
+     @Override
+     public boolean canGenerateStructures() {
+-        return world.serverLevelData.worldGenOptions().generateStructures();
++        return this.world.getServer().getWorldData().worldGenOptions().generateStructures();
+     }
+ 
+     @Override
+@@ -1605,7 +1598,7 @@
+ 
+     @Override
+     public void setHardcore(boolean hardcore) {
+-        world.serverLevelData.settings.hardcore = hardcore;
++        ((org.craftamethyst.luminara.common.bridge.core.world.storage.WorldInfoBridge) this.world.getLevelData()).bridge$setHardcore(hardcore);
+     }
+ 
+     @Override
+@@ -1685,7 +1678,7 @@
+         Preconditions.checkArgument(spawnCategory != null, "SpawnCategory cannot be null");
+         Preconditions.checkArgument(CraftSpawnCategory.isValidForLimits(spawnCategory), "SpawnCategory.%s are not supported", spawnCategory);
+ 
+-        world.ticksPerSpawnCategory.put(spawnCategory, (long) ticksPerCategorySpawn);
++        ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$setTicksPerSpawns(spawnCategory, ticksPerCategorySpawn);
+     }
+ 
+     @Override
+@@ -1693,7 +1686,7 @@
+         Preconditions.checkArgument(spawnCategory != null, "SpawnCategory cannot be null");
+         Preconditions.checkArgument(CraftSpawnCategory.isValidForLimits(spawnCategory), "SpawnCategory.%s are not supported", spawnCategory);
+ 
+-        return world.ticksPerSpawnCategory.getLong(spawnCategory);
++        return ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$ticksPerSpawnCategory().getLong(spawnCategory);
+     }
+ 
+     @Override
+@@ -1861,7 +1854,7 @@
+         if (!(entity instanceof CraftEntity craftEntity) || entity.getWorld() != this || sound == null || category == null) return;
+ 
+         ClientboundSoundEntityPacket packet = new ClientboundSoundEntityPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(CraftSound.getSoundEffect(sound)), net.minecraft.sounds.SoundSource.valueOf(category.name()), craftEntity.getHandle(), volume, pitch, this.getHandle().getRandom().nextLong());
+-        ChunkMap.TrackedEntity entityTracker = this.getHandle().getChunkSource().chunkMap.entityMap.get(entity.getEntityId());
++        ChunkMap.TrackedEntity entityTracker = ((org.craftamethyst.luminara.common.bridge.core.world.server.ChunkMapBridge) this.getHandle().getChunkSource().chunkMap).bridge$getTrackedEntity(entity.getEntityId());
+         if (entityTracker != null) {
+             entityTracker.broadcastAndSend(packet);
+         }
+@@ -1872,7 +1865,7 @@
+         if (!(entity instanceof CraftEntity craftEntity) || entity.getWorld() != this || sound == null || category == null) return;
+ 
+         ClientboundSoundEntityPacket packet = new ClientboundSoundEntityPacket(Holder.direct(SoundEvent.createVariableRangeEvent(new ResourceLocation(sound))), net.minecraft.sounds.SoundSource.valueOf(category.name()), craftEntity.getHandle(), volume, pitch, this.getHandle().getRandom().nextLong());
+-        ChunkMap.TrackedEntity entityTracker = this.getHandle().getChunkSource().chunkMap.entityMap.get(entity.getEntityId());
++        ChunkMap.TrackedEntity entityTracker = ((org.craftamethyst.luminara.common.bridge.core.world.server.ChunkMapBridge) this.getHandle().getChunkSource().chunkMap).bridge$getTrackedEntity(entity.getEntityId());
+         if (entityTracker != null) {
+             entityTracker.broadcastAndSend(packet);
+         }
+@@ -1970,7 +1963,7 @@
+         // Paper end
+         GameRules.Value<?> handle = this.getHandle().getGameRules().getRule(CraftWorld.getGameRulesNMS().get(rule));
+         handle.deserialize(event.getValue()); // Paper
+-        handle.onChanged(this.getHandle()); // Paper
++        handle.onChanged(this.getHandle().getServer()); // Paper
+         return true;
+     }
+ 
+@@ -2011,7 +2004,7 @@
+         // Paper end
+         GameRules.Value<?> handle = this.getHandle().getGameRules().getRule(CraftWorld.getGameRulesNMS().get(rule.getName()));
+         handle.deserialize(event.getValue()); // Paper
+-        handle.onChanged(this.getHandle()); // Paper
++        handle.onChanged(this.getHandle().getServer());
+         return true;
+     }
+ 
+@@ -2102,28 +2095,27 @@
+     public <T> void spawnParticle(Particle particle, Location location, int count, double offsetX, double offsetY, double offsetZ, double extra, T data, boolean force) {
+         this.spawnParticle(particle, location.getX(), location.getY(), location.getZ(), count, offsetX, offsetY, offsetZ, extra, data, force);
+     }
+-
+     @Override
+     public <T> void spawnParticle(Particle particle, double x, double y, double z, int count, double offsetX, double offsetY, double offsetZ, double extra, T data, boolean force) {
+-        // Paper start - Particle API Expansion
+-        spawnParticle(particle, null, null, x, y, z, count, offsetX, offsetY, offsetZ, extra, data, force);
++        this.spawnParticle(particle, null, null, x, y, z, count, offsetX, offsetY, offsetZ, extra, data, force);
+     }
++
++
+     public <T> void spawnParticle(Particle particle, List<Player> receivers, Player sender, double x, double y, double z, int count, double offsetX, double offsetY, double offsetZ, double extra, T data, boolean force) {
+-        // Paper end
+         if (data != null && !particle.getDataType().isInstance(data)) {
+             Preconditions.checkArgument(particle.getDataType().isInstance(data), "data (%s) should be %s", data.getClass(), particle.getDataType());
+         }
+-        this.getHandle().sendParticles(
+-                receivers == null ? getHandle().players() : receivers.stream().map(player -> ((CraftPlayer) player).getHandle()).collect(java.util.stream.Collectors.toList()), // Paper -  Particle API Expansion
+-                sender != null ? ((CraftPlayer) sender).getHandle() : null, // Sender // Paper - Particle API Expansion
+-                CraftParticle.toNMS(particle, data), // Particle
+-                x, y, z, // Position
+-                count,  // Count
+-                offsetX, offsetY, offsetZ, // Random offset
+-                extra, // Speed?
+-                force
+-        );
+-
++        java.util.List<net.minecraft.server.level.ServerPlayer> nmsReceivers = receivers == null
++            ? this.getHandle().players()
++            : receivers.stream()
++                .map(player -> ((org.bukkit.craftbukkit.v1_20_R1.entity.CraftPlayer) player).getHandle())
++                .collect(java.util.stream.Collectors.toList());
++        net.minecraft.server.level.ServerPlayer nmsSender = sender == null
++            ? null
++            : ((org.bukkit.craftbukkit.v1_20_R1.entity.CraftPlayer) sender).getHandle();
++        ((org.craftamethyst.luminara.common.bridge.core.world.server.ServerWorldBridge) this.getHandle()).bridge$sendParticles(
++            nmsReceivers, nmsSender, CraftParticle.toNMS(particle, data), x, y, z, count,
++            offsetX, offsetY, offsetZ, extra, force);
+     }
+ 
+     @Deprecated
+@@ -2214,11 +2206,9 @@
+ 
+     @Override
+     public Location locateNearestBiome(Location origin, Biome biome, int radius, int step) {
+-        BlockPos originPos = io.papermc.paper.util.MCUtil.toBlockPos(origin);
++        BlockPos originPos = CraftLocation.toBlockPosition(origin);
+         Pair<BlockPos, Holder<net.minecraft.world.level.biome.Biome>> pair = getHandle().findClosestBiome3d(holder -> holder.is(CraftNamespacedKey.toMinecraft(biome.getKey())), originPos, radius, step, step);
+-        if (pair == null) {
+-            return null;
+-        }
++        if (pair == null) return null;
+         BlockPos nearest = pair.getFirst();
+         return new Location(this, nearest.getX(), nearest.getY(), nearest.getZ());
+     }
+@@ -2315,12 +2305,12 @@
+     // Spigot start
+     @Override
+     public int getViewDistance() {
+-        return this.getHandle().playerChunkLoader.getAPIViewDistance(); // Paper - replace player chunk loader
++        return ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.world).bridge$spigotConfig().viewDistance;
+     }
+ 
+     @Override
+     public int getSimulationDistance() {
+-        return this.getHandle().playerChunkLoader.getAPITickDistance(); // Paper - replace player chunk loader
++        return ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.world).bridge$spigotConfig().simulationDistance;
+     }
+     // Spigot end
+     // Paper start - view distance api
+@@ -2330,7 +2320,8 @@
+             throw new IllegalArgumentException("View distance " + viewDistance + " is out of range of [2, 32]");
+         }
+         net.minecraft.server.level.ChunkMap chunkMap = getHandle().getChunkSource().chunkMap;
+-        chunkMap.setViewDistance(viewDistance);
++        ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.world).bridge$spigotConfig().viewDistance = viewDistance;
++        ((org.craftamethyst.luminara.common.bridge.core.world.server.ChunkMapBridge) chunkMap).bridge$setViewDistance(viewDistance);
+     }
+ 
+     @Override
+@@ -2339,7 +2330,8 @@
+             throw new IllegalArgumentException("Simulation distance " + simulationDistance + " is out of range of [2, 32]");
+         }
+         net.minecraft.server.level.ChunkMap chunkMap = getHandle().getChunkSource().chunkMap;
+-        chunkMap.setTickViewDistance(simulationDistance);
++        ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.world).bridge$spigotConfig().simulationDistance = simulationDistance;
++        ((org.craftamethyst.luminara.common.bridge.core.world.server.ChunkMapBridge) chunkMap).bridge$setTickViewDistance(simulationDistance);
+     }
+ 
+     @Override
+@@ -2354,12 +2346,12 @@
+ 
+     @Override
+     public int getSendViewDistance() {
+-        return this.getHandle().playerChunkLoader.getAPISendViewDistance(); // Paper - replace player chunk loader
++        return this.getViewDistance();
+     }
+ 
+     @Override
+     public void setSendViewDistance(int viewDistance) {
+-        this.getHandle().chunkSource.chunkMap.setSendViewDistance(viewDistance); // Paper - replace player chunk loader
++        this.setViewDistance(viewDistance);
+     }
+     // Paper end - view distance api
+ 
+@@ -2372,9 +2364,9 @@
+         {
+             LightningBolt lightning = EntityType.LIGHTNING_BOLT.create( world );
+             lightning.moveTo( loc.getX(), loc.getY(), loc.getZ() );
+-            lightning.isSilent = isSilent;
+-            CraftWorld.this.world.strikeLightning( lightning, LightningStrikeEvent.Cause.CUSTOM );
+-            return (LightningStrike) lightning.getBukkitEntity();
++            lightning.setSilent(isSilent);
++            ((org.craftamethyst.luminara.common.bridge.core.world.server.ServerWorldBridge) CraftWorld.this.world).bridge$strikeLightning(lightning, LightningStrikeEvent.Cause.CUSTOM);
++            return (LightningStrike) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) lightning).bridge$getBukkitEntity();
+         }
+ 
+         @Override
+@@ -2383,9 +2375,9 @@
+             LightningBolt lightning = EntityType.LIGHTNING_BOLT.create( world );
+             lightning.moveTo( loc.getX(), loc.getY(), loc.getZ() );
+             lightning.visualOnly = true;
+-            lightning.isSilent = isSilent;
+-            CraftWorld.this.world.strikeLightning( lightning, LightningStrikeEvent.Cause.CUSTOM );
+-            return (LightningStrike) lightning.getBukkitEntity();
++            lightning.setSilent(isSilent);
++            ((org.craftamethyst.luminara.common.bridge.core.world.server.ServerWorldBridge) CraftWorld.this.world).bridge$strikeLightning(lightning, LightningStrikeEvent.Cause.CUSTOM);
++            return (LightningStrike) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) lightning).bridge$getBukkitEntity();
+         }
+     };
+ 
+@@ -2397,31 +2389,7 @@
+     // Paper start
+     public java.util.concurrent.CompletableFuture<Chunk> getChunkAtAsync(int x, int z, boolean gen, boolean urgent) {
+         warnUnsafeChunk("getting a faraway chunk async", x, z); // Paper
+-        if (Bukkit.isPrimaryThread()) {
+-            net.minecraft.world.level.chunk.LevelChunk immediate = this.world.getChunkSource().getChunkAtIfLoadedImmediately(x, z);
+-            if (immediate != null) {
+-                return java.util.concurrent.CompletableFuture.completedFuture(new CraftChunk(immediate));
+-            }
+-        }
+-
+-        ca.spottedleaf.concurrentutil.executor.standard.PrioritisedExecutor.Priority priority;
+-        if (urgent) {
+-            priority = ca.spottedleaf.concurrentutil.executor.standard.PrioritisedExecutor.Priority.HIGHER;
+-        } else {
+-            priority = ca.spottedleaf.concurrentutil.executor.standard.PrioritisedExecutor.Priority.NORMAL;
+-        }
+-
+-        java.util.concurrent.CompletableFuture<Chunk> ret = new java.util.concurrent.CompletableFuture<>();
+-
+-        io.papermc.paper.chunk.system.ChunkSystem.scheduleChunkLoad(this.getHandle(), x, z, gen, ChunkStatus.FULL, true, priority, (c) -> {
+-            net.minecraft.server.MinecraftServer.getServer().scheduleOnMain(() -> {
+-                net.minecraft.world.level.chunk.LevelChunk chunk = (net.minecraft.world.level.chunk.LevelChunk)c;
+-                if (chunk != null) this.addTicket(x, z); // Paper
+-                ret.complete(chunk == null ? null : new CraftChunk(chunk));
+-            });
+-        });
+-
+-        return ret;
++        return org.craftamethyst.luminara.common.mod.server.PaperChunkAccess.load(this.world, x, z, gen, urgent);
+     }
+ 
+     // Paper start - implement pointers

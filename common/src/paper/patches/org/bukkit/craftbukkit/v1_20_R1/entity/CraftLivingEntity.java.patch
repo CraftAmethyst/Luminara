@@ -1,0 +1,413 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftLivingEntity.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftLivingEntity.java
+@@ -111,7 +111,7 @@
+         // Paper end
+ 
+         // during world generation, we don't want to run logic for dropping items and xp
+-        if (this.getHandle().generation && health == 0) {
++        if (((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle()).bridge$isGeneration() && health == 0) {
+             this.getHandle().discard();
+             return;
+         }
+@@ -167,7 +167,7 @@
+     }
+ 
+     private List<Block> getLineOfSight(Set<Material> transparent, int maxDistance, int maxLength) {
+-        Preconditions.checkState(!this.getHandle().generation, "Cannot get line of sight during world generation");
++        Preconditions.checkState(!((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle()).bridge$isGeneration(), "Cannot get line of sight during world generation");
+ 
+         if (transparent == null) {
+             transparent = Sets.newHashSet(Material.AIR, Material.CAVE_AIR, Material.VOID_AIR);
+@@ -230,27 +230,27 @@
+ 
+     public Entity getTargetEntity(int maxDistance, boolean ignoreBlocks) {
+         net.minecraft.world.phys.EntityHitResult rayTrace = rayTraceEntity(maxDistance, ignoreBlocks);
+-        return rayTrace == null ? null : rayTrace.getEntity().getBukkitEntity();
++        return rayTrace == null ? null : ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) rayTrace.getEntity()).bridge$getBukkitEntity();
+     }
+ 
+     public TargetEntityInfo getTargetEntityInfo(int maxDistance, boolean ignoreBlocks) {
+         net.minecraft.world.phys.EntityHitResult rayTrace = rayTraceEntity(maxDistance, ignoreBlocks);
+-        return rayTrace == null ? null : new TargetEntityInfo(rayTrace.getEntity().getBukkitEntity(), new org.bukkit.util.Vector(rayTrace.getLocation().x, rayTrace.getLocation().y, rayTrace.getLocation().z));
++        return rayTrace == null ? null : new TargetEntityInfo(((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) rayTrace.getEntity()).bridge$getBukkitEntity(), new org.bukkit.util.Vector(rayTrace.getLocation().x, rayTrace.getLocation().y, rayTrace.getLocation().z));
+     }
+ 
+     @Override
+     public RayTraceResult rayTraceEntities(int maxDistance, boolean ignoreBlocks) {
+         net.minecraft.world.phys.EntityHitResult rayTrace = this.rayTraceEntity(maxDistance, ignoreBlocks);
+-        return rayTrace == null ? null : new org.bukkit.util.RayTraceResult(org.bukkit.craftbukkit.v1_20_R1.util.CraftVector.toBukkit(rayTrace.getLocation()), rayTrace.getEntity().getBukkitEntity());
++        return rayTrace == null ? null : new org.bukkit.util.RayTraceResult(org.bukkit.craftbukkit.v1_20_R1.util.CraftVector.toBukkit(rayTrace.getLocation()), ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) rayTrace.getEntity()).bridge$getBukkitEntity());
+     }
+ 
+     public net.minecraft.world.phys.EntityHitResult rayTraceEntity(int maxDistance, boolean ignoreBlocks) {
+-        net.minecraft.world.phys.EntityHitResult rayTrace = getHandle().getTargetEntity(maxDistance);
++        net.minecraft.world.phys.EntityHitResult rayTrace = ((org.craftamethyst.luminara.common.bridge.core.entity.PaperLivingEntityBridge) getHandle()).bridge$getTargetEntity(maxDistance);
+         if (rayTrace == null) {
+             return null;
+         }
+         if (!ignoreBlocks) {
+-            net.minecraft.world.phys.HitResult rayTraceBlocks = getHandle().getRayTrace(maxDistance, net.minecraft.world.level.ClipContext.Fluid.NONE);
++            net.minecraft.world.phys.HitResult rayTraceBlocks = getHandle().level().clip(new net.minecraft.world.level.ClipContext(getHandle().getEyePosition(1.0F), getHandle().getEyePosition(1.0F).add(getHandle().getViewVector(1.0F).scale(maxDistance)), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, getHandle()));
+             if (rayTraceBlocks != null) {
+                 net.minecraft.world.phys.Vec3 eye = getHandle().getEyePosition(1.0F);
+                 if (eye.distanceToSqr(rayTraceBlocks.getLocation()) <= eye.distanceToSqr(rayTrace.getLocation())) {
+@@ -285,7 +285,7 @@
+ 
+     @Override
+     public RayTraceResult rayTraceBlocks(double maxDistance, FluidCollisionMode fluidCollisionMode) {
+-        Preconditions.checkState(!this.getHandle().generation, "Cannot ray tray blocks during world generation");
++        Preconditions.checkState(!((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle()).bridge$isGeneration(), "Cannot ray tray blocks during world generation");
+ 
+         Location eyeLocation = this.getEyeLocation();
+         Vector direction = eyeLocation.getDirection();
+@@ -304,12 +304,12 @@
+ 
+     @Override
+     public int getMaximumAir() {
+-        return this.getHandle().maxAirTicks;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.PaperLivingEntityBridge) getHandle()).bridge$getMaximumAir();
+     }
+ 
+     @Override
+     public void setMaximumAir(int ticks) {
+-        this.getHandle().maxAirTicks = ticks;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.PaperLivingEntityBridge) getHandle()).bridge$setMaximumAir(ticks);
+     }
+ 
+     @Override
+@@ -367,7 +367,7 @@
+ 
+     @Override
+     public void damage(double amount, org.bukkit.entity.Entity source) {
+-        Preconditions.checkState(!this.getHandle().generation, "Cannot damage entity during world generation");
++        Preconditions.checkState(!((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle()).bridge$isGeneration(), "Cannot damage entity during world generation");
+ 
+         DamageSource reason = this.getHandle().damageSources().generic();
+ 
+@@ -444,16 +444,14 @@
+ 
+     @Override
+     public Player getKiller() {
+-        return this.getHandle().lastHurtByPlayer == null ? null : (Player) this.getHandle().lastHurtByPlayer.getBukkitEntity();
++        return this.getHandle().lastHurtByPlayer == null ? null : (Player) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle().lastHurtByPlayer).bridge$getBukkitEntity();
+     }
+ 
+     // Paper start
+     @Override
+     public void setKiller(Player killer) {
+         net.minecraft.server.level.ServerPlayer entityPlayer = killer == null ? null : ((CraftPlayer) killer).getHandle();
+-        getHandle().lastHurtByPlayer = entityPlayer;
+-        getHandle().lastHurtByMob = entityPlayer;
+-        getHandle().lastHurtByPlayerTime = entityPlayer == null ? 0 : 100; // 100 value taken from EntityLiving#damageEntity
++        ((org.craftamethyst.luminara.common.bridge.core.entity.PaperLivingEntityBridge) getHandle()).bridge$setLastHurtByPlayer(entityPlayer);
+     }
+     // Paper end
+ 
+@@ -465,7 +463,7 @@
+     @Override
+     public boolean addPotionEffect(PotionEffect effect, boolean force) {
+         org.spigotmc.AsyncCatcher.catchOp("effect add"); // Paper
+-        this.getHandle().addEffect(new MobEffectInstance(MobEffect.byId(effect.getType().getId()), effect.getDuration(), effect.getAmplifier(), effect.isAmbient(), effect.hasParticles(), effect.hasIcon()), EntityPotionEffectEvent.Cause.PLUGIN); // Paper - Don't ignore icon
++        ((org.craftamethyst.luminara.common.bridge.core.entity.LivingEntityBridge) this.getHandle()).bridge$addEffect(new MobEffectInstance(MobEffect.byId(effect.getType().getId()), effect.getDuration(), effect.getAmplifier(), effect.isAmbient(), effect.hasParticles(), effect.hasIcon()), EntityPotionEffectEvent.Cause.PLUGIN); // Paper - Don't ignore icon
+         return true;
+     }
+ 
+@@ -491,7 +489,7 @@
+ 
+     @Override
+     public void removePotionEffect(PotionEffectType type) {
+-        this.getHandle().removeEffect(MobEffect.byId(type.getId()), EntityPotionEffectEvent.Cause.PLUGIN);
++        ((org.craftamethyst.luminara.common.bridge.core.entity.LivingEntityBridge) this.getHandle()).bridge$removeEffect(MobEffect.byId(type.getId()), EntityPotionEffectEvent.Cause.PLUGIN);
+     }
+ 
+     @Override
+@@ -506,7 +504,7 @@
+     // Paper start - LivingEntity#clearActivePotionEffects();
+     @Override
+     public boolean clearActivePotionEffects() {
+-        return this.getHandle().removeAllEffects(EntityPotionEffectEvent.Cause.PLUGIN);
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.LivingEntityBridge) this.getHandle()).bridge$removeAllEffects(EntityPotionEffectEvent.Cause.PLUGIN);
+     }
+     // Paper end
+ 
+@@ -525,7 +523,7 @@
+     @SuppressWarnings("unchecked")
+     public <T extends Projectile> T launchProjectile(Class<? extends T> projectile, Vector velocity, org.bukkit.util.Consumer<T> function) {
+         // Paper end - launchProjectile consumer
+-        Preconditions.checkState(!this.getHandle().generation, "Cannot launch projectile during world generation");
++        Preconditions.checkState(!((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle()).bridge$isGeneration(), "Cannot launch projectile during world generation");
+ 
+         net.minecraft.world.level.Level world = ((CraftWorld) getWorld()).getHandle();
+         net.minecraft.world.entity.Entity launch = null;
+@@ -542,7 +540,7 @@
+         } else if (AbstractArrow.class.isAssignableFrom(projectile)) {
+             if (TippedArrow.class.isAssignableFrom(projectile)) {
+                 launch = new net.minecraft.world.entity.projectile.Arrow(world, this.getHandle());
+-                ((Arrow) launch.getBukkitEntity()).setBasePotionData(new PotionData(PotionType.WATER, false, false));
++                ((Arrow) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) launch).bridge$getBukkitEntity()).setBasePotionData(new PotionData(PotionType.WATER, false, false));
+             } else if (SpectralArrow.class.isAssignableFrom(projectile)) {
+                 launch = new net.minecraft.world.entity.projectile.SpectralArrow(world, this.getHandle());
+             } else if (Trident.class.isAssignableFrom(projectile)) {
+@@ -579,7 +577,7 @@
+                 launch = new LargeFireball(world, this.getHandle(), direction.getX(), direction.getY(), direction.getZ(), 1);
+             }
+ 
+-            ((AbstractHurtingProjectile) launch).projectileSource = this;
++            ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) launch).bridge$setProjectileSource(this);
+             launch.moveTo(location.getX(), location.getY(), location.getZ(), location.getYaw(), location.getPitch());
+         } else if (LlamaSpit.class.isAssignableFrom(projectile)) {
+             Location location = this.getEyeLocation();
+@@ -605,21 +603,21 @@
+         Preconditions.checkArgument(launch != null, "Projectile (%s) not supported", projectile.getName());
+ 
+         if (velocity != null) {
+-            ((T) launch.getBukkitEntity()).setVelocity(velocity);
++            ((T) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) launch).bridge$getBukkitEntity()).setVelocity(velocity);
+         }
+         // Paper start - launchProjectile consumer
+         if (function != null) {
+-            function.accept((T) launch.getBukkitEntity());
++            function.accept((T) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) launch).bridge$getBukkitEntity());
+         }
+         // Paper end - launchProjectile consumer
+ 
+         world.addFreshEntity(launch);
+-        return (T) launch.getBukkitEntity();
++        return (T) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) launch).bridge$getBukkitEntity();
+     }
+ 
+     @Override
+     public boolean hasLineOfSight(Entity other) {
+-        Preconditions.checkState(!this.getHandle().generation, "Cannot check line of sight during world generation");
++        Preconditions.checkState(!((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle()).bridge$isGeneration(), "Cannot check line of sight during world generation");
+ 
+         return this.getHandle().hasLineOfSight(((CraftEntity) other).getHandle());
+     }
+@@ -637,7 +635,7 @@
+             return false; // Return early if the distance is greater than 128 blocks
+         }
+ 
+-        return this.getHandle().level().clipDirect(start, end, net.minecraft.world.phys.shapes.CollisionContext.of(this.getHandle())) == net.minecraft.world.phys.HitResult.Type.MISS;
++        return this.getHandle().level().clip(new net.minecraft.world.level.ClipContext(start, end, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this.getHandle())).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+     }
+     // Paper end
+ 
+@@ -649,7 +647,7 @@
+     @Override
+     public void setRemoveWhenFarAway(boolean remove) {
+         if (this.getHandle() instanceof Mob) {
+-            ((Mob) this.getHandle()).setPersistenceRequired(!remove);
++            ((org.craftamethyst.luminara.common.bridge.core.entity.PaperMobBridge) this.getHandle()).bridge$setPersistenceRequired(!remove);
+         }
+     }
+ 
+@@ -663,7 +661,7 @@
+         if (this.getHandle() instanceof Mob) {
+             ((Mob) this.getHandle()).setCanPickUpLoot(pickup);
+         } else {
+-            this.getHandle().bukkitPickUpLoot = pickup;
++            ((org.craftamethyst.luminara.common.bridge.core.entity.PaperLivingEntityBridge) this.getHandle()).bridge$setCanPickupItems(pickup);
+         }
+     }
+ 
+@@ -672,7 +670,7 @@
+         if (this.getHandle() instanceof Mob) {
+             return ((Mob) this.getHandle()).canPickUpLoot();
+         } else {
+-            return this.getHandle().bukkitPickUpLoot;
++            return ((org.craftamethyst.luminara.common.bridge.core.entity.PaperLivingEntityBridge) this.getHandle()).bridge$canPickupItems();
+         }
+     }
+ 
+@@ -696,7 +694,7 @@
+     @Override
+     public Entity getLeashHolder() throws IllegalStateException {
+         Preconditions.checkState(this.isLeashed(), "Entity not leashed");
+-        return ((Mob) this.getHandle()).getLeashHolder().getBukkitEntity();
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) ((Mob) this.getHandle()).getLeashHolder()).bridge$getBukkitEntity();
+     }
+ 
+     private boolean unleash() {
+@@ -709,7 +707,7 @@
+ 
+     @Override
+     public boolean setLeashHolder(Entity holder) {
+-        if (this.getHandle().generation || (this.getHandle() instanceof WitherBoss) || !(this.getHandle() instanceof Mob)) {
++        if (((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle()).bridge$isGeneration() || (this.getHandle() instanceof WitherBoss) || !(this.getHandle() instanceof Mob)) {
+             return false;
+         }
+ 
+@@ -758,20 +756,20 @@
+ 
+     @Override
+     public boolean isClimbing() {
+-        Preconditions.checkState(!this.getHandle().generation, "Cannot check if climbing during world generation");
++        Preconditions.checkState(!((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle()).bridge$isGeneration(), "Cannot check if climbing during world generation");
+ 
+         return this.getHandle().onClimbable();
+     }
+ 
+     @Override
+     public AttributeInstance getAttribute(Attribute attribute) {
+-        return this.getHandle().craftAttributes.getAttribute(attribute);
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.PaperLivingEntityBridge) this.getHandle()).bridge$getAttribute(attribute);
+     }
+ 
+     // Paper start
+     @Override
+     public void registerAttribute(Attribute attribute) {
+-        getHandle().craftAttributes.registerAttribute(attribute);
++        ((org.craftamethyst.luminara.common.bridge.core.entity.PaperLivingEntityBridge) getHandle()).bridge$registerAttribute(attribute);
+     }
+     // Paper end
+ 
+@@ -790,7 +788,7 @@
+     @Override
+     public void attack(Entity target) {
+         Preconditions.checkArgument(target != null, "target == null");
+-        Preconditions.checkState(!this.getHandle().generation, "Cannot attack during world generation");
++        Preconditions.checkState(!((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle()).bridge$isGeneration(), "Cannot attack during world generation");
+ 
+         if (this.getHandle() instanceof net.minecraft.world.entity.player.Player) {
+             ((net.minecraft.world.entity.player.Player) this.getHandle()).attack(((CraftEntity) target).getHandle());
+@@ -801,14 +799,14 @@
+ 
+     @Override
+     public void swingMainHand() {
+-        Preconditions.checkState(!this.getHandle().generation, "Cannot swing hand during world generation");
++        Preconditions.checkState(!((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle()).bridge$isGeneration(), "Cannot swing hand during world generation");
+ 
+         this.getHandle().swing(InteractionHand.MAIN_HAND, true);
+     }
+ 
+     @Override
+     public void swingOffHand() {
+-        Preconditions.checkState(!this.getHandle().generation, "Cannot swing hand during world generation");
++        Preconditions.checkState(!((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle()).bridge$isGeneration(), "Cannot swing hand during world generation");
+ 
+         this.getHandle().swing(InteractionHand.OFF_HAND, true);
+     }
+@@ -829,17 +827,17 @@
+ 
+     @Override
+     public void setCollidable(boolean collidable) {
+-        this.getHandle().collides = collidable;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.PaperLivingEntityBridge) this.getHandle()).bridge$setCollidable(collidable);
+     }
+ 
+     @Override
+     public boolean isCollidable() {
+-        return this.getHandle().collides;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.PaperLivingEntityBridge) this.getHandle()).bridge$isCollidable();
+     }
+ 
+     @Override
+     public Set<UUID> getCollidableExemptions() {
+-        return this.getHandle().collidableExemptions;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.PaperLivingEntityBridge) this.getHandle()).bridge$getCollidableExemptions();
+     }
+ 
+     @Override
+@@ -854,19 +852,19 @@
+ 
+     @Override
+     public Sound getHurtSound() {
+-        SoundEvent sound = this.getHandle().getHurtSound0(this.getHandle().damageSources().generic());
++        SoundEvent sound = ((org.craftamethyst.luminara.common.bridge.core.entity.PaperLivingEntityBridge) this.getHandle()).bridge$getHurtSound(this.getHandle().damageSources().generic());
+         return (sound != null) ? CraftSound.getBukkit(sound) : null;
+     }
+ 
+     @Override
+     public Sound getDeathSound() {
+-        SoundEvent sound = this.getHandle().getDeathSound0();
++        SoundEvent sound = ((org.craftamethyst.luminara.common.bridge.core.entity.PaperLivingEntityBridge) this.getHandle()).bridge$getDeathSound();
+         return (sound != null) ? CraftSound.getBukkit(sound) : null;
+     }
+ 
+     @Override
+     public Sound getFallDamageSound(int fallHeight) {
+-        return CraftSound.getBukkit(this.getHandle().getFallDamageSound0(fallHeight));
++        return CraftSound.getBukkit(((org.craftamethyst.luminara.common.bridge.core.entity.PaperLivingEntityBridge) this.getHandle()).bridge$getFallDamageSound(fallHeight));
+     }
+ 
+     @Override
+@@ -882,13 +880,13 @@
+     @Override
+     public Sound getDrinkingSound(ItemStack itemStack) {
+         Preconditions.checkArgument(itemStack != null, "itemStack must not be null");
+-        return CraftSound.getBukkit(this.getHandle().getDrinkingSound0(CraftItemStack.asNMSCopy(itemStack)));
++        return CraftSound.getBukkit(((org.craftamethyst.luminara.common.bridge.core.entity.PaperLivingEntityBridge) this.getHandle()).bridge$getDrinkingSound(CraftItemStack.asNMSCopy(itemStack)));
+     }
+ 
+     @Override
+     public Sound getEatingSound(ItemStack itemStack) {
+         Preconditions.checkArgument(itemStack != null, "itemStack must not be null");
+-        return CraftSound.getBukkit(this.getHandle().getEatingSound0(CraftItemStack.asNMSCopy(itemStack)));
++        return CraftSound.getBukkit(((org.craftamethyst.luminara.common.bridge.core.entity.PaperLivingEntityBridge) this.getHandle()).bridge$getEatingSound(CraftItemStack.asNMSCopy(itemStack)));
+     }
+ 
+     @Override
+@@ -922,7 +920,7 @@
+ 
+     @Override
+     public void setInvisible(boolean invisible) {
+-        this.getHandle().persistentInvisibility = invisible;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.PaperEntityBridge) this.getHandle()).bridge$setPersistentInvisibility(invisible);
+         this.getHandle().setSharedFlag(5, invisible);
+     }
+ 
+@@ -939,17 +937,17 @@
+ 
+     @Override
+     public int getShieldBlockingDelay() {
+-        return getHandle().getShieldBlockingDelay();
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.PaperLivingEntityBridge) getHandle()).bridge$getShieldBlockingDelay();
+     }
+ 
+     @Override
+     public void setShieldBlockingDelay(int delay) {
+-        getHandle().setShieldBlockingDelay(delay);
++        ((org.craftamethyst.luminara.common.bridge.core.entity.PaperLivingEntityBridge) getHandle()).bridge$setShieldBlockingDelay(delay);
+     }
+ 
+     @Override
+     public ItemStack getActiveItem() {
+-        return getHandle().getUseItem().asBukkitMirror();
++        return CraftItemStack.asCraftMirror(getHandle().getUseItem());
+     }
+ 
+     // Paper start
+@@ -981,7 +979,7 @@
+ 
+     @Override
+     public boolean isJumping() {
+-        return getHandle().jumping;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.PaperLivingEntityBridge) getHandle()).bridge$isJumping();
+     }
+ 
+     @Override
+@@ -1036,7 +1034,7 @@
+         }
+         final net.minecraft.network.protocol.game.ClientboundEntityEventPacket packet = new net.minecraft.network.protocol.game.ClientboundEntityEventPacket(
+             this.getHandle(),
+-            net.minecraft.world.entity.LivingEntity.entityEventForEquipmentBreak(org.bukkit.craftbukkit.v1_20_R1.CraftEquipmentSlot.getNMS(slot))
++            ((org.craftamethyst.luminara.common.bridge.core.entity.PaperLivingEntityBridge) this.getHandle()).bridge$getEquipmentBreakEvent(org.bukkit.craftbukkit.v1_20_R1.CraftEquipmentSlot.getNMS(slot))
+         );
+         players.forEach(player -> ((CraftPlayer) player).getHandle().connection.send(packet));
+     }
+@@ -1084,13 +1082,13 @@
+     @org.jetbrains.annotations.NotNull
+     @Override
+     public net.kyori.adventure.util.TriState getFrictionState() {
+-        return this.getHandle().frictionState;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.PaperLivingEntityBridge) this.getHandle()).bridge$getFrictionState();
+     }
+ 
+     @Override
+     public void setFrictionState(@org.jetbrains.annotations.NotNull net.kyori.adventure.util.TriState state) {
+         java.util.Objects.requireNonNull(state, "state may not be null");
+-        this.getHandle().frictionState = state;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.PaperLivingEntityBridge) this.getHandle()).bridge$setFrictionState(state);
+     }
+ 
+     @Override

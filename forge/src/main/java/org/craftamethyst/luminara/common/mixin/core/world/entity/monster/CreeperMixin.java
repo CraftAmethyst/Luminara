@@ -1,6 +1,5 @@
 package org.craftamethyst.luminara.common.mixin.core.world.entity.monster;
 
-import java.util.Collection;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -8,6 +7,7 @@ import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.level.Level;
+
 import org.bukkit.Bukkit;
 import org.bukkit.craftbukkit.v.event.CraftEventFactory;
 import org.bukkit.event.entity.CreatureSpawnEvent;
@@ -25,96 +25,101 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 
+import java.util.Collection;
+
 @Mixin(Creeper.class)
 public abstract class CreeperMixin extends PathfinderMobMixin implements CreeperEntityBridge {
 
-  // @formatter:off
-  @Shadow @Final private static EntityDataAccessor<Boolean> DATA_IS_POWERED;
+    // @formatter:off
+    @Shadow @Final private static EntityDataAccessor<Boolean> DATA_IS_POWERED;
 
-  @Shadow public int explosionRadius;
+    @Shadow public int explosionRadius;
 
-  @Shadow private int swell;
+    @Shadow private int swell;
 
-  @Shadow
-  protected abstract void spawnLingeringCloud();
+    @Shadow
+    protected abstract void spawnLingeringCloud();
 
-  @Shadow
-  public abstract boolean isPowered();
+    @Shadow
+    public abstract boolean isPowered();
 
-  // @formatter:on
+    // @formatter:on
 
-  public void setPowered(boolean power) {
-    this.entityData.set(DATA_IS_POWERED, power);
-  }
-
-  @Inject(
-      method = "thunderHit",
-      cancellable = true,
-      at =
-          @At(
-              value = "FIELD",
-              target =
-                  "Lnet/minecraft/world/entity/monster/Creeper;entityData:Lnet/minecraft/network/syncher/SynchedEntityData;"))
-  private void arclight$lightningBolt(
-      ServerLevel world, LightningBolt lightningBolt, CallbackInfo ci) {
-    if (CraftEventFactory.callCreeperPowerEvent(
-            (Creeper) (Object) this, lightningBolt, CreeperPowerEvent.PowerCause.LIGHTNING)
-        .isCancelled()) {
-      ci.cancel();
+    public void setPowered(boolean power) {
+        this.entityData.set(DATA_IS_POWERED, power);
     }
-  }
 
-  /**
-   * @author IzzelAliz
-   * @reason
-   */
-  @Overwrite
-  public void explodeCreeper() {
-    if (!this.level().isClientSide) {
-      final float f = this.isPowered() ? 2.0f : 1.0f;
-      final ExplosionPrimeEvent event =
-          new ExplosionPrimeEvent(this.getBukkitEntity(), this.explosionRadius * f, false);
-      Bukkit.getPluginManager().callEvent(event);
-      if (!event.isCancelled()) {
-        this.dead = true;
-        // Keep the seven-argument overload: Supplementaries' Arclight compatibility mixin
-        // (selected through the io.izzel.arclight...CreeperMixin marker) wraps this call.
-        this.level()
-            .explode(
-                (Creeper) (Object) this,
-                this.getX(),
-                this.getY(),
-                this.getZ(),
-                event.getRadius(),
-                event.getFire(),
-                Level.ExplosionInteraction.MOB);
-        this.discard();
-        this.spawnLingeringCloud();
-      } else {
-        this.swell = 0;
-      }
+    @Inject(
+            method = "thunderHit",
+            cancellable = true,
+            at =
+                    @At(
+                            value = "FIELD",
+                            target =
+                                    "Lnet/minecraft/world/entity/monster/Creeper;entityData:Lnet/minecraft/network/syncher/SynchedEntityData;"))
+    private void arclight$lightningBolt(
+            ServerLevel world, LightningBolt lightningBolt, CallbackInfo ci) {
+        if (CraftEventFactory.callCreeperPowerEvent(
+                        (Creeper) (Object) this,
+                        lightningBolt,
+                        CreeperPowerEvent.PowerCause.LIGHTNING)
+                .isCancelled()) {
+            ci.cancel();
+        }
     }
-  }
 
-  @Inject(
-      method = "spawnLingeringCloud",
-      locals = LocalCapture.CAPTURE_FAILHARD,
-      at =
-          @At(
-              value = "INVOKE",
-              target =
-                  "Lnet/minecraft/world/level/Level;addFreshEntity(Lnet/minecraft/world/entity/Entity;)Z"))
-  private void arclight$creeperCloud(
-      CallbackInfo ci,
-      Collection<MobEffectInstance> collection,
-      AreaEffectCloud areaeffectcloudentity) {
-    areaeffectcloudentity.setOwner((Creeper) (Object) this);
-    ((WorldBridge) this.level())
-        .bridge$pushAddEntityReason(CreatureSpawnEvent.SpawnReason.EXPLOSION);
-  }
+    /**
+     * @author IzzelAliz
+     * @reason
+     */
+    @Overwrite
+    public void explodeCreeper() {
+        if (!this.level().isClientSide) {
+            final float f = this.isPowered() ? 2.0f : 1.0f;
+            final ExplosionPrimeEvent event =
+                    new ExplosionPrimeEvent(
+                            this.getBukkitEntity(), this.explosionRadius * f, false);
+            Bukkit.getPluginManager().callEvent(event);
+            if (!event.isCancelled()) {
+                this.dead = true;
+                // Keep the seven-argument overload: Supplementaries' Arclight compatibility mixin
+                // (selected through the io.izzel.arclight...CreeperMixin marker) wraps this call.
+                this.level()
+                        .explode(
+                                (Creeper) (Object) this,
+                                this.getX(),
+                                this.getY(),
+                                this.getZ(),
+                                event.getRadius(),
+                                event.getFire(),
+                                Level.ExplosionInteraction.MOB);
+                this.discard();
+                this.spawnLingeringCloud();
+            } else {
+                this.swell = 0;
+            }
+        }
+    }
 
-  @Override
-  public void bridge$setPowered(boolean power) {
-    setPowered(power);
-  }
+    @Inject(
+            method = "spawnLingeringCloud",
+            locals = LocalCapture.CAPTURE_FAILHARD,
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/world/level/Level;addFreshEntity(Lnet/minecraft/world/entity/Entity;)Z"))
+    private void arclight$creeperCloud(
+            CallbackInfo ci,
+            Collection<MobEffectInstance> collection,
+            AreaEffectCloud areaeffectcloudentity) {
+        areaeffectcloudentity.setOwner((Creeper) (Object) this);
+        ((WorldBridge) this.level())
+                .bridge$pushAddEntityReason(CreatureSpawnEvent.SpawnReason.EXPLOSION);
+    }
+
+    @Override
+    public void bridge$setPowered(boolean power) {
+        setPowered(power);
+    }
 }

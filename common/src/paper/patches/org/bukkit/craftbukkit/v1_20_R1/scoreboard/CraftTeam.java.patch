@@ -1,0 +1,24 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/scoreboard/CraftTeam.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/scoreboard/CraftTeam.java
+@@ -240,7 +240,7 @@
+         Preconditions.checkArgument(entries != null, "Entries cannot be null");
+         CraftScoreboard scoreboard = this.checkState();
+ 
+-        ((net.minecraft.server.ServerScoreboard) scoreboard.board).addPlayersToTeam(entries, this.team);
++        entries.forEach(entry -> scoreboard.board.addPlayerToTeam(entry, this.team));
+     }
+     // Paper end
+ 
+@@ -276,7 +276,11 @@
+ 
+         for (String entry : entries) {
+             if (this.team.getPlayers().contains(entry)) {
+-                ((net.minecraft.server.ServerScoreboard) scoreboard.board).removePlayersFromTeam(entries, this.team);
++                entries.forEach(teamEntry -> {
++                    if (scoreboard.board.getPlayersTeam(teamEntry) == this.team) {
++                        scoreboard.board.removePlayerFromTeam(teamEntry, this.team);
++                    }
++                });
+                 return true;
+             }
+         }

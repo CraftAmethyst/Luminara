@@ -1,0 +1,55 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftMinecart.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftMinecart.java
+@@ -30,44 +30,44 @@
+ 
+     @Override
+     public double getMaxSpeed() {
+-        return this.getHandle().maxSpeed;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.vehicle.MinecartBridge) this.getHandle()).bridge$getMaxSpeed();
+     }
+ 
+     @Override
+     public void setMaxSpeed(double speed) {
+         if (speed >= 0D) {
+-            this.getHandle().maxSpeed = speed;
++            ((org.craftamethyst.luminara.common.bridge.core.entity.vehicle.MinecartBridge) this.getHandle()).bridge$setMaxSpeed(speed);
+         }
+     }
+ 
+     @Override
+     public boolean isSlowWhenEmpty() {
+-        return this.getHandle().slowWhenEmpty;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.vehicle.MinecartBridge) this.getHandle()).bridge$isSlowWhenEmpty();
+     }
+ 
+     @Override
+     public void setSlowWhenEmpty(boolean slow) {
+-        this.getHandle().slowWhenEmpty = slow;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.vehicle.MinecartBridge) this.getHandle()).bridge$setSlowWhenEmpty(slow);
+     }
+ 
+     @Override
+     public Vector getFlyingVelocityMod() {
+-        return this.getHandle().getFlyingVelocityMod();
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.vehicle.MinecartBridge) this.getHandle()).bridge$getFlyingVelocityMod();
+     }
+ 
+     @Override
+     public void setFlyingVelocityMod(Vector flying) {
+-        this.getHandle().setFlyingVelocityMod(flying);
++        ((org.craftamethyst.luminara.common.bridge.core.entity.vehicle.MinecartBridge) this.getHandle()).bridge$setFlyingVelocityMod(flying);
+     }
+ 
+     @Override
+     public Vector getDerailedVelocityMod() {
+-        return this.getHandle().getDerailedVelocityMod();
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.vehicle.MinecartBridge) this.getHandle()).bridge$getDerailedVelocityMod();
+     }
+ 
+     @Override
+     public void setDerailedVelocityMod(Vector derailed) {
+-        this.getHandle().setDerailedVelocityMod(derailed);
++        ((org.craftamethyst.luminara.common.bridge.core.entity.vehicle.MinecartBridge) this.getHandle()).bridge$setDerailedVelocityMod(derailed);
+     }
+ 
+     // Paper start

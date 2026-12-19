@@ -1,0 +1,67 @@
+--- a/patches/com/destroystokyo/paper/entity/PaperPathfinder.java
++++ b/patches/com/destroystokyo/paper/entity/PaperPathfinder.java
+@@ -22,7 +22,7 @@
+ 
+     @Override
+     public Mob getEntity() {
+-        return entity.getBukkitMob();
++        return (Mob) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$getBukkitEntity();
+     }
+ 
+     public void setHandle(net.minecraft.world.entity.Mob entity) {
+@@ -71,32 +71,32 @@
+ 
+     @Override
+     public boolean canOpenDoors() {
+-        return entity.getNavigation().pathFinder.nodeEvaluator.canOpenDoors();
++        return entity.getNavigation().getNodeEvaluator().canOpenDoors();
+     }
+ 
+     @Override
+     public void setCanOpenDoors(boolean canOpenDoors) {
+-        entity.getNavigation().pathFinder.nodeEvaluator.setCanOpenDoors(canOpenDoors);
++        entity.getNavigation().getNodeEvaluator().setCanOpenDoors(canOpenDoors);
+     }
+ 
+     @Override
+     public boolean canPassDoors() {
+-        return entity.getNavigation().pathFinder.nodeEvaluator.canPassDoors();
++        return entity.getNavigation().getNodeEvaluator().canPassDoors();
+     }
+ 
+     @Override
+     public void setCanPassDoors(boolean canPassDoors) {
+-        entity.getNavigation().pathFinder.nodeEvaluator.setCanPassDoors(canPassDoors);
++        entity.getNavigation().getNodeEvaluator().setCanPassDoors(canPassDoors);
+     }
+ 
+     @Override
+     public boolean canFloat() {
+-        return entity.getNavigation().pathFinder.nodeEvaluator.canFloat();
++        return entity.getNavigation().getNodeEvaluator().canFloat();
+     }
+ 
+     @Override
+     public void setCanFloat(boolean canFloat) {
+-        entity.getNavigation().pathFinder.nodeEvaluator.setCanFloat(canFloat);
++        entity.getNavigation().getNodeEvaluator().setCanFloat(canFloat);
+     }
+ 
+     public class PaperPathResult implements com.destroystokyo.paper.entity.PaperPathfinder.PathResult {
+@@ -130,7 +130,7 @@
+         @Nullable
+         @Override
+         public Location getNextPoint() {
+-            if (!path.hasNext()) {
++            if (path.isDone()) {
+                 return null;
+             }
+             return toLoc(path.nodes.get(path.getNextNodeIndex()));
+@@ -138,6 +138,6 @@
+     }
+ 
+     private Location toLoc(Node point) {
+-        return new Location(entity.level().getWorld(), point.x, point.y, point.z);
++        return new Location(((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) entity.level()).bridge$getWorld(), point.x, point.y, point.z);
+     }
+ }

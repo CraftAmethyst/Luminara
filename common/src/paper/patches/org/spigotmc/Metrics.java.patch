@@ -1,0 +1,11 @@
+--- a/patches/org/spigotmc/Metrics.java
++++ b/patches/org/spigotmc/Metrics.java
+@@ -332,7 +332,7 @@
+         // File pluginsFolder = plugin.getDataFolder().getParentFile();
+ 
+         // return => base/plugins/PluginMetrics/config.yml
+-        return new File(new File((File) MinecraftServer.getServer().options.valueOf("plugins"), "PluginMetrics"), "config.yml");
++        return new File(new File((File) org.craftamethyst.luminara.common.mod.server.PaperPluginLifecycle.options().valueOf("plugins"), "PluginMetrics"), "config.yml");
+     }
+ 
+     /**

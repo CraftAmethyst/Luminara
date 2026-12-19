@@ -1,0 +1,11 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftEvoker.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftEvoker.java
+@@ -35,7 +35,7 @@
+     @Override
+     public org.bukkit.entity.Sheep getWololoTarget() {
+         Sheep sheep = getHandle().getWololoTarget();
+-        return sheep == null ? null : (org.bukkit.entity.Sheep) sheep.getBukkitEntity();
++        return sheep == null ? null : (org.bukkit.entity.Sheep) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) sheep).bridge$getBukkitEntity();
+     }
+ 
+     @Override

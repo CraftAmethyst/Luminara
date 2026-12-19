@@ -1,0 +1,65 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/util/CraftChatMessage.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/util/CraftChatMessage.java
+@@ -310,57 +310,12 @@
+         return CraftChatMessage.fromComponent(component);
+     }
+ 
+-    public static String fromComponent(Component component) {
+-        if (component == null) return "";
+-        if (component instanceof io.papermc.paper.adventure.AdventureComponent) component = ((io.papermc.paper.adventure.AdventureComponent) component).deepConverted();
+-        StringBuilder out = new StringBuilder();
++    private static final net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer LEGACY_COMPONENT_SERIALIZER =
++        net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.builder().hexColors().useUnusualXRepeatedCharacterHexFormat().build();
+ 
+-        boolean hadFormat = false;
+-        for (Component c : component) {
+-            Style modi = c.getStyle();
+-            TextColor color = modi.getColor();
+-            if (c.getContents() != ComponentContents.EMPTY || color != null) {
+-                if (color != null) {
+-                    if (color.format != null) {
+-                        out.append(color.format);
+-                    } else {
+-                        out.append(ChatColor.COLOR_CHAR).append("x");
+-                        for (char magic : color.serialize().substring(1).toCharArray()) {
+-                            out.append(ChatColor.COLOR_CHAR).append(magic);
+-                        }
+-                    }
+-                    hadFormat = true;
+-                } else if (hadFormat) {
+-                    out.append(ChatColor.RESET);
+-                    hadFormat = false;
+-                }
+-            }
+-            if (modi.isBold()) {
+-                out.append(ChatFormatting.BOLD);
+-                hadFormat = true;
+-            }
+-            if (modi.isItalic()) {
+-                out.append(ChatFormatting.ITALIC);
+-                hadFormat = true;
+-            }
+-            if (modi.isUnderlined()) {
+-                out.append(ChatFormatting.UNDERLINE);
+-                hadFormat = true;
+-            }
+-            if (modi.isStrikethrough()) {
+-                out.append(ChatFormatting.STRIKETHROUGH);
+-                hadFormat = true;
+-            }
+-            if (modi.isObfuscated()) {
+-                out.append(ChatFormatting.OBFUSCATED);
+-                hadFormat = true;
+-            }
+-            c.getContents().visit((x) -> {
+-                out.append(x);
+-                return Optional.empty();
+-            });
+-        }
+-        return out.toString();
++    public static String fromComponent(Component component) {
++        return component == null ? "" : LEGACY_COMPONENT_SERIALIZER.serialize(
++            io.papermc.paper.adventure.PaperAdventure.asAdventure(component));
+     }
+ 
+     public static Component fixComponent(MutableComponent component) {

@@ -1,0 +1,11 @@
+--- a/patches/io/papermc/paper/command/subcommands/VersionCommand.java
++++ b/patches/io/papermc/paper/command/subcommands/VersionCommand.java
+@@ -12,7 +12,7 @@
+ public final class VersionCommand implements PaperSubcommand {
+     @Override
+     public boolean execute(final CommandSender sender, final String subCommand, final String[] args) {
+-        final @Nullable Command ver = MinecraftServer.getServer().server.getCommandMap().getCommand("version");
++        final @Nullable Command ver = org.craftamethyst.luminara.common.mod.server.ArclightServer.get().getCommandMap().getCommand("version");
+         if (ver != null) {
+             ver.execute(sender, "paper", new String[0]);
+         }

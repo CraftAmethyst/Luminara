@@ -1,0 +1,11 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/block/CraftSculkSensor.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/block/CraftSculkSensor.java
+@@ -30,7 +30,7 @@
+     @Override
+     public void setListenerRange(int range) {
+         Preconditions.checkArgument(range > 0, "Vibration listener range must be greater than 0");
+-        this.getSnapshot().rangeOverride = range;
++        ((org.craftamethyst.luminara.common.bridge.core.tileentity.SculkSensorPaperBridge) this.getSnapshot()).bridge$setListenerRangeOverride(range);
+     }
+     // Paper end
+ }

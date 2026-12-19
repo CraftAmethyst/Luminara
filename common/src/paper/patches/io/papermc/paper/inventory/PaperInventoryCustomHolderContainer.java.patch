@@ -1,0 +1,141 @@
+--- a/patches/io/papermc/paper/inventory/PaperInventoryCustomHolderContainer.java
++++ b/patches/io/papermc/paper/inventory/PaperInventoryCustomHolderContainer.java
+@@ -15,13 +15,13 @@
+ import org.checkerframework.checker.nullness.qual.NonNull;
+ import org.checkerframework.checker.nullness.qual.Nullable;
+ import org.checkerframework.framework.qual.DefaultQualifier;
++import org.craftamethyst.luminara.common.bridge.core.inventory.IInventoryBridge;
+ 
+ import java.util.List;
+ 
+ @DefaultQualifier(NonNull.class)
+-public final class PaperInventoryCustomHolderContainer implements Container {
+-
+-    private final InventoryHolder owner;
++public final class PaperInventoryCustomHolderContainer implements Container, IInventoryBridge {
++    private InventoryHolder owner;
+     private final Container delegate;
+     private final InventoryType type;
+     private final String title;
+@@ -42,100 +42,25 @@
+         this.title = LegacyComponentSerializer.legacySection().serialize(this.adventure$title);
+     }
+ 
+-    public Component title() {
+-        return this.adventure$title;
+-    }
+-
+-    public String getTitle() {
+-        return this.title;
+-    }
+-
+-    public InventoryType getType() {
+-        return this.type;
+-    }
+-
+-    @Override
+-    public int getContainerSize() {
+-        return this.delegate.getContainerSize();
+-    }
+-
+-    @Override
+-    public boolean isEmpty() {
+-        return this.delegate.isEmpty();
+-    }
+-
+-    @Override
+-    public ItemStack getItem(int slot) {
+-        return this.delegate.getItem(slot);
+-    }
+-
+-    @Override
+-    public ItemStack removeItem(int slot, int amount) {
+-        return this.delegate.removeItem(slot, amount);
+-    }
+-
+-    @Override
+-    public ItemStack removeItemNoUpdate(int slot) {
+-        return this.delegate.removeItemNoUpdate(slot);
+-    }
+-
+-    @Override
+-    public void setItem(int slot, ItemStack stack) {
+-        this.delegate.setItem(slot, stack);
+-    }
+-
+-    @Override
+-    public int getMaxStackSize() {
+-        return this.delegate.getMaxStackSize();
+-    }
+-
+-    @Override
+-    public void setChanged() {
+-        this.delegate.setChanged();
+-    }
+-
+-    @Override
+-    public boolean stillValid(Player player) {
+-        return this.delegate.stillValid(player);
+-    }
+-
+-    @Override
+-    public List<ItemStack> getContents() {
+-        return this.delegate.getContents();
+-    }
+-
+-    @Override
+-    public void onOpen(CraftHumanEntity who) {
+-        this.delegate.onOpen(who);
+-    }
+-
+-    @Override
+-    public void onClose(CraftHumanEntity who) {
+-        this.delegate.onClose(who);
+-    }
+-
+-    @Override
+-    public List<HumanEntity> getViewers() {
+-        return this.delegate.getViewers();
+-    }
+-
+-    @Override
+-    public InventoryHolder getOwner() {
+-        return this.owner;
+-    }
+-
+-    @Override
+-    public void setMaxStackSize(int size) {
+-        this.delegate.setMaxStackSize(size);
+-    }
+-
+-    @Override
+-    public Location getLocation() {
+-        return this.delegate.getLocation();
+-    }
+-
+-    @Override
+-    public void clearContent() {
+-        this.delegate.clearContent();
+-    }
++    public Component title() { return this.adventure$title; }
++    public String getTitle() { return this.title; }
++    public InventoryType getType() { return this.type; }
++    @Override public int getContainerSize() { return this.delegate.getContainerSize(); }
++    @Override public boolean isEmpty() { return this.delegate.isEmpty(); }
++    @Override public ItemStack getItem(int slot) { return this.delegate.getItem(slot); }
++    @Override public ItemStack removeItem(int slot, int amount) { return this.delegate.removeItem(slot, amount); }
++    @Override public ItemStack removeItemNoUpdate(int slot) { return this.delegate.removeItemNoUpdate(slot); }
++    @Override public void setItem(int slot, ItemStack stack) { this.delegate.setItem(slot, stack); }
++    @Override public int getMaxStackSize() { return this.delegate.getMaxStackSize(); }
++    @Override public void setChanged() { this.delegate.setChanged(); }
++    @Override public boolean stillValid(Player player) { return this.delegate.stillValid(player); }
++    @Override public List<ItemStack> getContents() { return ((IInventoryBridge) this.delegate).getContents(); }
++    @Override public void setOwner(InventoryHolder owner) { this.owner = owner; }
++    @Override public void onOpen(CraftHumanEntity who) { ((IInventoryBridge) this.delegate).onOpen(who); }
++    @Override public void onClose(CraftHumanEntity who) { ((IInventoryBridge) this.delegate).onClose(who); }
++    @Override public List<HumanEntity> getViewers() { return ((IInventoryBridge) this.delegate).getViewers(); }
++    @Override public InventoryHolder getOwner() { return this.owner; }
++    @Override public void setMaxStackSize(int size) { ((IInventoryBridge) this.delegate).setMaxStackSize(size); }
++    @Override public Location getLocation() { return ((IInventoryBridge) this.delegate).getLocation(); }
++    @Override public void clearContent() { this.delegate.clearContent(); }
+ }

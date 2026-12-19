@@ -1,17 +1,18 @@
 package org.craftamethyst.luminara.common.bridge.bukkit;
 
-import java.util.Map;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 
+import java.util.Map;
+
 public interface ItemMetaBridge {
-  CompoundTag bridge$getForgeCaps();
+    CompoundTag bridge$getForgeCaps();
 
-  void bridge$setForgeCaps(CompoundTag nbt);
+    void bridge$setForgeCaps(CompoundTag nbt);
 
-  void bridge$offerUnhandledTags(CompoundTag nbt);
+    void bridge$offerUnhandledTags(CompoundTag nbt);
 
-  Map<String, Tag> bridge$getUnhandledTags();
+    Map<String, Tag> bridge$getUnhandledTags();
 
-  void bridge$setUnhandledTags(Map<String, Tag> tags);
+    void bridge$setUnhandledTags(Map<String, Tag> tags);
 }

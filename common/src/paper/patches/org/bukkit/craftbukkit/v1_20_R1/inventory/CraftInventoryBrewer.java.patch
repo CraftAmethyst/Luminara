@@ -1,0 +1,11 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftInventoryBrewer.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftInventoryBrewer.java
+@@ -22,7 +22,7 @@
+ 
+     @Override
+     public BrewingStand getHolder() {
+-        return (BrewingStand) inventory.getOwner();
++        return (BrewingStand) super.getHolder();
+     }
+ 
+     @Override

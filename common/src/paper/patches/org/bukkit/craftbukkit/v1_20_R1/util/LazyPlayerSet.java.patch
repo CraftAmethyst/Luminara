@@ -1,0 +1,11 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/util/LazyPlayerSet.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/util/LazyPlayerSet.java
+@@ -27,7 +27,7 @@
+         List<ServerPlayer> players = server.getPlayerList().players;
+         HashSet<Player> reference = new HashSet<Player>(players.size());
+         for (ServerPlayer player : players) {
+-            reference.add(player.getBukkitEntity());
++            reference.add((Player) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) player).bridge$getBukkitEntity());
+         }
+         return reference;
+     }

@@ -1,0 +1,10 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftInventoryJukebox.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftInventoryJukebox.java
+@@ -27,6 +27,6 @@
+ 
+     @Override
+     public Jukebox getHolder() {
+-        return (Jukebox) inventory.getOwner();
++        return (Jukebox) super.getHolder();
+     }
+ }

@@ -1,0 +1,37 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftAllay.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftAllay.java
+@@ -38,7 +38,7 @@
+ 
+     @Override
+     public void setCanDuplicate(boolean canDuplicate) {
+-        this.getHandle().setCanDuplicate(canDuplicate);
++        ((org.craftamethyst.luminara.common.bridge.core.entity.PaperAllayBridge) this.getHandle()).bridge$setCanDuplicate(canDuplicate);
+     }
+ 
+     @Override
+@@ -70,21 +70,21 @@
+ 
+     @Override
+     public void startDancing() {
+-        this.getHandle().forceDancing = true;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.PaperAllayBridge) this.getHandle()).bridge$setForceDancing(true);
+         this.getHandle().setDancing(true);
+     }
+ 
+     @Override
+     public void stopDancing() {
+-        this.getHandle().forceDancing = false;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.PaperAllayBridge) this.getHandle()).bridge$setForceDancing(false);
+         this.getHandle().jukeboxPos = null;
+         this.getHandle().setDancing(false); // Paper - Directly modify set dancing to avoid NPE
+     }
+ 
+     @Override
+     public org.bukkit.entity.Allay duplicateAllay() {
+-        Allay nmsAllay = this.getHandle().duplicateAllay();
+-        return (nmsAllay != null) ? (org.bukkit.entity.Allay) nmsAllay.getBukkitEntity() : null;
++        Allay nmsAllay = ((org.craftamethyst.luminara.common.bridge.core.entity.PaperAllayBridge) this.getHandle()).bridge$duplicateAllay();
++        return (nmsAllay != null) ? (org.bukkit.entity.Allay) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) nmsAllay).bridge$getBukkitEntity() : null;
+     }
+ 
+     public Location getJukebox() {

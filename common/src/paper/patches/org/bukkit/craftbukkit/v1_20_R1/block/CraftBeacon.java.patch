@@ -1,0 +1,64 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/block/CraftBeacon.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/block/CraftBeacon.java
+@@ -9,6 +9,8 @@
+ import net.minecraft.world.level.block.entity.BeaconBlockEntity;
+ import net.minecraft.world.level.block.entity.BlockEntity;
+ import org.bukkit.World;
++import org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge;
++import org.craftamethyst.luminara.common.bridge.core.tileentity.BeaconTileEntityBridge;
+ import org.bukkit.block.Beacon;
+ import org.bukkit.craftbukkit.v1_20_R1.util.CraftChatMessage;
+ import org.bukkit.entity.LivingEntity;
+@@ -29,11 +31,11 @@
+         if (tileEntity instanceof BeaconBlockEntity) {
+             BeaconBlockEntity beacon = (BeaconBlockEntity) tileEntity;
+ 
+-            Collection<Player> nms = BeaconBlockEntity.getHumansInRange(beacon.getLevel(), beacon.getBlockPos(), beacon.levels, beacon); // Paper
++            Collection<Player> nms = beacon.getLevel().getEntitiesOfClass(Player.class, new net.minecraft.world.phys.AABB(beacon.getBlockPos()).inflate(((BeaconTileEntityBridge) beacon).bridge$getEffectRange()).expandTowards(0.0D, beacon.getLevel().getHeight(), 0.0D), net.minecraft.world.entity.EntitySelector.NO_SPECTATORS); // Paper
+             Collection<LivingEntity> bukkit = new ArrayList<LivingEntity>(nms.size());
+ 
+             for (Player human : nms) {
+-                bukkit.add(human.getBukkitEntity());
++                bukkit.add((LivingEntity) ((EntityBridge) human).bridge$getBukkitEntity());
+             }
+ 
+             return bukkit;
+@@ -50,7 +52,7 @@
+ 
+     @Override
+     public PotionEffect getPrimaryEffect() {
+-        return this.getSnapshot().getPrimaryEffect();
++        return ((BeaconTileEntityBridge) this.getSnapshot()).bridge$getPrimaryEffect();
+     }
+ 
+     @Override
+@@ -60,7 +62,7 @@
+ 
+     @Override
+     public PotionEffect getSecondaryEffect() {
+-        return this.getSnapshot().getSecondaryEffect();
++        return ((BeaconTileEntityBridge) this.getSnapshot()).bridge$getSecondaryEffect();
+     }
+ 
+     @Override
+@@ -110,17 +112,17 @@
+     // Paper start
+     @Override
+     public double getEffectRange() {
+-        return this.getSnapshot().getEffectRange();
++        return ((BeaconTileEntityBridge) this.getSnapshot()).bridge$getEffectRange();
+     }
+ 
+     @Override
+     public void setEffectRange(double range) {
+-        this.getSnapshot().setEffectRange(range);
++        ((BeaconTileEntityBridge) this.getSnapshot()).bridge$setEffectRange(range);
+     }
+ 
+     @Override
+     public void resetEffectRange() {
+-        this.getSnapshot().resetEffectRange();
++        ((BeaconTileEntityBridge) this.getSnapshot()).bridge$resetEffectRange();
+     }
+     // Paper end
+ }

@@ -1,0 +1,37 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftMerchant.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftMerchant.java
+@@ -8,6 +8,7 @@
+ import net.minecraft.world.item.trading.MerchantOffers;
+ import org.bukkit.entity.HumanEntity;
+ import org.bukkit.inventory.Merchant;
++import org.craftamethyst.luminara.common.bridge.core.item.MerchantOfferBridge;
+ import org.bukkit.inventory.MerchantRecipe;
+ 
+ public class CraftMerchant implements Merchant {
+@@ -27,7 +28,7 @@
+         return List.copyOf(Lists.transform(this.merchant.getOffers(), new Function<net.minecraft.world.item.trading.MerchantOffer, MerchantRecipe>() { // Paper - javadoc says 'an immutable list of trades' - not 'an unmodifiable view of a list of trades'. fixes issue with setRecipes(getRecipes())
+             @Override
+             public MerchantRecipe apply(net.minecraft.world.item.trading.MerchantOffer recipe) {
+-                return recipe.asBukkit();
++                return ((MerchantOfferBridge) recipe).bridge$asBukkit();
+             }
+         }));
+     }
+@@ -43,7 +44,7 @@
+ 
+     @Override
+     public MerchantRecipe getRecipe(int i) {
+-        return this.merchant.getOffers().get(i).asBukkit();
++        return ((MerchantOfferBridge) this.merchant.getOffers().get(i)).bridge$asBukkit();
+     }
+ 
+     @Override
+@@ -64,7 +65,7 @@
+     @Override
+     public HumanEntity getTrader() {
+         Player eh = this.merchant.getTradingPlayer();
+-        return eh == null ? null : eh.getBukkitEntity();
++        return eh == null ? null : ((org.craftamethyst.luminara.common.bridge.core.entity.player.PlayerEntityBridge) eh).bridge$getBukkitEntity();
+     }
+ 
+     @Override

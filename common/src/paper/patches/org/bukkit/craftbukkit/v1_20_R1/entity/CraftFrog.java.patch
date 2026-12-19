@@ -1,0 +1,11 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftFrog.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftFrog.java
+@@ -26,7 +26,7 @@
+ 
+     @Override
+     public Entity getTongueTarget() {
+-        return this.getHandle().getTongueTarget().map(net.minecraft.world.entity.Entity::getBukkitEntity).orElse(null);
++        return this.getHandle().getTongueTarget().map(entity -> ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$getBukkitEntity()).orElse(null);
+     }
+ 
+     @Override

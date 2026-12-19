@@ -1,0 +1,64 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/projectiles/CraftBlockProjectileSource.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/projectiles/CraftBlockProjectileSource.java
+@@ -47,7 +47,7 @@
+ 
+     @Override
+     public Block getBlock() {
+-        return this.dispenserBlock.getLevel().getWorld().getBlockAt(this.dispenserBlock.getBlockPos().getX(), this.dispenserBlock.getBlockPos().getY(), this.dispenserBlock.getBlockPos().getZ());
++        return ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.dispenserBlock.getLevel()).bridge$getWorld().getBlockAt(this.dispenserBlock.getBlockPos().getX(), this.dispenserBlock.getBlockPos().getY(), this.dispenserBlock.getBlockPos().getZ());
+     }
+ 
+     @Override
+@@ -93,14 +93,14 @@
+         } else if (AbstractArrow.class.isAssignableFrom(projectile)) {
+             if (TippedArrow.class.isAssignableFrom(projectile)) {
+                 launch = new net.minecraft.world.entity.projectile.Arrow(world, iposition.x(), iposition.y(), iposition.z());
+-                ((Arrow) launch.getBukkitEntity()).setBasePotionData(new PotionData(PotionType.WATER, false, false));
++                ((Arrow) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) launch).bridge$getBukkitEntity()).setBasePotionData(new PotionData(PotionType.WATER, false, false));
+             } else if (SpectralArrow.class.isAssignableFrom(projectile)) {
+                 launch = new net.minecraft.world.entity.projectile.SpectralArrow(world, iposition.x(), iposition.y(), iposition.z());
+             } else {
+                 launch = new net.minecraft.world.entity.projectile.Arrow(world, iposition.x(), iposition.y(), iposition.z());
+             }
+             ((net.minecraft.world.entity.projectile.AbstractArrow) launch).pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.ALLOWED;
+-            ((net.minecraft.world.entity.projectile.AbstractArrow) launch).projectileSource = this;
++            ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) launch).bridge$setProjectileSource(this);
+         } else if (Fireball.class.isAssignableFrom(projectile)) {
+             double d0 = iposition.x() + (double) ((float) enumdirection.getStepX() * 0.3F);
+             double d1 = iposition.y() + (double) ((float) enumdirection.getStepY() * 0.3F);
+@@ -130,14 +130,14 @@
+                 ((AbstractHurtingProjectile) launch).zPower = d5 / d6 * 0.1D;
+             }
+ 
+-            ((AbstractHurtingProjectile) launch).projectileSource = this;
++            ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) launch).bridge$setProjectileSource(this);
+         }
+ 
+         Preconditions.checkArgument(launch != null, "Projectile not supported");
+ 
+         if (launch instanceof net.minecraft.world.entity.projectile.Projectile) {
+             if (launch instanceof ThrowableProjectile) {
+-                ((ThrowableProjectile) launch).projectileSource = this;
++                ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) launch).bridge$setProjectileSource(this);
+             }
+             // Values from DispenseBehaviorProjectile
+             float a = 6.0F;
+@@ -152,15 +152,15 @@
+         }
+ 
+         if (velocity != null) {
+-            ((T) launch.getBukkitEntity()).setVelocity(velocity);
++            ((T) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) launch).bridge$getBukkitEntity()).setVelocity(velocity);
+         }
+         // Paper start
+         if (function != null) {
+-            function.accept((T) launch.getBukkitEntity());
++            function.accept((T) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) launch).bridge$getBukkitEntity());
+         }
+         // Paper end
+ 
+         world.addFreshEntity(launch);
+-        return (T) launch.getBukkitEntity();
++        return (T) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) launch).bridge$getBukkitEntity();
+     }
+ }

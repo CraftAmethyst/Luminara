@@ -1,0 +1,63 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/advancement/CraftAdvancement.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/advancement/CraftAdvancement.java
+@@ -5,6 +5,7 @@
+ import net.minecraft.advancements.Advancement;
+ import org.bukkit.NamespacedKey;
+ import org.bukkit.advancement.AdvancementDisplay;
++import org.craftamethyst.luminara.common.bridge.core.advancement.AdvancementBridge;
+ import org.bukkit.craftbukkit.v1_20_R1.util.CraftNamespacedKey;
+ 
+ public class CraftAdvancement implements org.bukkit.advancement.Advancement {
+@@ -32,7 +33,19 @@
+     // Paper start
+     @Override
+     public io.papermc.paper.advancement.AdvancementDisplay getDisplay() {
+-        return this.handle.getDisplay() == null ? null : this.handle.getDisplay().paper;
++        final net.minecraft.advancements.DisplayInfo display = this.handle.getDisplay();
++        if (display == null) return null;
++        return new io.papermc.paper.advancement.AdvancementDisplay() {
++            public io.papermc.paper.advancement.AdvancementDisplay.Frame frame() { return io.papermc.paper.advancement.AdvancementDisplay.Frame.valueOf(display.getFrame().name()); }
++            public net.kyori.adventure.text.Component title() { return io.papermc.paper.adventure.PaperAdventure.asAdventure(display.getTitle()); }
++            public net.kyori.adventure.text.Component description() { return io.papermc.paper.adventure.PaperAdventure.asAdventure(display.getDescription()); }
++            public org.bukkit.inventory.ItemStack icon() { return org.bukkit.craftbukkit.v1_20_R1.inventory.CraftItemStack.asBukkitCopy(display.getIcon()); }
++            public boolean doesShowToast() { return display.shouldShowToast(); }
++            public boolean doesAnnounceToChat() { return display.shouldAnnounceChat(); }
++            public boolean isHidden() { return display.isHidden(); }
++            public org.bukkit.NamespacedKey backgroundPath() { return display.getBackground() == null ? null : org.bukkit.craftbukkit.v1_20_R1.util.CraftNamespacedKey.fromMinecraft(display.getBackground()); }
++            public net.kyori.adventure.text.Component displayName() { return title(); }
++        };
+     }
+ 
+     @Deprecated @io.papermc.paper.annotation.DoNotUse
+@@ -42,19 +55,19 @@
+ 
+     @Override
+     public net.kyori.adventure.text.Component displayName() {
+-        return io.papermc.paper.adventure.PaperAdventure.asAdventure(Advancement.constructDisplayComponent(this.handle.getId(), this.handle.getDisplay()));
++        return this.handle.getDisplay() == null ? net.kyori.adventure.text.Component.empty() : io.papermc.paper.adventure.PaperAdventure.asAdventure(this.handle.getDisplay().getTitle());
+     }
+ 
+     @Override
+     public org.bukkit.advancement.Advancement getParent() {
+-        return this.handle.getParent() == null ? null : this.handle.getParent().bukkit;
++        return this.handle.getParent() == null ? null : ((AdvancementBridge) (Object) this.handle.getParent()).bridge$getBukkit();
+     }
+ 
+     @Override
+     public Collection<org.bukkit.advancement.Advancement> getChildren() {
+         final var children = com.google.common.collect.ImmutableList.<org.bukkit.advancement.Advancement>builder();
+         for (Advancement advancement : this.handle.getChildren()) {
+-            children.add(advancement.bukkit);
++            children.add(((AdvancementBridge) (Object) advancement).bridge$getBukkit());
+         }
+         return children.build();
+     }
+@@ -65,7 +78,7 @@
+         while (advancement.getParent() != null) {
+             advancement = advancement.getParent();
+         }
+-        return advancement.bukkit;
++        return ((AdvancementBridge) (Object) advancement).bridge$getBukkit();
+     }
+     // Paper end
+ }

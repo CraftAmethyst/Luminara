@@ -1,0 +1,11 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/boss/CraftBossBar.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/boss/CraftBossBar.java
+@@ -183,7 +183,7 @@
+     public List<Player> getPlayers() {
+         ImmutableList.Builder<Player> players = ImmutableList.builder();
+         for (ServerPlayer p : this.handle.getPlayers()) {
+-            players.add(p.getBukkitEntity());
++            players.add((org.bukkit.entity.Player) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) p).bridge$getBukkitEntity());
+         }
+         return players.build();
+     }

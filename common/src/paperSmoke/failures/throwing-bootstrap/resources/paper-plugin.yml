@@ -1,0 +1,5 @@
+name: ThrowingBootstrap
+version: '1.0'
+api-version: '1.20'
+main: fixture.failures.throwing.Main
+bootstrapper: fixture.failures.throwing.Bootstrap

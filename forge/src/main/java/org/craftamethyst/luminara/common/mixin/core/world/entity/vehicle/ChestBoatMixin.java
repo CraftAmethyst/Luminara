@@ -1,11 +1,10 @@
 package org.craftamethyst.luminara.common.mixin.core.world.entity.vehicle;
 
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.vehicle.ChestBoat;
 import net.minecraft.world.item.ItemStack;
+
 import org.bukkit.Location;
 import org.bukkit.craftbukkit.v.entity.CraftHumanEntity;
 import org.bukkit.entity.HumanEntity;
@@ -14,54 +13,57 @@ import org.craftamethyst.luminara.common.bridge.core.inventory.IInventoryBridge;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Mixin(ChestBoat.class)
 public abstract class ChestBoatMixin extends BoatMixin implements IInventoryBridge, Container {
 
-  public List<HumanEntity> transaction = new ArrayList<>();
+    public List<HumanEntity> transaction = new ArrayList<>();
 
-  @Shadow private NonNullList<ItemStack> itemStacks;
+    @Shadow private NonNullList<ItemStack> itemStacks;
 
-  private int maxStack = MAX_STACK;
+    private int maxStack = MAX_STACK;
 
-  @Override
-  public List<ItemStack> getContents() {
-    return this.itemStacks;
-  }
+    @Override
+    public List<ItemStack> getContents() {
+        return this.itemStacks;
+    }
 
-  @Override
-  public void onOpen(CraftHumanEntity who) {
-    transaction.add(who);
-  }
+    @Override
+    public void onOpen(CraftHumanEntity who) {
+        transaction.add(who);
+    }
 
-  @Override
-  public void onClose(CraftHumanEntity who) {
-    transaction.remove(who);
-  }
+    @Override
+    public void onClose(CraftHumanEntity who) {
+        transaction.remove(who);
+    }
 
-  @Override
-  public List<HumanEntity> getViewers() {
-    return transaction;
-  }
+    @Override
+    public List<HumanEntity> getViewers() {
+        return transaction;
+    }
 
-  @Override
-  public InventoryHolder getOwner() {
-    org.bukkit.entity.Entity entity = getBukkitEntity();
-    if (entity instanceof InventoryHolder) return (InventoryHolder) entity;
-    return null;
-  }
+    @Override
+    public InventoryHolder getOwner() {
+        org.bukkit.entity.Entity entity = getBukkitEntity();
+        if (entity instanceof InventoryHolder) return (InventoryHolder) entity;
+        return null;
+    }
 
-  @Override
-  public int getMaxStackSize() {
-    return maxStack;
-  }
+    @Override
+    public int getMaxStackSize() {
+        return maxStack;
+    }
 
-  @Override
-  public void setMaxStackSize(int size) {
-    maxStack = size;
-  }
+    @Override
+    public void setMaxStackSize(int size) {
+        maxStack = size;
+    }
 
-  @Override
-  public Location getLocation() {
-    return getBukkitEntity().getLocation();
-  }
+    @Override
+    public Location getLocation() {
+        return getBukkitEntity().getLocation();
+    }
 }

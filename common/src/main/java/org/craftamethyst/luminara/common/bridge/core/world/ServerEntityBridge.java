@@ -1,17 +1,20 @@
 package org.craftamethyst.luminara.common.bridge.core.world;
 
-import java.util.Set;
 import net.minecraft.server.network.ServerPlayerConnection;
 import net.minecraft.world.entity.Entity;
 
+import java.util.Set;
+
 public interface ServerEntityBridge {
-  void bridge$setTrackedPlayers(Set<ServerPlayerConnection> trackedPlayers);
+    void bridge$setTrackedPlayers(Set<ServerPlayerConnection> trackedPlayers);
 
-  Entity bridge$getTrackingEntity();
+    Set<ServerPlayerConnection> bridge$getTrackedPlayers();
 
-  boolean bridge$syncPosition();
+    Entity bridge$getTrackingEntity();
 
-  boolean bridge$instantSyncPosition();
+    boolean bridge$syncPosition();
 
-  boolean bridge$instantSyncMotion();
+    boolean bridge$instantSyncPosition();
+
+    boolean bridge$instantSyncMotion();
 }

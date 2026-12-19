@@ -1,0 +1,17 @@
+name: PaperProbe
+version: '1.0'
+api-version: '1.20'
+main: fixture.probe.Main
+bootstrapper: fixture.probe.Bootstrap
+loader: fixture.probe.Loader
+dependencies:
+  bootstrap:
+    PaperBase:
+      load: BEFORE
+      required: true
+      join-classpath: true
+  server:
+    PaperBase:
+      load: BEFORE
+      required: true
+      join-classpath: true

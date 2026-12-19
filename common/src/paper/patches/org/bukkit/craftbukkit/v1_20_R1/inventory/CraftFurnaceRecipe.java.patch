@@ -1,0 +1,10 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftFurnaceRecipe.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftFurnaceRecipe.java
+@@ -26,6 +26,6 @@
+     public void addToCraftingManager() {
+         ItemStack result = this.getResult();
+ 
+-        MinecraftServer.getServer().getRecipeManager().addRecipe(new net.minecraft.world.item.crafting.SmeltingRecipe(CraftNamespacedKey.toMinecraft(this.getKey()), this.getGroup(), CraftRecipe.getCategory(this.getCategory()), toNMS(this.getInputChoice(), true), CraftItemStack.asNMSCopy(result), getExperience(), getCookingTime()));
++        CraftRecipe.addToManager(new net.minecraft.world.item.crafting.SmeltingRecipe(CraftNamespacedKey.toMinecraft(this.getKey()), this.getGroup(), CraftRecipe.getCategory(this.getCategory()), toNMS(this.getInputChoice(), true), CraftItemStack.asNMSCopy(result), getExperience(), getCookingTime()));
+     }
+ }

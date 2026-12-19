@@ -1,9 +1,7 @@
 package org.craftamethyst.luminara.common.mixin.core.server.level;
 
-import java.util.Comparator;
 import net.minecraft.server.level.TicketType;
-import net.minecraft.util.Unit;
-import org.bukkit.plugin.Plugin;
+
 import org.craftamethyst.luminara.common.bridge.core.world.server.TicketTypeBridge;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
@@ -11,11 +9,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(TicketType.class)
 public abstract class TicketTypeMixin implements TicketTypeBridge {
 
-  private static final TicketType<Unit> PLUGIN = TicketType.create("plugin", (a, b) -> 0);
-  private static final TicketType<Plugin> PLUGIN_TICKET =
-      TicketType.create("plugin_ticket", Comparator.comparing(it -> it.getClass().getName()));
-
-  @Override
-  @Accessor(value = "timeout")
-  public abstract void bridge$setLifespan(long lifespan);
+    @Override
+    @Accessor(value = "timeout")
+    public abstract void bridge$setLifespan(long lifespan);
 }

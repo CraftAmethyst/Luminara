@@ -1,0 +1,11 @@
+--- a/patches/io/papermc/paper/configuration/serializer/registry/RegistryEntrySerializer.java
++++ b/patches/io/papermc/paper/configuration/serializer/registry/RegistryEntrySerializer.java
+@@ -30,7 +30,7 @@
+     }
+ 
+     protected final Registry<R> registry() {
+-        return MinecraftServer.getServer().registryAccess().registryOrThrow(this.registryKey); // TODO don't depend on MinecraftServer#getServer
++        return org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer().registryAccess().registryOrThrow(this.registryKey); // TODO don't depend on MinecraftServer#getServer
+     }
+ 
+     protected abstract T convertFromResourceKey(ResourceKey<R> key) throws SerializationException;

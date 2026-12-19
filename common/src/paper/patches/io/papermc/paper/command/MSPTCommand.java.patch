@@ -1,0 +1,17 @@
+--- a/patches/io/papermc/paper/command/MSPTCommand.java
++++ b/patches/io/papermc/paper/command/MSPTCommand.java
+@@ -42,12 +42,10 @@
+     public boolean execute(CommandSender sender, String commandLabel, String[] args) {
+         if (!testPermission(sender)) return true;
+ 
+-        MinecraftServer server = MinecraftServer.getServer();
++        final org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge server = (org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer();
+ 
+         List<Component> times = new ArrayList<>();
+-        times.addAll(eval(server.tickTimes5s.getTimes()));
+-        times.addAll(eval(server.tickTimes10s.getTimes()));
+-        times.addAll(eval(server.tickTimes60s.getTimes()));
++        times.addAll(eval(server.bridge$getRecentTickTimes()));
+ 
+         sender.sendMessage(text().content("Server tick times ").color(GOLD)
+             .append(text().color(YELLOW)

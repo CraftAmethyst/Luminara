@@ -1,0 +1,19 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftInventoryPlayer.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftInventoryPlayer.java
+@@ -6,6 +6,7 @@
+ import net.minecraft.server.level.ServerPlayer;
+ import net.minecraft.world.entity.player.Inventory;
+ import org.bukkit.craftbukkit.v1_20_R1.entity.CraftPlayer;
++import org.craftamethyst.luminara.common.bridge.core.entity.player.PlayerEntityBridge;
+ import org.bukkit.entity.HumanEntity;
+ import org.bukkit.inventory.EntityEquipment;
+ import org.bukkit.inventory.EquipmentSlot;
+@@ -281,7 +282,7 @@
+ 
+     @Override
+     public HumanEntity getHolder() {
+-        return (HumanEntity) inventory.getOwner();
++        return ((PlayerEntityBridge) this.getInventory().player).bridge$getBukkitEntity();
+     }
+ 
+     @Override

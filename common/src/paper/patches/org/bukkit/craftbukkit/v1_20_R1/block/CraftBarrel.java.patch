@@ -1,0 +1,54 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/block/CraftBarrel.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/block/CraftBarrel.java
+@@ -6,8 +6,10 @@
+ import net.minecraft.world.level.block.state.BlockState;
+ import org.bukkit.World;
+ import org.bukkit.block.Barrel;
+-import org.bukkit.craftbukkit.v1_20_R1.inventory.CraftInventory;
+ import org.bukkit.inventory.Inventory;
++import org.bukkit.inventory.Inventory;
++import org.bukkit.craftbukkit.v1_20_R1.inventory.CraftInventory;
++import org.craftamethyst.luminara.common.bridge.core.world.level.block.entity.ContainerOpenersCounterPaperBridge;
+ 
+ public class CraftBarrel extends CraftLootable<BarrelBlockEntity> implements Barrel {
+ 
+@@ -32,7 +34,7 @@
+     @Override
+     public void open() {
+         requirePlaced();
+-        if (!getTileEntity().openersCounter.opened) {
++        if (!((ContainerOpenersCounterPaperBridge) getTileEntity().openersCounter).bridge$isApiOpened()) {
+             BlockState blockData = getTileEntity().getBlockState();
+             boolean open = blockData.getValue(BarrelBlock.OPEN);
+ 
+@@ -43,26 +45,26 @@
+                 }
+             }
+         }
+-        getTileEntity().openersCounter.opened = true;
++        ((ContainerOpenersCounterPaperBridge) getTileEntity().openersCounter).bridge$setApiOpened(true);
+     }
+ 
+     @Override
+     public void close() {
+         requirePlaced();
+-        if (getTileEntity().openersCounter.opened) {
++        if (((ContainerOpenersCounterPaperBridge) getTileEntity().openersCounter).bridge$isApiOpened()) {
+             BlockState blockData = getTileEntity().getBlockState();
+             getTileEntity().updateBlockState(blockData, false);
+             if (getWorldHandle() instanceof net.minecraft.world.level.Level) {
+                 getTileEntity().playSound(blockData, SoundEvents.BARREL_CLOSE);
+             }
+         }
+-        getTileEntity().openersCounter.opened = false;
++        ((ContainerOpenersCounterPaperBridge) getTileEntity().openersCounter).bridge$setApiOpened(false);
+     }
+ 
+     // Paper start - More Lidded Block API
+     @Override
+     public boolean isOpen() {
+-        return getTileEntity().openersCounter.opened;
++        return ((ContainerOpenersCounterPaperBridge) getTileEntity().openersCounter).bridge$isApiOpened();
+     }
+     // Paper end - More Lidded Block API
+ }

@@ -1,0 +1,15 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/command/VanillaCommandWrapper.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/command/VanillaCommandWrapper.java
+@@ -42,7 +42,11 @@
+         if (!testPermission(sender)) return true;
+ 
+         CommandSourceStack icommandlistener = VanillaCommandWrapper.getListener(sender);
+-        this.dispatcher.performPrefixedCommand(icommandlistener, this.toDispatcher(args, getName()), this.toDispatcher(args, commandLabel));
++        String command = this.toDispatcher(args, getName());
++        if (command.startsWith("/")) {
++            command = command.substring(1);
++        }
++        this.dispatcher.performCommand(this.dispatcher.getDispatcher().parse(command, icommandlistener), this.toDispatcher(args, commandLabel));
+         return true;
+     }
+ 

@@ -1,0 +1,49 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftItemFrame.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftItemFrame.java
+@@ -25,7 +25,7 @@
+         Preconditions.checkArgument(newDir != null, "%s is not a valid facing direction", face);
+ 
+         this.getHandle().setDirection(newDir);
+-        if (!force && !this.getHandle().generation && !hanging.survives()) {
++        if (!force && !((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle()).bridge$isGeneration() && !hanging.survives()) {
+             hanging.setDirection(oldDir);
+             return false;
+         }
+@@ -40,11 +40,11 @@
+         super.update();
+ 
+         // mark dirty, so that the client gets updated with item and rotation
+-        this.getHandle().getEntityData().markDirty(net.minecraft.world.entity.decoration.ItemFrame.DATA_ITEM);
+-        this.getHandle().getEntityData().markDirty(net.minecraft.world.entity.decoration.ItemFrame.DATA_ROTATION);
++        ((org.craftamethyst.luminara.common.bridge.core.network.datasync.SynchedEntityDataBridge) this.getHandle().getEntityData()).bridge$markDirty(net.minecraft.world.entity.decoration.ItemFrame.DATA_ITEM);
++        ((org.craftamethyst.luminara.common.bridge.core.network.datasync.SynchedEntityDataBridge) this.getHandle().getEntityData()).bridge$markDirty(net.minecraft.world.entity.decoration.ItemFrame.DATA_ROTATION);
+ 
+         // update redstone
+-        if (!this.getHandle().generation) {
++        if (!((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle()).bridge$isGeneration()) {
+             this.getHandle().level().updateNeighbourForOutputSignal(this.getHandle().pos, Blocks.AIR);
+         }
+     }
+@@ -57,7 +57,21 @@
+     @Override
+     public void setItem(org.bukkit.inventory.ItemStack item, boolean playSound) {
+         // only updated redstone and play sound when it is not in generation
+-        this.getHandle().setItem(CraftItemStack.asNMSCopy(item), !this.getHandle().generation, !this.getHandle().generation && playSound);
++        net.minecraft.world.entity.decoration.ItemFrame handle = this.getHandle();
++        boolean generation = ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) handle).bridge$isGeneration();
++        net.minecraft.world.item.ItemStack stack = CraftItemStack.asNMSCopy(item);
++        if (!generation && playSound) {
++            handle.setItem(stack, true);
++            return;
++        }
++        if (!stack.isEmpty()) {
++            stack = stack.copyWithCount(1);
++            stack.setEntityRepresentation(handle);
++        }
++        handle.getEntityData().set(net.minecraft.world.entity.decoration.ItemFrame.DATA_ITEM, stack);
++        if (!generation && handle.getPos() != null) {
++            handle.level().updateNeighbourForOutputSignal(handle.getPos(), net.minecraft.world.level.block.Blocks.AIR);
++        }
+     }
+ 
+     @Override

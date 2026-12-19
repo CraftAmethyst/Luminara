@@ -1,0 +1,32 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftGuardian.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftGuardian.java
+@@ -63,7 +63,7 @@
+     public void setLaserTicks(int ticks) {
+         Preconditions.checkArgument(ticks >= CraftGuardian.MINIMUM_ATTACK_TICKS, "ticks must be >= %s. Given %s", MINIMUM_ATTACK_TICKS, ticks);
+ 
+-        net.minecraft.world.entity.monster.Guardian.GuardianAttackGoal goal = this.getHandle().guardianAttackGoal;
++        net.minecraft.world.entity.monster.Guardian.GuardianAttackGoal goal = this.getAttackGoal();
+         if (goal != null) {
+             goal.attackTime = ticks;
+         }
+@@ -71,10 +71,19 @@
+ 
+     @Override
+     public int getLaserTicks() {
+-        net.minecraft.world.entity.monster.Guardian.GuardianAttackGoal goal = this.getHandle().guardianAttackGoal;
++        net.minecraft.world.entity.monster.Guardian.GuardianAttackGoal goal = this.getAttackGoal();
+         return (goal != null) ? goal.attackTime : CraftGuardian.MINIMUM_ATTACK_TICKS;
+     }
+ 
++    private net.minecraft.world.entity.monster.Guardian.GuardianAttackGoal getAttackGoal() {
++        for (var wrapped : this.getHandle().goalSelector.getAvailableGoals()) {
++            if (wrapped.getGoal() instanceof net.minecraft.world.entity.monster.Guardian.GuardianAttackGoal attackGoal) {
++                return attackGoal;
++            }
++        }
++        return null;
++    }
++
+     @Override
+     public boolean isElder() {
+         return false;

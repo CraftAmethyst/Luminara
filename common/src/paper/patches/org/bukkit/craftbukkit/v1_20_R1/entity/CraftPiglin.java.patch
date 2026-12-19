@@ -1,0 +1,59 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftPiglin.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftPiglin.java
+@@ -33,7 +33,7 @@
+         Preconditions.checkArgument(material != null, "material cannot be null");
+ 
+         Item item = CraftMagicNumbers.getItem(material);
+-        return this.getHandle().allowedBarterItems.add(item);
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.monster.piglin.PiglinBridge) this.getHandle()).bridge$getAllowedBarterItems().add(item);
+     }
+ 
+     @Override
+@@ -41,7 +41,7 @@
+         Preconditions.checkArgument(material != null, "material cannot be null");
+ 
+         Item item = CraftMagicNumbers.getItem(material);
+-        return this.getHandle().allowedBarterItems.remove(item);
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.monster.piglin.PiglinBridge) this.getHandle()).bridge$getAllowedBarterItems().remove(item);
+     }
+ 
+     @Override
+@@ -49,7 +49,7 @@
+         Preconditions.checkArgument(material != null, "material cannot be null");
+ 
+         Item item = CraftMagicNumbers.getItem(material);
+-        return this.getHandle().interestItems.add(item);
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.monster.piglin.PiglinBridge) this.getHandle()).bridge$getInterestItems().add(item);
+     }
+ 
+     @Override
+@@ -57,17 +57,17 @@
+         Preconditions.checkArgument(material != null, "material cannot be null");
+ 
+         Item item = CraftMagicNumbers.getItem(material);
+-        return this.getHandle().interestItems.remove(item);
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.monster.piglin.PiglinBridge) this.getHandle()).bridge$getInterestItems().remove(item);
+     }
+ 
+     @Override
+     public Set<Material> getInterestList() {
+-        return Collections.unmodifiableSet(this.getHandle().interestItems.stream().map(CraftMagicNumbers::getMaterial).collect(Collectors.toSet()));
++        return Collections.unmodifiableSet(((org.craftamethyst.luminara.common.bridge.core.entity.monster.piglin.PiglinBridge) this.getHandle()).bridge$getInterestItems().stream().map(CraftMagicNumbers::getMaterial).collect(Collectors.toSet()));
+     }
+ 
+     @Override
+     public Set<Material> getBarterList() {
+-        return Collections.unmodifiableSet(this.getHandle().allowedBarterItems.stream().map(CraftMagicNumbers::getMaterial).collect(Collectors.toSet()));
++        return Collections.unmodifiableSet(((org.craftamethyst.luminara.common.bridge.core.entity.monster.piglin.PiglinBridge) this.getHandle()).bridge$getAllowedBarterItems().stream().map(CraftMagicNumbers::getMaterial).collect(Collectors.toSet()));
+     }
+ 
+     @Override
+@@ -92,7 +92,7 @@
+ 
+     @Override
+     public boolean isChargingCrossbow() {
+-        return this.getHandle().isChargingCrossbow();
++        return ((org.craftamethyst.luminara.common.mixin.core.world.entity.access.PiglinChargingAccess) this.getHandle()).bridge$isChargingCrossbow();
+     }
+ 
+     @Override

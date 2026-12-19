@@ -1,0 +1,19 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftExperienceOrb.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftExperienceOrb.java
+@@ -20,13 +20,13 @@
+ 
+     // Paper start
+     public java.util.UUID getTriggerEntityId() {
+-        return getHandle().triggerEntityId;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.ExperienceOrbBridge) this.getHandle()).bridge$getTriggerEntityId();
+     }
+     public java.util.UUID getSourceEntityId() {
+-        return getHandle().sourceEntityId;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.ExperienceOrbBridge) this.getHandle()).bridge$getSourceEntityId();
+     }
+     public SpawnReason getSpawnReason() {
+-        return getHandle().spawnReason;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.ExperienceOrbBridge) this.getHandle()).bridge$getSpawnReason();
+     }
+     // Paper end
+ 

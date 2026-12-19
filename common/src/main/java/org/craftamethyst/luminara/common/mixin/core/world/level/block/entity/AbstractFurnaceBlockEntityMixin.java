@@ -1,10 +1,9 @@
 package org.craftamethyst.luminara.common.mixin.core.world.level.block.entity;
 
 import io.izzel.arclight.mixin.Eject;
+
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
-import java.util.ArrayList;
-import java.util.List;
-import javax.annotation.Nullable;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.RegistryAccess;
@@ -22,6 +21,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+
 import org.bukkit.Bukkit;
 import org.bukkit.craftbukkit.v.block.CraftBlock;
 import org.bukkit.craftbukkit.v.entity.CraftHumanEntity;
@@ -48,259 +48,347 @@ import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import javax.annotation.Nullable;
+
 @Mixin(AbstractFurnaceBlockEntity.class)
 public abstract class AbstractFurnaceBlockEntityMixin extends LockableBlockEntityMixin
-    implements AbstractFurnaceTileEntityBridge {
+        implements AbstractFurnaceTileEntityBridge {
 
-  private static AbstractFurnaceBlockEntity arclight$captureFurnace;
-  private static Player arclight$capturePlayer;
-  private static ItemStack arclight$item;
-  private static int arclight$captureAmount;
-  public List<HumanEntity> transaction = new ArrayList<>();
+    private static AbstractFurnaceBlockEntity arclight$captureFurnace;
+    private static Player arclight$capturePlayer;
+    private static ItemStack arclight$item;
+    private static int arclight$captureAmount;
+    public List<HumanEntity> transaction = new ArrayList<>();
 
-  // @formatter:off
-  @Shadow protected NonNullList<ItemStack> items;
+    // @formatter:off
+    @Shadow protected NonNullList<ItemStack> items;
 
-  // @formatter:on
-  @Shadow @Final private Object2IntOpenHashMap<ResourceLocation> recipesUsed;
+    // @formatter:on
+    @Shadow @Final private Object2IntOpenHashMap<ResourceLocation> recipesUsed;
 
-  private int maxStack = MAX_STACK;
+    @org.spongepowered.asm.mixin.Unique
+    private net.minecraft.world.item.crafting.RecipeType<?> luminara$recipeType;
 
-  @Eject(
-      method = "m_155013_",
-      remap = false,
-      at =
-          @At(
-              value = "INVOKE",
-              target =
-                  "Lnet/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity;m_58425_()Z",
-              remap = false),
-      slice =
-          @Slice(
-              from =
-                  @At(
-                      value = "FIELD",
-                      target =
-                          "Lnet/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity;f_58317_:I",
-                      remap = false),
-              to =
-                  @At(
-                      value = "INVOKE",
-                      remap = false,
-                      target = "Lnet/minecraft/world/item/ItemStack;hasCraftingRemainingItem()Z")))
-  private static boolean arclight$setBurnTime(AbstractFurnaceBlockEntity furnace, CallbackInfo ci) {
-    ItemStack itemStack = furnace.getItem(1);
-    CraftItemStack fuel = CraftItemStack.asCraftMirror(itemStack);
-    FurnaceBurnEvent furnaceBurnEvent =
-        new FurnaceBurnEvent(
-            CraftBlock.at(furnace.level, furnace.getBlockPos()),
-            fuel,
-            ((AbstractFurnaceTileEntityBridge) furnace).bridge$getBurnDuration(itemStack));
-    Bukkit.getPluginManager().callEvent(furnaceBurnEvent);
-
-    if (furnaceBurnEvent.isCancelled()) {
-      ci.cancel();
-      return false;
+    @Inject(method = "<init>", at = @At("RETURN"))
+    private void luminara$captureRecipeType(
+            net.minecraft.world.level.block.entity.BlockEntityType<?> blockEntityType,
+            BlockPos blockPos,
+            BlockState blockState,
+            net.minecraft.world.item.crafting.RecipeType<?> recipeType,
+            CallbackInfo ci) {
+        this.luminara$recipeType = recipeType;
     }
-    return (((AbstractFurnaceTileEntityBridge) furnace).bridge$isLit()
-        && furnaceBurnEvent.isBurning());
-  }
 
-  @Inject(
-      method = "serverTick",
-      locals = LocalCapture.CAPTURE_FAILHARD,
-      at =
-          @At(
-              value = "FIELD",
-              ordinal = 0,
-              target =
-                  "Lnet/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity;cookingProgress:I"))
-  private static void arclight$startSmelt(
-      Level level,
-      BlockPos pos,
-      BlockState state,
-      AbstractFurnaceBlockEntity furnace,
-      CallbackInfo ci,
-      boolean flag,
-      boolean flag1,
-      ItemStack stack,
-      boolean flag2,
-      boolean flag3,
-      Recipe<?> recipe) {
-    if (recipe != null && furnace.cookingProgress == 0) {
-      CraftItemStack source = CraftItemStack.asCraftMirror(furnace.getItem(0));
-      if (((IRecipeBridge) recipe).bridge$toBukkitRecipe()
-          instanceof CookingRecipe<?> cookingRecipe) {
-        FurnaceStartSmeltEvent event =
-            new FurnaceStartSmeltEvent(CraftBlock.at(level, pos), source, cookingRecipe);
-        Bukkit.getPluginManager().callEvent(event);
-        furnace.cookingTotalTime = event.getTotalCookTime();
-      }
-    }
-  }
+    @org.spongepowered.asm.mixin.Unique private double luminara$cookSpeedMultiplier = 1.0D;
 
-  @Redirect(
-      method = "createExperience",
-      at =
-          @At(
-              value = "INVOKE",
-              target =
-                  "Lnet/minecraft/world/entity/ExperienceOrb;award(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/phys/Vec3;I)V"))
-  private static void arclight$expEvent(ServerLevel level, Vec3 vec3, int amount) {
-    if (arclight$capturePlayer != null && arclight$captureAmount != 0) {
-      FurnaceExtractEvent event =
-          new FurnaceExtractEvent(
-              ((ServerPlayerEntityBridge) arclight$capturePlayer).bridge$getBukkitEntity(),
-              CraftBlock.at(level, arclight$captureFurnace.getBlockPos()),
-              CraftMagicNumbers.getMaterial(arclight$item.getItem()),
-              arclight$captureAmount,
-              amount);
-      Bukkit.getPluginManager().callEvent(event);
-      amount = event.getExpToDrop();
-    }
-    ExperienceOrb.award(level, vec3, amount);
-  }
+    private int maxStack = MAX_STACK;
 
-  @Shadow
-  protected abstract int getBurnDuration(ItemStack stack);
+    @Eject(
+            method = "m_155013_",
+            remap = false,
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity;m_58425_()Z",
+                            remap = false),
+            slice =
+                    @Slice(
+                            from =
+                                    @At(
+                                            value = "FIELD",
+                                            target =
+                                                    "Lnet/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity;f_58317_:I",
+                                            remap = false),
+                            to =
+                                    @At(
+                                            value = "INVOKE",
+                                            remap = false,
+                                            target =
+                                                    "Lnet/minecraft/world/item/ItemStack;hasCraftingRemainingItem()Z")))
+    private static boolean arclight$setBurnTime(
+            AbstractFurnaceBlockEntity furnace, CallbackInfo ci) {
+        ItemStack itemStack = furnace.getItem(1);
+        CraftItemStack fuel = CraftItemStack.asCraftMirror(itemStack);
+        FurnaceBurnEvent furnaceBurnEvent =
+                new FurnaceBurnEvent(
+                        CraftBlock.at(furnace.level, furnace.getBlockPos()),
+                        fuel,
+                        ((AbstractFurnaceTileEntityBridge) furnace)
+                                .bridge$getBurnDuration(itemStack));
+        Bukkit.getPluginManager().callEvent(furnaceBurnEvent);
 
-  @Shadow
-  protected abstract boolean isLit();
-
-  @Shadow
-  public abstract List<Recipe<?>> getRecipesToAwardAndPopExperience(
-      ServerLevel p_154996_, Vec3 p_154997_);
-
-  @Shadow
-  protected abstract boolean canBurn(
-      RegistryAccess p_266924_,
-      @org.jetbrains.annotations.Nullable Recipe<?> p_155006_,
-      NonNullList<ItemStack> p_155007_,
-      int p_155008_);
-
-  /**
-   * @author IzzelAliz
-   * @reason
-   */
-  @Overwrite
-  private boolean burn(
-      RegistryAccess registryAccess,
-      @Nullable Recipe<?> recipe,
-      NonNullList<ItemStack> items,
-      int i) {
-    if (recipe != null && this.canBurn(registryAccess, recipe, items, i)) {
-      ItemStack itemstack = items.get(0);
-      ItemStack itemstack1 =
-          ((Recipe<WorldlyContainer>) recipe)
-              .assemble((AbstractFurnaceBlockEntity) (Object) this, registryAccess);
-      ItemStack itemstack2 = items.get(2);
-      CraftItemStack source = CraftItemStack.asCraftMirror(itemstack);
-      org.bukkit.inventory.ItemStack result = CraftItemStack.asBukkitCopy(itemstack1);
-
-      FurnaceSmeltEvent furnaceSmeltEvent =
-          new FurnaceSmeltEvent(CraftBlock.at(level, worldPosition), source, result);
-      Bukkit.getPluginManager().callEvent(furnaceSmeltEvent);
-
-      if (furnaceSmeltEvent.isCancelled()) {
-        return false;
-      }
-
-      result = furnaceSmeltEvent.getResult();
-      itemstack1 = CraftItemStack.asNMSCopy(result);
-
-      if (!itemstack1.isEmpty()) {
-        if (itemstack2.isEmpty()) {
-          items.set(2, itemstack1.copy());
-        } else if (CraftItemStack.asCraftMirror(itemstack2).isSimilar(result)) {
-          itemstack2.grow(itemstack1.getCount());
-        } else {
-          return false;
+        if (furnaceBurnEvent.isCancelled()) {
+            ci.cancel();
+            return false;
         }
-      }
-
-      if (itemstack.is(Blocks.WET_SPONGE.asItem())
-          && !items.get(1).isEmpty()
-          && items.get(1).is(Items.BUCKET)) {
-        items.set(1, new ItemStack(Items.WATER_BUCKET));
-      }
-
-      itemstack.shrink(1);
-      return true;
-    } else {
-      return false;
+        return (((AbstractFurnaceTileEntityBridge) furnace).bridge$isLit()
+                && furnaceBurnEvent.isBurning());
     }
-  }
 
-  public List<Recipe<?>> getRecipesToAwardAndPopExperience(
-      ServerLevel world, Vec3 vec, BlockPos pos, Player entity, ItemStack itemStack, int amount) {
-    try {
-      arclight$item = itemStack;
-      arclight$captureAmount = amount;
-      arclight$captureFurnace = (AbstractFurnaceBlockEntity) (Object) this;
-      arclight$capturePlayer = entity;
-      List<Recipe<?>> list = this.getRecipesToAwardAndPopExperience(world, vec);
-      entity.awardRecipes(list);
-      this.recipesUsed.clear();
-      return list;
-    } finally {
-      arclight$item = null;
-      arclight$captureAmount = 0;
-      arclight$captureFurnace = null;
-      arclight$capturePlayer = null;
+    @Inject(
+            method = "serverTick",
+            locals = LocalCapture.CAPTURE_FAILHARD,
+            at =
+                    @At(
+                            value = "FIELD",
+                            ordinal = 0,
+                            target =
+                                    "Lnet/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity;cookingProgress:I"))
+    private static void arclight$startSmelt(
+            Level level,
+            BlockPos pos,
+            BlockState state,
+            AbstractFurnaceBlockEntity furnace,
+            CallbackInfo ci,
+            boolean flag,
+            boolean flag1,
+            ItemStack stack,
+            boolean flag2,
+            boolean flag3,
+            Recipe<?> recipe) {
+        if (recipe != null && furnace.cookingProgress == 0) {
+            CraftItemStack source = CraftItemStack.asCraftMirror(furnace.getItem(0));
+            if (((IRecipeBridge) recipe).bridge$toBukkitRecipe()
+                    instanceof CookingRecipe<?> cookingRecipe) {
+                FurnaceStartSmeltEvent event =
+                        new FurnaceStartSmeltEvent(
+                                CraftBlock.at(level, pos), source, cookingRecipe);
+                Bukkit.getPluginManager().callEvent(event);
+                furnace.cookingTotalTime = event.getTotalCookTime();
+            }
+        }
     }
-  }
 
-  @Override
-  public List<Recipe<?>> bridge$dropExp(ServerPlayer entity, ItemStack itemStack, int amount) {
-    return getRecipesToAwardAndPopExperience(
-        entity.serverLevel(), entity.position(), this.worldPosition, entity, itemStack, amount);
-  }
+    @Redirect(
+            method = "createExperience",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/world/entity/ExperienceOrb;award(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/phys/Vec3;I)V"))
+    private static void arclight$expEvent(ServerLevel level, Vec3 vec3, int amount) {
+        if (arclight$capturePlayer != null && arclight$captureAmount != 0) {
+            FurnaceExtractEvent event =
+                    new FurnaceExtractEvent(
+                            ((ServerPlayerEntityBridge) arclight$capturePlayer)
+                                    .bridge$getBukkitEntity(),
+                            CraftBlock.at(level, arclight$captureFurnace.getBlockPos()),
+                            CraftMagicNumbers.getMaterial(arclight$item.getItem()),
+                            arclight$captureAmount,
+                            amount);
+            Bukkit.getPluginManager().callEvent(event);
+            amount = event.getExpToDrop();
+        }
+        ExperienceOrb.award(level, vec3, amount);
+    }
 
-  @Override
-  public List<ItemStack> getContents() {
-    return this.items;
-  }
+    @Shadow
+    protected abstract int getBurnDuration(ItemStack stack);
 
-  @Override
-  public void onOpen(CraftHumanEntity who) {
-    transaction.add(who);
-  }
+    @Shadow
+    protected abstract boolean isLit();
 
-  @Override
-  public void onClose(CraftHumanEntity who) {
-    transaction.remove(who);
-  }
+    @Shadow
+    public abstract List<Recipe<?>> getRecipesToAwardAndPopExperience(
+            ServerLevel p_154996_, Vec3 p_154997_);
 
-  @Override
-  public List<HumanEntity> getViewers() {
-    return transaction;
-  }
+    @Shadow
+    protected abstract boolean canBurn(
+            RegistryAccess p_266924_,
+            @org.jetbrains.annotations.Nullable Recipe<?> p_155006_,
+            NonNullList<ItemStack> p_155007_,
+            int p_155008_);
 
-  @Override
-  public void setOwner(InventoryHolder owner) {}
+    /**
+     * @author IzzelAliz
+     * @reason
+     */
+    @Overwrite
+    private boolean burn(
+            RegistryAccess registryAccess,
+            @Nullable Recipe<?> recipe,
+            NonNullList<ItemStack> items,
+            int i) {
+        if (recipe != null && this.canBurn(registryAccess, recipe, items, i)) {
+            ItemStack itemstack = items.get(0);
+            ItemStack itemstack1 =
+                    ((Recipe<WorldlyContainer>) recipe)
+                            .assemble((AbstractFurnaceBlockEntity) (Object) this, registryAccess);
+            ItemStack itemstack2 = items.get(2);
+            CraftItemStack source = CraftItemStack.asCraftMirror(itemstack);
+            org.bukkit.inventory.ItemStack result = CraftItemStack.asBukkitCopy(itemstack1);
 
-  @Override
-  public int getMaxStackSize() {
-    if (maxStack == 0) maxStack = MAX_STACK;
-    return maxStack;
-  }
+            FurnaceSmeltEvent furnaceSmeltEvent =
+                    new FurnaceSmeltEvent(CraftBlock.at(level, worldPosition), source, result);
+            Bukkit.getPluginManager().callEvent(furnaceSmeltEvent);
 
-  @Override
-  public void setMaxStackSize(int size) {
-    this.maxStack = size;
-  }
+            if (furnaceSmeltEvent.isCancelled()) {
+                return false;
+            }
 
-  @Override
-  public int bridge$getBurnDuration(ItemStack stack) {
-    return this.getBurnDuration(stack);
-  }
+            result = furnaceSmeltEvent.getResult();
+            itemstack1 = CraftItemStack.asNMSCopy(result);
 
-  @Override
-  public boolean bridge$isLit() {
-    return this.isLit();
-  }
+            if (!itemstack1.isEmpty()) {
+                if (itemstack2.isEmpty()) {
+                    items.set(2, itemstack1.copy());
+                } else if (CraftItemStack.asCraftMirror(itemstack2).isSimilar(result)) {
+                    itemstack2.grow(itemstack1.getCount());
+                } else {
+                    return false;
+                }
+            }
 
-  public Object2IntOpenHashMap<ResourceLocation> getRecipesUsed() {
-    return this.recipesUsed;
-  }
+            if (itemstack.is(Blocks.WET_SPONGE.asItem())
+                    && !items.get(1).isEmpty()
+                    && items.get(1).is(Items.BUCKET)) {
+                items.set(1, new ItemStack(Items.WATER_BUCKET));
+            }
+
+            itemstack.shrink(1);
+            return true;
+        } else {
+            return false;
+        }
+    }
+
+    public List<Recipe<?>> getRecipesToAwardAndPopExperience(
+            ServerLevel world,
+            Vec3 vec,
+            BlockPos pos,
+            Player entity,
+            ItemStack itemStack,
+            int amount) {
+        try {
+            arclight$item = itemStack;
+            arclight$captureAmount = amount;
+            arclight$captureFurnace = (AbstractFurnaceBlockEntity) (Object) this;
+            arclight$capturePlayer = entity;
+            List<Recipe<?>> list = this.getRecipesToAwardAndPopExperience(world, vec);
+            entity.awardRecipes(list);
+            this.recipesUsed.clear();
+            return list;
+        } finally {
+            arclight$item = null;
+            arclight$captureAmount = 0;
+            arclight$captureFurnace = null;
+            arclight$capturePlayer = null;
+        }
+    }
+
+    @Override
+    public List<Recipe<?>> bridge$dropExp(ServerPlayer entity, ItemStack itemStack, int amount) {
+        return getRecipesToAwardAndPopExperience(
+                entity.serverLevel(),
+                entity.position(),
+                this.worldPosition,
+                entity,
+                itemStack,
+                amount);
+    }
+
+    @Override
+    public List<ItemStack> getContents() {
+        return this.items;
+    }
+
+    @Override
+    public void onOpen(CraftHumanEntity who) {
+        transaction.add(who);
+    }
+
+    @Override
+    public void onClose(CraftHumanEntity who) {
+        transaction.remove(who);
+    }
+
+    @Override
+    public List<HumanEntity> getViewers() {
+        return transaction;
+    }
+
+    @Override
+    public void setOwner(InventoryHolder owner) {}
+
+    @Override
+    public int getMaxStackSize() {
+        if (maxStack == 0) maxStack = MAX_STACK;
+        return maxStack;
+    }
+
+    @Override
+    public void setMaxStackSize(int size) {
+        this.maxStack = size;
+    }
+
+    @Override
+    public int bridge$getBurnDuration(ItemStack stack) {
+        return this.getBurnDuration(stack);
+    }
+
+    @Override
+    public boolean bridge$isLit() {
+        return this.isLit();
+    }
+
+    public Object2IntOpenHashMap<ResourceLocation> getRecipesUsed() {
+        return this.recipesUsed;
+    }
+
+    @Override
+    public Object2IntOpenHashMap<ResourceLocation> bridge$getRecipesUsed() {
+        return this.recipesUsed;
+    }
+
+    @Override
+    public net.minecraft.world.item.crafting.RecipeType<?> bridge$getRecipeType() {
+        return this.luminara$recipeType;
+    }
+
+    @Override
+    public double bridge$getCookSpeedMultiplier() {
+        return this.luminara$cookSpeedMultiplier;
+    }
+
+    @Override
+    public void bridge$setCookSpeedMultiplier(double multiplier) {
+        this.luminara$cookSpeedMultiplier = multiplier;
+    }
+
+    @org.spongepowered.asm.mixin.injection.Inject(method = "load", at = @At("RETURN"))
+    private void luminara$loadCookSpeed(net.minecraft.nbt.CompoundTag tag, CallbackInfo ci) {
+        this.luminara$cookSpeedMultiplier =
+                tag.contains("Paper.CookSpeedMultiplier")
+                        ? tag.getDouble("Paper.CookSpeedMultiplier")
+                        : 1.0D;
+    }
+
+    @org.spongepowered.asm.mixin.injection.Inject(method = "saveAdditional", at = @At("RETURN"))
+    private void luminara$saveCookSpeed(net.minecraft.nbt.CompoundTag tag, CallbackInfo ci) {
+        tag.putDouble("Paper.CookSpeedMultiplier", this.luminara$cookSpeedMultiplier);
+    }
+
+    @org.spongepowered.asm.mixin.gen.Invoker("getTotalCookTime")
+    private static int luminara$invokeGetTotalCookTime(
+            Level level, AbstractFurnaceBlockEntity furnace) {
+        throw new AssertionError();
+    }
+
+    @org.spongepowered.asm.mixin.injection.Redirect(
+            method = "serverTick",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity;getTotalCookTime(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity;)I"))
+    private static int luminara$applyCookSpeed(Level level, AbstractFurnaceBlockEntity furnace) {
+        int vanilla = luminara$invokeGetTotalCookTime(level, furnace);
+        double multiplier =
+                ((AbstractFurnaceTileEntityBridge) furnace).bridge$getCookSpeedMultiplier();
+        return multiplier == 1.0D ? vanilla : (int) Math.ceil(vanilla / multiplier);
+    }
 }

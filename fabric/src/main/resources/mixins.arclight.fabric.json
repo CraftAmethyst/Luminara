@@ -11,7 +11,8 @@
   "mixins": [
     "core.commands.CommandsMixin_Fabric",
     "core.server.dedicated.DedicatedServerConsoleMixin",
-    "core.world.level.block.FireBlockMixin_Fabric"
+    "core.world.level.block.FireBlockMixin_Fabric",
+    "core.world.level.block.BlockMixin_Fabric"
   ],
   "plugin": "org.craftamethyst.luminara.common.mod.ArclightMixinPlugin",
   "refmap": "luminara.refmap.json"

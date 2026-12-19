@@ -2,6 +2,8 @@ name: LuminaraSmoke
 main: org.craftamethyst.luminara.smoke.SmokePlugin
 version: "1.0"
 api-version: "1.20"
+libraries:
+  - org.apache.commons:commons-csv:1.10.0
 commands:
   luminara-smoke:
     description: Verifies Bukkit plugin command dispatch.

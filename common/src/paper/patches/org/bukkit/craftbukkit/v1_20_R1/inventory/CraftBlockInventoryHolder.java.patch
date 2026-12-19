@@ -1,0 +1,12 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftBlockInventoryHolder.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftBlockInventoryHolder.java
+@@ -19,8 +19,7 @@
+     }
+     // Paper start
+     public CraftBlockInventoryHolder(net.minecraft.world.inventory.ContainerLevelAccess levelAccess, Inventory inventory) {
+-        com.google.common.base.Preconditions.checkArgument(levelAccess.isBlock());
+-        this.block = CraftBlock.at(levelAccess.getWorld(), levelAccess.getPosition());
++        this.block = com.google.common.base.Preconditions.checkNotNull(levelAccess.evaluate(CraftBlock::at).orElse(null));
+         this.inventory = inventory;
+     }
+     // Paper end

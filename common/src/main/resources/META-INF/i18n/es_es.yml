@@ -58,15 +58,6 @@ symlink-file-exist: "El archivo ya existe al crear el enlace simbólico {}"
 bootstrap:
   error: "Error en el arranque de Arclight"
 
-# Component bridge messages
-component:
-  bridge:
-    method-not-found: "No se pudo encontrar el método getSiblings en la clase Component"
-    init-failed: "Falló al inicializar ComponentBridgeHandler: {}"
-    get-siblings-failed: "Falló al obtener siblings del Component: {}"
-    create-stream-failed: "Falló al crear Component stream: {}"
-    create-iterator-failed: "Falló al crear Component iterator: {}"
-
 # Material messages
 material:
   bad-data-class: "Clase de datos de material incorrecta {} para {}"
@@ -87,6 +78,7 @@ player:
 
 # Server lifecycle messages (合并所有server相关配置)
 server:
+  plugins: "Plugins detectados ({0}):"
   starting: "Iniciando servidor Luminara..."
   stopping: "Deteniendo servidor Luminara..."
   stopped: "El servidor Luminara se ha detenido"

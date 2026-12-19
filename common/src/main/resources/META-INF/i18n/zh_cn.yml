@@ -213,13 +213,6 @@ comments:
       comment:
         - 是否启用在线模式验证
         - 通常应与 Velocity 配置中的 online-mode 设置保持一致
-component:
-  bridge:
-    create-iterator-failed: "创建 Component iterator 失败: {}"
-    create-stream-failed: "创建 Component stream 失败: {}"
-    get-siblings-failed: "从 Component 获取 siblings 失败: {}"
-    init-failed: "初始化 ComponentBridgeHandler 失败: {}"
-    method-not-found: 在 Component 类中找不到 getSiblings 方法
 entity:
   target:
     unknown-reason: 未知目标原因，将 {} 的目标设置为 {}
@@ -362,6 +355,7 @@ server:
   crash-report-saved: "崩溃报告已保存到: {}"
   overload-warning: 服务器无法跟上！服务器过载了吗？落后了 {} 毫秒或 {} 个tick
   preparing-start-region: 为维度 {} 准备起始区域
+  plugins: "已发现插件（{0}）："
   starting: 正在启动 Luminara...
   stop-exception: 关闭服务器时发生异常
   stopped: Luminara 服务器已关闭

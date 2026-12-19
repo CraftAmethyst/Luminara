@@ -1,0 +1,40 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftPhantom.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftPhantom.java
+@@ -32,17 +32,17 @@
+     // Paper start
+     @Override
+     public java.util.UUID getSpawningEntity() {
+-        return getHandle().getSpawningEntity();
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.PaperSpawningEntityBridge) this.getHandle()).bridge$getSpawningEntity();
+     }
+ 
+     @Override
+     public boolean shouldBurnInDay() {
+-        return getHandle().shouldBurnInDay();
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.DaylightBurningEntityBridge) getHandle()).bridge$shouldBurnInDay();
+     }
+ 
+     @Override
+     public void setShouldBurnInDay(boolean shouldBurnInDay) {
+-        getHandle().setShouldBurnInDay(shouldBurnInDay);
++        ((org.craftamethyst.luminara.common.bridge.core.entity.DaylightBurningEntityBridge) getHandle()).bridge$setShouldBurnInDay(shouldBurnInDay);
+     }
+ 
+     @Override
+@@ -52,14 +52,14 @@
+             return null;
+         }
+ 
+-        return io.papermc.paper.util.MCUtil.toLocation(this.getHandle().level(), pos);
++        return org.bukkit.craftbukkit.v1_20_R1.util.CraftLocation.toBukkit(pos, this.getWorld());
+     }
+ 
+     @Override
+     public void setAnchorLocation(org.bukkit.Location location) {
+         net.minecraft.core.BlockPos pos = null;
+         if (location != null) {
+-            pos = io.papermc.paper.util.MCUtil.toBlockPosition(location);
++            pos = org.bukkit.craftbukkit.v1_20_R1.util.CraftLocation.toBlockPosition(location);
+         }
+ 
+         this.getHandle().anchorPoint = pos;

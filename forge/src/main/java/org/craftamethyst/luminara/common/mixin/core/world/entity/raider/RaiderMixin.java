@@ -6,6 +6,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.item.ItemStack;
+
 import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.craftamethyst.luminara.common.bridge.core.entity.player.PlayerEntityBridge;
 import org.craftamethyst.luminara.common.mixin.core.world.entity.PathfinderMobMixin;
@@ -18,23 +19,23 @@ import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 @Mixin(Raider.class)
 public abstract class RaiderMixin extends PathfinderMobMixin {
 
-  @Inject(
-      method = "die",
-      locals = LocalCapture.CAPTURE_FAILHARD,
-      require = 1,
-      at =
-          @At(
-              value = "INVOKE",
-              target =
-                  "Lnet/minecraft/world/entity/player/Player;addEffect(Lnet/minecraft/world/effect/MobEffectInstance;)Z"))
-  private void arclight$raid(
-      DamageSource cause,
-      CallbackInfo ci,
-      Entity entity,
-      Raid raid,
-      ItemStack itemStack,
-      Player playerEntity) {
-    ((PlayerEntityBridge) playerEntity)
-        .bridge$pushEffectCause(EntityPotionEffectEvent.Cause.PATROL_CAPTAIN);
-  }
+    @Inject(
+            method = "die",
+            locals = LocalCapture.CAPTURE_FAILHARD,
+            require = 1,
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/world/entity/player/Player;addEffect(Lnet/minecraft/world/effect/MobEffectInstance;)Z"))
+    private void arclight$raid(
+            DamageSource cause,
+            CallbackInfo ci,
+            Entity entity,
+            Raid raid,
+            ItemStack itemStack,
+            Player playerEntity) {
+        ((PlayerEntityBridge) playerEntity)
+                .bridge$pushEffectCause(EntityPotionEffectEvent.Cause.PATROL_CAPTAIN);
+    }
 }

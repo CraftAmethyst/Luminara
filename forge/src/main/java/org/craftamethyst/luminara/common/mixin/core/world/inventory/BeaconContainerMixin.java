@@ -7,6 +7,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.BeaconMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.ContainerLevelAccess;
+
 import org.bukkit.craftbukkit.v.inventory.CraftInventory;
 import org.bukkit.craftbukkit.v.inventory.CraftInventoryBeacon;
 import org.bukkit.craftbukkit.v.inventory.CraftInventoryView;
@@ -22,44 +23,44 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(BeaconMenu.class)
 public abstract class BeaconContainerMixin extends AbstractContainerMenuMixin {
 
-  // @formatter:off
-  @Shadow @Final private Container beacon;
+    // @formatter:off
+    @Shadow @Final private Container beacon;
 
-  // @formatter:on
+    // @formatter:on
 
-  private CraftInventoryView bukkitEntity;
-  private Inventory playerInventory;
+    private CraftInventoryView bukkitEntity;
+    private Inventory playerInventory;
 
-  @Inject(
-      method =
-          "<init>(ILnet/minecraft/world/Container;Lnet/minecraft/world/inventory/ContainerData;Lnet/minecraft/world/inventory/ContainerLevelAccess;)V",
-      at = @At("RETURN"))
-  public void arclight$init(
-      int id,
-      Container inventory,
-      ContainerData p_i50100_3_,
-      ContainerLevelAccess worldPosCallable,
-      CallbackInfo ci) {
-    this.playerInventory = (Inventory) inventory;
-  }
-
-  @Inject(method = "stillValid", cancellable = true, at = @At("HEAD"))
-  public void arclight$unreachable(Player playerIn, CallbackInfoReturnable<Boolean> cir) {
-    if (!bridge$isCheckReachable()) cir.setReturnValue(true);
-  }
-
-  @Override
-  public CraftInventoryView getBukkitView() {
-    if (bukkitEntity != null) {
-      return bukkitEntity;
+    @Inject(
+            method =
+                    "<init>(ILnet/minecraft/world/Container;Lnet/minecraft/world/inventory/ContainerData;Lnet/minecraft/world/inventory/ContainerLevelAccess;)V",
+            at = @At("RETURN"))
+    public void arclight$init(
+            int id,
+            Container inventory,
+            ContainerData p_i50100_3_,
+            ContainerLevelAccess worldPosCallable,
+            CallbackInfo ci) {
+        this.playerInventory = (Inventory) inventory;
     }
 
-    CraftInventory inventory = new CraftInventoryBeacon(this.beacon);
-    bukkitEntity =
-        new CraftInventoryView(
-            ((PlayerEntityBridge) this.playerInventory.player).bridge$getBukkitEntity(),
-            inventory,
-            (AbstractContainerMenu) (Object) this);
-    return bukkitEntity;
-  }
+    @Inject(method = "stillValid", cancellable = true, at = @At("HEAD"))
+    public void arclight$unreachable(Player playerIn, CallbackInfoReturnable<Boolean> cir) {
+        if (!bridge$isCheckReachable()) cir.setReturnValue(true);
+    }
+
+    @Override
+    public CraftInventoryView getBukkitView() {
+        if (bukkitEntity != null) {
+            return bukkitEntity;
+        }
+
+        CraftInventory inventory = new CraftInventoryBeacon(this.beacon);
+        bukkitEntity =
+                new CraftInventoryView(
+                        ((PlayerEntityBridge) this.playerInventory.player).bridge$getBukkitEntity(),
+                        inventory,
+                        (AbstractContainerMenu) (Object) this);
+        return bukkitEntity;
+    }
 }

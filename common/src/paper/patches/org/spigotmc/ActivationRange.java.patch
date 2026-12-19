@@ -1,0 +1,258 @@
+--- a/patches/org/spigotmc/ActivationRange.java
++++ b/patches/org/spigotmc/ActivationRange.java
+@@ -1,8 +1,8 @@
+ package org.spigotmc;
+ 
+ import net.minecraft.core.BlockPos;
+-import net.minecraft.server.MinecraftServer;
+-import net.minecraft.server.level.ServerChunkCache;
++import io.papermc.paper.configuration.PaperConfigurations;
++import net.minecraft.server.level.ServerLevel;
+ import net.minecraft.world.entity.Entity;
+ import net.minecraft.world.entity.ExperienceOrb;
+ import net.minecraft.world.entity.FlyingMob;
+@@ -38,6 +38,10 @@
+ import net.minecraft.world.entity.schedule.Activity;
+ import net.minecraft.world.level.Level;
+ import net.minecraft.world.phys.AABB;
++import org.craftamethyst.luminara.common.bridge.core.entity.PaperLivingEntityBridge;
++import org.craftamethyst.luminara.common.bridge.core.world.WorldBridge;
++import org.craftamethyst.luminara.common.bridge.optimization.EntityBridge_ActivationRange;
++import org.craftamethyst.luminara.common.mod.ArclightConstants;
+ 
+ public class ActivationRange
+ {
+@@ -63,32 +67,15 @@
+         Activity.PANIC
+     };
+ 
+-    private static int checkInactiveWakeup(Entity entity) {
+-        Level world = entity.level();
+-        SpigotWorldConfig config = world.spigotConfig;
+-        long inactiveFor = MinecraftServer.currentTick - entity.activatedTick;
+-        if (entity.activationType == ActivationType.VILLAGER) {
+-            if (inactiveFor > config.wakeUpInactiveVillagersEvery && world.wakeupInactiveRemainingVillagers > 0) {
+-                world.wakeupInactiveRemainingVillagers--;
+-                return config.wakeUpInactiveVillagersFor;
+-            }
+-        } else if (entity.activationType == ActivationType.ANIMAL) {
+-            if (inactiveFor > config.wakeUpInactiveAnimalsEvery && world.wakeupInactiveRemainingAnimals > 0) {
+-                world.wakeupInactiveRemainingAnimals--;
+-                return config.wakeUpInactiveAnimalsFor;
+-            }
+-        } else if (entity.activationType == ActivationType.FLYING_MONSTER) {
+-            if (inactiveFor > config.wakeUpInactiveFlyingEvery && world.wakeupInactiveRemainingFlying > 0) {
+-                world.wakeupInactiveRemainingFlying--;
+-                return config.wakeUpInactiveFlyingFor;
+-            }
+-        } else if (entity.activationType == ActivationType.MONSTER || entity.activationType == ActivationType.RAIDER) {
+-            if (inactiveFor > config.wakeUpInactiveMonstersEvery && world.wakeupInactiveRemainingMonsters > 0) {
+-                world.wakeupInactiveRemainingMonsters--;
+-                return config.wakeUpInactiveMonstersFor;
+-            }
+-        }
+-        return -1;
++    private static int checkInactiveWakeup(WorldBridge world, EntityBridge_ActivationRange state, SpigotWorldConfig config) {
++        long inactiveFor = ArclightConstants.currentTick - state.bridge$getActivatedTick();
++        return switch (state.bridge$getActivationType()) {
++            case VILLAGER -> inactiveFor > config.wakeUpInactiveVillagersEvery && world.bridge$takeActivationWakeup(ActivationType.VILLAGER) ? config.wakeUpInactiveVillagersFor : -1;
++            case ANIMAL -> inactiveFor > config.wakeUpInactiveAnimalsEvery && world.bridge$takeActivationWakeup(ActivationType.ANIMAL) ? config.wakeUpInactiveAnimalsFor : -1;
++            case FLYING_MONSTER -> inactiveFor > config.wakeUpInactiveFlyingEvery && world.bridge$takeActivationWakeup(ActivationType.FLYING_MONSTER) ? config.wakeUpInactiveFlyingFor : -1;
++            case MONSTER, RAIDER -> inactiveFor > config.wakeUpInactiveMonstersEvery && world.bridge$takeActivationWakeup(ActivationType.MONSTER) ? config.wakeUpInactiveMonstersFor : -1;
++            default -> -1;
++        };
+     }
+     // Paper end
+ 
+@@ -130,13 +117,14 @@
+      */
+     public static boolean initializeEntityActivationState(Entity entity, SpigotWorldConfig config)
+     {
+-        if ( ( entity.activationType == ActivationType.MISC && config.miscActivationRange <= 0 )
+-                || ( entity.activationType == ActivationType.RAIDER && config.raiderActivationRange <= 0 )
+-                || ( entity.activationType == ActivationType.ANIMAL && config.animalActivationRange <= 0 )
+-                || ( entity.activationType == ActivationType.MONSTER && config.monsterActivationRange <= 0 )
+-                || ( entity.activationType == ActivationType.VILLAGER && config.villagerActivationRange <= 0 ) // Paper
+-                || ( entity.activationType == ActivationType.WATER && config.waterActivationRange <= 0 ) // Paper
+-                || ( entity.activationType == ActivationType.FLYING_MONSTER && config.flyingMonsterActivationRange <= 0 ) // Paper
++        ActivationType type = ((EntityBridge_ActivationRange) entity).bridge$getActivationType();
++        if ( ( type == ActivationType.MISC && config.miscActivationRange <= 0 )
++                || ( type == ActivationType.RAIDER && config.raiderActivationRange <= 0 )
++                || ( type == ActivationType.ANIMAL && config.animalActivationRange <= 0 )
++                || ( type == ActivationType.MONSTER && config.monsterActivationRange <= 0 )
++                || ( type == ActivationType.VILLAGER && config.villagerActivationRange <= 0 ) // Paper
++                || ( type == ActivationType.WATER && config.waterActivationRange <= 0 ) // Paper
++                || ( type == ActivationType.FLYING_MONSTER && config.flyingMonsterActivationRange <= 0 ) // Paper
+                 || entity instanceof EyeOfEnder // Paper
+                 || entity instanceof Player
+                 || entity instanceof ThrowableProjectile
+@@ -166,19 +154,19 @@
+     public static void activateEntities(Level world)
+     {
+         MinecraftTimings.entityActivationCheckTimer.startTiming();
+-        final int miscActivationRange = world.spigotConfig.miscActivationRange;
+-        final int raiderActivationRange = world.spigotConfig.raiderActivationRange;
+-        final int animalActivationRange = world.spigotConfig.animalActivationRange;
+-        final int monsterActivationRange = world.spigotConfig.monsterActivationRange;
++        WorldBridge worldState = (WorldBridge) world;
++        SpigotWorldConfig config = worldState.bridge$spigotConfig();
++        final int miscActivationRange = config.miscActivationRange;
++        final int raiderActivationRange = config.raiderActivationRange;
++        final int animalActivationRange = config.animalActivationRange;
++        final int monsterActivationRange = config.monsterActivationRange;
+         // Paper start
+-        final int waterActivationRange = world.spigotConfig.waterActivationRange;
+-        final int flyingActivationRange = world.spigotConfig.flyingMonsterActivationRange;
+-        final int villagerActivationRange = world.spigotConfig.villagerActivationRange;
+-        world.wakeupInactiveRemainingAnimals = Math.min(world.wakeupInactiveRemainingAnimals + 1, world.spigotConfig.wakeUpInactiveAnimals);
+-        world.wakeupInactiveRemainingVillagers = Math.min(world.wakeupInactiveRemainingVillagers + 1, world.spigotConfig.wakeUpInactiveVillagers);
+-        world.wakeupInactiveRemainingMonsters = Math.min(world.wakeupInactiveRemainingMonsters + 1, world.spigotConfig.wakeUpInactiveMonsters);
+-        world.wakeupInactiveRemainingFlying = Math.min(world.wakeupInactiveRemainingFlying + 1, world.spigotConfig.wakeUpInactiveFlying);
+-        final ServerChunkCache chunkProvider = (ServerChunkCache) world.getChunkSource();
++        final int waterActivationRange = config.waterActivationRange;
++        final int flyingActivationRange = config.flyingMonsterActivationRange;
++        final int villagerActivationRange = config.villagerActivationRange;
++        worldState.bridge$replenishActivationWakeups();
++        boolean tickMarkers = PaperConfigurations.getWorldConfig((ServerLevel) world).entities.markers.tick;
++        java.util.function.Predicate<Entity> entityPredicate = tickMarkers ? entity -> true : entity -> !(entity instanceof net.minecraft.world.entity.Marker);
+         // Paper end
+ 
+         int maxRange = Math.max( monsterActivationRange, animalActivationRange );
+@@ -189,12 +177,12 @@
+         maxRange = Math.max( maxRange, waterActivationRange );
+         maxRange = Math.max( maxRange, villagerActivationRange );
+         // Paper end
+-        maxRange = Math.min( ( world.spigotConfig.simulationDistance << 4 ) - 8, maxRange );
++        maxRange = Math.min( ( config.simulationDistance << 4 ) - 8, maxRange );
+ 
+         for ( Player player : world.players() )
+         {
+-            player.activatedTick = MinecraftServer.currentTick;
+-            if ( world.spigotConfig.ignoreSpectatorActivation && player.isSpectator() )
++            ((EntityBridge_ActivationRange) player).bridge$setActivatedTick(ArclightConstants.currentTick);
++            if ( config.ignoreSpectatorActivation && player.isSpectator() )
+             {
+                 continue;
+             }
+@@ -212,7 +200,6 @@
+             // Paper end
+ 
+             // Paper start
+-            java.util.function.Predicate<Entity> entityPredicate = world.paperConfig().entities.markers.tick ? null : (e) -> !(e instanceof net.minecraft.world.entity.Marker); // Configurable marker ticking
+             java.util.List<Entity> entities = world.getEntities((Entity)null, maxBB, entityPredicate);
+             for (int i = 0; i < entities.size(); i++) {
+                 Entity entity = entities.get(i);
+@@ -230,18 +217,7 @@
+      */
+     private static void activateEntity(Entity entity)
+     {
+-        if ( MinecraftServer.currentTick > entity.activatedTick )
+-        {
+-            if ( entity.defaultActivationState )
+-            {
+-                entity.activatedTick = MinecraftServer.currentTick;
+-                return;
+-            }
+-            if ( entity.activationType.boundingBox.intersects( entity.getBoundingBox() ) )
+-            {
+-                entity.activatedTick = MinecraftServer.currentTick;
+-            }
+-        }
++        ((EntityBridge_ActivationRange) entity).bridge$updateActivation();
+     }
+ 
+     /**
+@@ -254,21 +230,23 @@
+     public static int checkEntityImmunities(Entity entity) // Paper - return # of ticks to get immunity
+     {
+         // Paper start
+-        SpigotWorldConfig config = entity.level().spigotConfig;
+-        int inactiveWakeUpImmunity = checkInactiveWakeup(entity);
++        WorldBridge world = (WorldBridge) entity.level();
++        SpigotWorldConfig config = world.bridge$spigotConfig();
++        EntityBridge_ActivationRange state = (EntityBridge_ActivationRange) entity;
++        int inactiveWakeUpImmunity = checkInactiveWakeup(world, state, config);
+         if (inactiveWakeUpImmunity > -1) {
+             return inactiveWakeUpImmunity;
+         }
+         if (entity.getRemainingFireTicks() > 0) {
+             return 2;
+         }
+-        if (entity.activatedImmunityTick >= MinecraftServer.currentTick) {
++        if (state.bridge$getActivatedImmunityTick() >= ArclightConstants.currentTick) {
+             return 1;
+         }
+-        long inactiveFor = MinecraftServer.currentTick - entity.activatedTick;
++        long inactiveFor = ArclightConstants.currentTick - state.bridge$getActivatedTick();
+         // Paper end
+         // quick checks.
+-        if ( (entity.activationType != ActivationType.WATER && entity.wasTouchingWater && entity.isPushedByFluid()) ) // Paper
++        if ( (state.bridge$getActivationType() != ActivationType.WATER && entity.wasTouchingWater && entity.isPushedByFluid()) ) // Paper
+         {
+             return 100; // Paper
+         }
+@@ -292,7 +270,7 @@
+         if ( entity instanceof LivingEntity )
+         {
+             LivingEntity living = (LivingEntity) entity;
+-            if ( living.onClimbable() || living.jumping || living.hurtTime > 0 || living.activeEffects.size() > 0 ) // Paper
++            if ( living.onClimbable() || ((PaperLivingEntityBridge) living).bridge$isJumping() || living.hurtTime > 0 || living.activeEffects.size() > 0 ) // Paper
+             {
+                 return 1; // Paper
+             }
+@@ -303,7 +281,7 @@
+             // Paper start
+             if (entity instanceof Bee) {
+                 Bee bee = (Bee)entity;
+-                BlockPos movingTarget = bee.getMovingTarget();
++                BlockPos movingTarget = bee.getNavigation().isInProgress() ? bee.getNavigation().getTargetPos() : null;
+                 if (bee.isAngry() ||
+                     (bee.getHivePos() != null && bee.getHivePos().equals(movingTarget)) ||
+                     (bee.getSavedFlowerPos() != null && bee.getSavedFlowerPos().equals(movingTarget))
+@@ -349,7 +327,7 @@
+                 return 20; // Paper
+             }
+             // Paper start
+-            if (entity instanceof Mob && ((Mob) entity).targetSelector.hasTasks() ) {
++            if (entity instanceof Mob mob && mob.targetSelector.getRunningGoals().findAny().isPresent()) {
+                 return 0;
+             }
+             if (entity instanceof Pillager) {
+@@ -379,7 +357,8 @@
+         }
+         // Paper start - special case always immunities
+         // immunize brand new entities, dead entities, and portal scenarios
+-        if (entity.defaultActivationState || entity.tickCount < 20*10 || !entity.isAlive() || entity.isInsidePortal || entity.portalCooldown > 0) {
++        EntityBridge_ActivationRange state = (EntityBridge_ActivationRange) entity;
++        if (state.bridge$isDefaultActivationState() || entity.tickCount < 20*10 || !entity.isAlive() || state.bridge$isInsidePortal() || entity.portalCooldown > 0) {
+             return true;
+         }
+         // immunize leashed entities
+@@ -388,21 +367,22 @@
+         }
+         // Paper end
+ 
+-        boolean isActive = entity.activatedTick >= MinecraftServer.currentTick;
+-        entity.isTemporarilyActive = false; // Paper
++        long activatedTick = state.bridge$getActivatedTick();
++        boolean isActive = activatedTick >= ArclightConstants.currentTick;
++        state.bridge$setTemporarilyActive(false); // Paper
+ 
+         // Should this entity tick?
+         if ( !isActive )
+         {
+-            if ( ( MinecraftServer.currentTick - entity.activatedTick - 1 ) % 20 == 0 )
++            if ( ( ArclightConstants.currentTick - activatedTick - 1 ) % 20 == 0 )
+             {
+                 // Check immunities every 20 ticks.
+                 // Paper start
+                 int immunity = checkEntityImmunities(entity);
+                 if (immunity >= 0) {
+-                    entity.activatedTick = MinecraftServer.currentTick + immunity;
++                    state.bridge$setActivatedTick(ArclightConstants.currentTick + immunity);
+                 } else {
+-                    entity.isTemporarilyActive = true;
++                    state.bridge$setTemporarilyActive(true);
+                 }
+                 // Paper end
+                 isActive = true;

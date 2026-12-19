@@ -6,6 +6,7 @@ import net.minecraft.world.food.FoodData;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.CakeBlock;
 import net.minecraft.world.level.block.state.BlockState;
+
 import org.bukkit.craftbukkit.v.event.CraftEventFactory;
 import org.bukkit.event.entity.FoodLevelChangeEvent;
 import org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerEntityBridge;
@@ -16,23 +17,23 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(CakeBlock.class)
 public class CakeBlockMixin {
 
-  @Redirect(
-      method = "eat",
-      at = @At(value = "INVOKE", target = "Lnet/minecraft/world/food/FoodData;eat(IF)V"))
-  private static void arclight$eatCake(
-      FoodData foodStats,
-      int foodLevelIn,
-      float foodSaturationModifier,
-      LevelAccessor worldIn,
-      BlockPos pos,
-      BlockState state,
-      Player player) {
-    int old = foodStats.getFoodLevel();
-    FoodLevelChangeEvent event =
-        CraftEventFactory.callFoodLevelChangeEvent(player, old + foodLevelIn);
-    if (!event.isCancelled()) {
-      foodStats.eat(event.getFoodLevel() - old, foodSaturationModifier);
+    @Redirect(
+            method = "eat",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/food/FoodData;eat(IF)V"))
+    private static void arclight$eatCake(
+            FoodData foodStats,
+            int foodLevelIn,
+            float foodSaturationModifier,
+            LevelAccessor worldIn,
+            BlockPos pos,
+            BlockState state,
+            Player player) {
+        int old = foodStats.getFoodLevel();
+        FoodLevelChangeEvent event =
+                CraftEventFactory.callFoodLevelChangeEvent(player, old + foodLevelIn);
+        if (!event.isCancelled()) {
+            foodStats.eat(event.getFoodLevel() - old, foodSaturationModifier);
+        }
+        ((ServerPlayerEntityBridge) player).bridge$getBukkitEntity().sendHealthUpdate();
     }
-    ((ServerPlayerEntityBridge) player).bridge$getBukkitEntity().sendHealthUpdate();
-  }
 }

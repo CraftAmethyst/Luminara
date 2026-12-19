@@ -1,0 +1,39 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftAbstractVillager.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftAbstractVillager.java
+@@ -1,7 +1,6 @@
+ package org.bukkit.craftbukkit.v1_20_R1.entity;
+ 
+ import java.util.List;
+-import net.minecraft.world.entity.npc.Villager;
+ import org.bukkit.craftbukkit.v1_20_R1.CraftServer;
+ import org.bukkit.craftbukkit.v1_20_R1.inventory.CraftInventory;
+ import org.bukkit.craftbukkit.v1_20_R1.inventory.CraftMerchant;
+@@ -19,7 +18,7 @@
+ 
+     @Override
+     public net.minecraft.world.entity.npc.AbstractVillager getHandle() {
+-        return (Villager) entity;
++        return (net.minecraft.world.entity.npc.AbstractVillager) entity;
+     }
+ 
+     @Override
+@@ -33,7 +32,7 @@
+     }
+ 
+     private CraftMerchant getMerchant() {
+-        return this.getHandle().getCraftMerchant();
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.merchant.IMerchantBridge) this.getHandle()).bridge$getCraftMerchant();
+     }
+ 
+     @Override
+@@ -74,7 +73,9 @@
+     // Paper start
+     @Override
+     public void resetOffers() {
+-        getHandle().resetOffers();
++        final var handle = ((org.craftamethyst.luminara.common.mixin.core.world.entity.access.VillagerOffersAccess) this.getHandle());
++        handle.bridge$setOffers(new net.minecraft.world.item.trading.MerchantOffers());
++        handle.bridge$updateTrades();
+     }
+     // Paper end
+ }

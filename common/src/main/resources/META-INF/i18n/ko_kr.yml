@@ -130,13 +130,6 @@ comments:
       comment:
         - 온라인 모드 검증을 활성화할지 여부
         - 일반적으로 Velocity 설정의 online-mode 설정과 일치해야 합니다
-component:
-  bridge:
-    create-iterator-failed: "Component iterator 생성 실패: {}"
-    create-stream-failed: "Component stream 생성 실패: {}"
-    get-siblings-failed: "Component에서 siblings 가져오기 실패: {}"
-    init-failed: "ComponentBridgeHandler 초기화 실패: {}"
-    method-not-found: Component 클래스에서 getSiblings 메서드를 찾을 수 없습니다
 dist:
   logic-world-check: "논리 월드 확인: {} -> {}"
 entity:
@@ -294,6 +287,7 @@ server:
   crash-report-saved: "크래시 리포트 저장됨: {}"
   overload-warning: 서버가 따라잡을 수 없습니다! 서버가 과부하 상태인가요? {} 밀리초 또는 {} 틱 지연
   preparing-start-region: 차원 {}에 대한 시작 지역 준비 중
+  plugins: "발견된 플러그인 ({0}):"
   starting: Luminara 서버 시작 중...
   stop-exception: 서버 중지 중 예외 발생
   stopped: Luminara 서버가 종료되었습니다

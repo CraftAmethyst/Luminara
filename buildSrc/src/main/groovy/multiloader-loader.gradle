@@ -6,10 +6,14 @@ configurations {
     commonBstats {
         canBeConsumed = false
     }
-    commonJava{
+    commonJava {
         canBeResolved = true
     }
-    commonResources{
+    paperJava {
+        canBeResolved = true
+        canBeConsumed = false
+    }
+    commonResources {
         canBeResolved = true
     }
 }
@@ -22,12 +26,13 @@ dependencies {
     }
     commonBstats project(path: ':common', configuration: 'commonBstats')
     commonJava project(path: ':common', configuration: 'commonJava')
+    paperJava project(path: ':common', configuration: 'paperJava')
     commonResources project(path: ':common', configuration: 'commonResources')
 }
 
 tasks.named('compileJava', JavaCompile) {
-    dependsOn(configurations.commonJava)
-    source(configurations.commonJava)
+    dependsOn(configurations.commonJava, configurations.paperJava, project(':common').tasks.named('verifyPaperInputs'), project(':common').tasks.named('preparePaperSources'))
+    source(configurations.commonJava, configurations.paperJava)
 }
 
 processResources {
@@ -40,13 +45,14 @@ processResources {
 }
 
 tasks.named('javadoc', Javadoc).configure {
-    dependsOn(configurations.commonJava)
-    source(configurations.commonJava)
+    dependsOn(configurations.commonJava, configurations.paperJava, project(':common').tasks.named('verifyPaperInputs'), project(':common').tasks.named('preparePaperSources'))
+    source(configurations.commonJava, configurations.paperJava)
 }
 
 tasks.named('sourcesJar', Jar) {
-    dependsOn(configurations.commonJava)
-    from(configurations.commonJava)
+    dependsOn(configurations.commonJava, configurations.paperJava, project(':common').tasks.named('verifyPaperInputs'), project(':common').tasks.named('preparePaperSources'))
+    from(configurations.commonJava, configurations.paperJava)
     dependsOn(configurations.commonResources)
     from(configurations.commonResources)
 }
+

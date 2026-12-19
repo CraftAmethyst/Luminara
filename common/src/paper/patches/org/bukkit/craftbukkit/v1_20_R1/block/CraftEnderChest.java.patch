@@ -1,0 +1,53 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/block/CraftEnderChest.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/block/CraftEnderChest.java
+@@ -5,6 +5,7 @@
+ import org.bukkit.World;
+ import org.bukkit.block.EnderChest;
+ 
++import org.craftamethyst.luminara.common.bridge.core.world.level.block.entity.ContainerOpenersCounterPaperBridge;
+ public class CraftEnderChest extends CraftBlockEntityState<EnderChestBlockEntity> implements EnderChest {
+ 
+     public CraftEnderChest(World world, EnderChestBlockEntity tileEntity) {
+@@ -14,33 +15,33 @@
+     @Override
+     public void open() {
+         requirePlaced();
+-        if (!getTileEntity().openersCounter.opened && getWorldHandle() instanceof net.minecraft.world.level.Level) {
++        if (!((ContainerOpenersCounterPaperBridge) getTileEntity().openersCounter).bridge$isApiOpened() && getWorldHandle() instanceof net.minecraft.world.level.Level) {
+             BlockState block = getTileEntity().getBlockState();
+             int openCount = getTileEntity().openersCounter.getOpenerCount();
+ 
+-            getTileEntity().openersCounter.onAPIOpen((net.minecraft.world.level.Level) getWorldHandle(), getPosition(), block);
+-            getTileEntity().openersCounter.openerAPICountChanged((net.minecraft.world.level.Level) getWorldHandle(), getPosition(), block, openCount, openCount + 1);
++            ((ContainerOpenersCounterPaperBridge) getTileEntity().openersCounter).bridge$onApiOpen((net.minecraft.world.level.Level) getWorldHandle(), getPosition(), block);
++            ((ContainerOpenersCounterPaperBridge) getTileEntity().openersCounter).bridge$apiOpenerCountChanged((net.minecraft.world.level.Level) getWorldHandle(), getPosition(), block, openCount, openCount + 1);
+         }
+-        getTileEntity().openersCounter.opened = true;
++        ((ContainerOpenersCounterPaperBridge) getTileEntity().openersCounter).bridge$setApiOpened(true);
+     }
+ 
+     @Override
+     public void close() {
+         requirePlaced();
+-        if (getTileEntity().openersCounter.opened && getWorldHandle() instanceof net.minecraft.world.level.Level) {
++        if (((ContainerOpenersCounterPaperBridge) getTileEntity().openersCounter).bridge$isApiOpened() && getWorldHandle() instanceof net.minecraft.world.level.Level) {
+             BlockState block = getTileEntity().getBlockState();
+             int openCount = getTileEntity().openersCounter.getOpenerCount();
+ 
+-            getTileEntity().openersCounter.onAPIClose((net.minecraft.world.level.Level) getWorldHandle(), getPosition(), block);
+-            getTileEntity().openersCounter.openerAPICountChanged((net.minecraft.world.level.Level) getWorldHandle(), getPosition(), block, openCount, 0);
++            ((ContainerOpenersCounterPaperBridge) getTileEntity().openersCounter).bridge$onApiClose((net.minecraft.world.level.Level) getWorldHandle(), getPosition(), block);
++            ((ContainerOpenersCounterPaperBridge) getTileEntity().openersCounter).bridge$apiOpenerCountChanged((net.minecraft.world.level.Level) getWorldHandle(), getPosition(), block, openCount, 0);
+         }
+-        getTileEntity().openersCounter.opened = false;
++        ((ContainerOpenersCounterPaperBridge) getTileEntity().openersCounter).bridge$setApiOpened(false);
+     }
+ 
+     // Paper start - More Lidded Block API
+     @Override
+     public boolean isOpen() {
+-        return getTileEntity().openersCounter.opened;
++        return ((ContainerOpenersCounterPaperBridge) getTileEntity().openersCounter).bridge$isApiOpened();
+     }
+     // Paper end - More Lidded Block API
+ }

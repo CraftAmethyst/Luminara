@@ -109,7 +109,8 @@ $RECYCLE.BIN/
 
 .gradle
 build/
-
+build/paper-plugin-compat/
+/libraries/
 # Ignore Gradle GUI config
 gradle-app.setting
 

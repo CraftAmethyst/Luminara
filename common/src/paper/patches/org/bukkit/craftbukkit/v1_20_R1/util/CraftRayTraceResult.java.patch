@@ -1,0 +1,11 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/util/CraftRayTraceResult.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/util/CraftRayTraceResult.java
+@@ -26,7 +26,7 @@
+         BlockFace hitBlockFace = null;
+ 
+         if (nmsHitResult.getType() == Type.ENTITY) {
+-            Entity hitEntity = ((EntityHitResult) nmsHitResult).getEntity().getBukkitEntity();
++            Entity hitEntity = ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) ((EntityHitResult) nmsHitResult).getEntity()).bridge$getBukkitEntity();
+             return new RayTraceResult(hitPosition, hitEntity, null);
+         }
+ 

@@ -1,0 +1,142 @@
+--- a/patches/io/papermc/paper/adventure/ChatDecorationProcessor.java
++++ b/patches/io/papermc/paper/adventure/ChatDecorationProcessor.java
+@@ -12,7 +12,6 @@
+ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+ import net.minecraft.Optionull;
+ import net.minecraft.commands.CommandSourceStack;
+-import net.minecraft.network.chat.ChatDecorator;
+ import net.minecraft.server.MinecraftServer;
+ import net.minecraft.server.level.ServerPlayer;
+ import org.bukkit.craftbukkit.v1_20_R1.entity.CraftPlayer;
+@@ -48,14 +47,14 @@
+         this.originalMessage = PaperAdventure.asAdventure(originalMessage);
+     }
+ 
+-    public CompletableFuture<ChatDecorator.Result> process() {
++    public CompletableFuture<Result> process() {
+         return CompletableFuture.supplyAsync(() -> {
+-            ChatDecorator.Result result = new ChatDecorator.ModernResult(this.originalMessage, true, false);
++            Result result = new ModernResult(this.originalMessage, true, false);
+             if (listenToLegacy()) {
+                 result = this.processLegacy(result);
+             }
+             return this.processModern(result);
+-        }, this.server.chatExecutor);
++        }, org.craftamethyst.luminara.common.mod.server.ArclightServer.getChatExecutor());
+     }
+ 
+     @SuppressWarnings("deprecation")
+@@ -64,9 +63,9 @@
+     }
+ 
+     @SuppressWarnings("deprecation")
+-    private ChatDecorator.Result processLegacy(final ChatDecorator.Result input) {
++    private Result processLegacy(final Result input) {
+         if (this.player != null) {
+-            final CraftPlayer player = this.player.getBukkitEntity();
++            final CraftPlayer player = (CraftPlayer) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.player).bridge$getBukkitEntity();
+             final String originalMessage = legacySection().serialize(this.originalMessage);
+             final AsyncPlayerChatPreviewEvent event = new AsyncPlayerChatPreviewEvent(true, player, originalMessage, new LazyPlayerSet(this.server));
+             this.post(event);
+@@ -77,14 +76,14 @@
+             } else {
+                 final Component message = legacySection().deserialize(event.getMessage());
+                 final Component component = isDefaultFormat ? message : legacyFormat(event.getFormat(), ((CraftPlayer) event.getPlayer()), legacySection().deserialize(event.getMessage()));
+-                return legacy(component, event.getFormat(), new ChatDecorator.MessagePair(message, event.getMessage()), isDefaultFormat);
++                return legacy(component, event.getFormat(), new MessagePair(message, event.getMessage()), isDefaultFormat);
+             }
+         }
+         return input;
+     }
+ 
+-    private ChatDecorator.Result processModern(final ChatDecorator.Result input) {
+-        final @Nullable CraftPlayer player = Optionull.map(this.player, ServerPlayer::getBukkitEntity);
++    private Result processModern(final Result input) {
++        final @Nullable CraftPlayer player = Optionull.map(this.player, playerHandle -> (CraftPlayer) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) playerHandle).bridge$getBukkitEntity());
+ 
+         final Component initialResult = input.message().component();
+         final AsyncChatDecorateEvent event;
+@@ -96,7 +95,7 @@
+         }
+         this.post(event);
+         if (!event.isCancelled() && !event.result().equals(initialResult)) {
+-            if (input instanceof ChatDecorator.LegacyResult legacyResult) {
++            if (input instanceof LegacyResult legacyResult) {
+                 if (legacyResult.hasNoFormatting()) {
+                     /*
+                     The MessagePair in the decoration result may be different at this point. This is because the legacy
+@@ -109,14 +108,14 @@
+                     return withFormatting(formatted, legacyResult.format(), event.result(), legacyResult.message().legacyMessage());
+                 }
+             } else {
+-                return new ChatDecorator.ModernResult(event.result(), true, false);
++                return new ModernResult(event.result(), true, false);
+             }
+         }
+         return input;
+     }
+ 
+     private void post(final Event event) {
+-        this.server.server.getPluginManager().callEvent(event);
++        org.bukkit.Bukkit.getPluginManager().callEvent(event);
+     }
+ 
+     private static Component legacyFormat(final String format, final @Nullable CraftPlayer player, final Component message) {
+@@ -131,15 +130,51 @@
+         return MiniMessage.miniMessage().deserialize(miniMsg, TagResolver.resolver(args));
+     }
+ 
+-    public static ChatDecorator.LegacyResult legacy(final Component maybeFormatted, final String format, final ChatDecorator.MessagePair message, final boolean hasNoFormatting) {
+-        return new ChatDecorator.LegacyResult(maybeFormatted, format, message, hasNoFormatting, false);
++    public static LegacyResult legacy(final Component maybeFormatted, final String format, final MessagePair message, final boolean hasNoFormatting) {
++        return new LegacyResult(maybeFormatted, format, message, hasNoFormatting, false);
+     }
+ 
+-    public static ChatDecorator.LegacyResult noFormatting(final Component component, final String format, final String legacyMessage) {
+-        return new ChatDecorator.LegacyResult(component, format, new ChatDecorator.MessagePair(component, legacyMessage), true, true);
++    public static LegacyResult noFormatting(final Component component, final String format, final String legacyMessage) {
++        return new LegacyResult(component, format, new MessagePair(component, legacyMessage), true, true);
+     }
+ 
+-    public static ChatDecorator.LegacyResult withFormatting(final Component formatted, final String format, final Component message, final String legacyMessage) {
+-        return new ChatDecorator.LegacyResult(formatted, format, new ChatDecorator.MessagePair(message, legacyMessage), false, true);
++    public static LegacyResult withFormatting(final Component formatted, final String format, final Component message, final String legacyMessage) {
++        return new LegacyResult(formatted, format, new MessagePair(message, legacyMessage), false, true);
+     }
++    public interface Result {
++        boolean hasNoFormatting();
++        net.minecraft.network.chat.Component component();
++        MessagePair message();
++        boolean modernized();
++    }
++
++    public record MessagePair(Component component, String legacyMessage) { }
++
++    public record LegacyResult(net.minecraft.network.chat.Component component, String format, MessagePair message,
++                               boolean hasNoFormatting, boolean modernized) implements Result {
++        public LegacyResult(Component component, String format, MessagePair message, boolean hasNoFormatting,
++                            boolean modernized) {
++            this(PaperAdventure.asVanilla(component), format, message, hasNoFormatting, modernized);
++        }
++
++        public LegacyResult {
++            component = component instanceof AdventureComponent adventureComponent
++                    ? adventureComponent.deepConverted() : component;
++        }
++    }
++
++    public record ModernResult(net.minecraft.network.chat.Component component, boolean hasNoFormatting,
++                               boolean modernized) implements Result {
++        public ModernResult(Component component, boolean hasNoFormatting, boolean modernized) {
++            this(PaperAdventure.asVanilla(component), hasNoFormatting, modernized);
++        }
++
++        @Override
++        public MessagePair message() {
++            final Component adventureComponent = PaperAdventure.WRAPPER_AWARE_SERIALIZER.deserialize(this.component);
++            return new MessagePair(adventureComponent,
++                    net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection()
++                            .serialize(adventureComponent));
++        }
++    }
+ }

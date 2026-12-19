@@ -1,0 +1,11 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftThrownPotion.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftThrownPotion.java
+@@ -57,7 +57,7 @@
+ 
+     @Override
+     public void splash() {
+-        this.getHandle().splash(null);
++        ((org.craftamethyst.luminara.common.bridge.core.entity.projectile.PaperThrownPotionBridge) this.getHandle()).bridge$splash();
+     }
+     // Paper end
+     @Override

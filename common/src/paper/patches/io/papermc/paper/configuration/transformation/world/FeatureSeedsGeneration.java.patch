@@ -1,0 +1,11 @@
+--- a/patches/io/papermc/paper/configuration/transformation/world/FeatureSeedsGeneration.java
++++ b/patches/io/papermc/paper/configuration/transformation/world/FeatureSeedsGeneration.java
+@@ -45,7 +45,7 @@
+         final Reference2LongMap<Holder<ConfiguredFeature<?, ?>>> features = Objects.requireNonNullElseGet(featureNode.get(new TypeToken<Reference2LongMap<Holder<ConfiguredFeature<?, ?>>>>() {}), Reference2LongOpenHashMap::new);
+         final Random random = new SecureRandom();
+         AtomicInteger counter = new AtomicInteger(0);
+-        MinecraftServer.getServer().registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).holders().forEach(holder -> {
++        org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer().registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).holders().forEach(holder -> {
+             if (features.containsKey(holder)) {
+                 return;
+             }

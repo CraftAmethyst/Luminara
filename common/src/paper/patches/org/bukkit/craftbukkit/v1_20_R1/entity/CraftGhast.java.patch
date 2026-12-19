@@ -1,0 +1,11 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftGhast.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftGhast.java
+@@ -38,7 +38,7 @@
+     @Override
+     public void setExplosionPower(int explosionPower) {
+         com.google.common.base.Preconditions.checkArgument(explosionPower >= 0 && explosionPower <= 127, "The explosion power has to be between 0 and 127");
+-        this.getHandle().setExplosionPower(explosionPower);
++        ((org.craftamethyst.luminara.common.mixin.core.world.entity.access.GhastAccess) this.getHandle()).bridge$setExplosionPower(explosionPower);
+     }
+     // Paper end
+ }

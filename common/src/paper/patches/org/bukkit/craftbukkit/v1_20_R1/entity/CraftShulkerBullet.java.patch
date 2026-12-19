@@ -1,0 +1,24 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftShulkerBullet.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftShulkerBullet.java
+@@ -16,14 +16,18 @@
+ 
+     @Override
+     public org.bukkit.entity.Entity getTarget() {
+-        return this.getHandle().getTarget() != null ? this.getHandle().getTarget().getBukkitEntity() : null;
++        net.minecraft.world.entity.Entity target = ((org.craftamethyst.luminara.common.mixin.core.world.entity.access.ShulkerBulletAccess) this.getHandle()).bridge$getTarget();
++        return target == null ? null : ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) target).bridge$getBukkitEntity();
+     }
+ 
+     @Override
+     public void setTarget(org.bukkit.entity.Entity target) {
+-        Preconditions.checkState(!this.getHandle().generation, "Cannot set target during world generation");
++        Preconditions.checkState(!((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle()).bridge$isGeneration(), "Cannot set target during world generation");
+ 
+-        this.getHandle().setTarget(target == null ? null : ((CraftEntity) target).getHandle());
++        net.minecraft.world.entity.projectile.ShulkerBullet handle = this.getHandle();
++        ((org.craftamethyst.luminara.common.mixin.core.world.entity.access.ShulkerBulletAccess) handle).bridge$setTarget(target == null ? null : ((CraftEntity) target).getHandle());
++        handle.currentMoveDirection = net.minecraft.core.Direction.UP;
++        ((org.craftamethyst.luminara.common.mixin.core.world.entity.access.ShulkerBulletAccess) handle).bridge$selectNextMoveDirection(net.minecraft.core.Direction.Axis.X);
+     }
+ 
+     @Override

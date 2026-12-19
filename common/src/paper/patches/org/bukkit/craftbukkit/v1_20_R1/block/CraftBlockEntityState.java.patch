@@ -1,0 +1,11 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/block/CraftBlockEntityState.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/block/CraftBlockEntityState.java
+@@ -130,7 +130,7 @@
+ 
+     @Override
+     public PersistentDataContainer getPersistentDataContainer() {
+-        return this.getSnapshot().persistentDataContainer;
++        return ((org.craftamethyst.luminara.common.bridge.core.tileentity.BlockEntityPaperBridge) this.getSnapshot()).bridge$getPersistentDataContainer();
+     }
+ 
+     @Nullable

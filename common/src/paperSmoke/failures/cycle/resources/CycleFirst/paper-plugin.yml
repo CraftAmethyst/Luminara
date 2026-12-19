@@ -1,0 +1,10 @@
+name: CycleFirst
+version: '1.0'
+api-version: '1.20'
+main: fixture.failures.cycle.First
+dependencies:
+  server:
+    CycleSecond:
+      load: BEFORE
+      required: true
+      join-classpath: true

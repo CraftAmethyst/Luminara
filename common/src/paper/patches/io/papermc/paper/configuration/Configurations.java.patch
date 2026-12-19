@@ -1,0 +1,20 @@
+--- a/patches/io/papermc/paper/configuration/Configurations.java
++++ b/patches/io/papermc/paper/configuration/Configurations.java
+@@ -5,6 +5,8 @@
+ import io.papermc.paper.configuration.constraint.Constraint;
+ import io.papermc.paper.configuration.constraint.Constraints;
+ import net.minecraft.resources.ResourceLocation;
++import net.minecraft.world.level.storage.LevelResource;
++import org.craftamethyst.luminara.common.bridge.core.world.server.ServerWorldBridge;
+ import net.minecraft.server.level.ServerLevel;
+ import org.checkerframework.checker.nullness.qual.Nullable;
+ import org.jetbrains.annotations.MustBeInvokedByOverriders;
+@@ -229,7 +231,7 @@
+     }
+ 
+     public Path getWorldConfigFile(ServerLevel level) {
+-        return level.convertable.levelDirectory.path().resolve(this.worldConfigFileName);
++        return ((ServerWorldBridge) level).bridge$getConvertable().getLevelPath(LevelResource.ROOT).resolve(this.worldConfigFileName);
+     }
+ 
+     public static class ContextMap {

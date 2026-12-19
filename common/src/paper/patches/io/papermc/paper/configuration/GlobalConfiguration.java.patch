@@ -1,0 +1,46 @@
+--- a/patches/io/papermc/paper/configuration/GlobalConfiguration.java
++++ b/patches/io/papermc/paper/configuration/GlobalConfiguration.java
+@@ -9,6 +9,7 @@
+ import net.minecraft.network.protocol.Packet;
+ import net.minecraft.network.protocol.game.ServerboundPlaceRecipePacket;
+ import org.checkerframework.checker.nullness.qual.Nullable;
++import org.craftamethyst.luminara.common.mod.server.ArclightServer;
+ import org.spongepowered.configurate.objectmapping.ConfigSerializable;
+ import org.spongepowered.configurate.objectmapping.meta.Comment;
+ import org.spongepowered.configurate.objectmapping.meta.Required;
+@@ -202,16 +203,12 @@
+ 
+     public ChunkSystem chunkSystem;
+ 
+-    public class ChunkSystem extends ConfigurationPart.Post {
++    public class ChunkSystem extends ConfigurationPart {
+ 
+         public int ioThreads = -1;
+         public int workerThreads = -1;
+         public String genParallelism = "default";
+ 
+-        @Override
+-        public void postProcess() {
+-            io.papermc.paper.chunk.system.scheduling.ChunkTaskScheduler.init(this);
+-        }
+     }
+ 
+     public ItemValidation itemValidation;
+@@ -295,7 +292,7 @@
+             @Override
+             public void postProcess() {
+                 //noinspection ConstantConditions
+-                if (net.minecraft.server.MinecraftServer.getServer() == null) return; // In testing env, this will be null here
++                if (ArclightServer.getMinecraftServer() == null) return; // In testing env, this may be null here
+                 int _chatExecutorMaxSize = (chatExecutorMaxSize <= 0) ? Integer.MAX_VALUE : chatExecutorMaxSize; // This is somewhat dumb, but, this is the default, do we cap this?;
+                 int _chatExecutorCoreSize = Math.max(chatExecutorCoreSize, 0);
+ 
+@@ -303,7 +300,7 @@
+                     _chatExecutorMaxSize = _chatExecutorCoreSize;
+                 }
+ 
+-                java.util.concurrent.ThreadPoolExecutor executor = (java.util.concurrent.ThreadPoolExecutor) net.minecraft.server.MinecraftServer.getServer().chatExecutor;
++                java.util.concurrent.ThreadPoolExecutor executor = (java.util.concurrent.ThreadPoolExecutor) ArclightServer.getChatExecutor();
+                 executor.setCorePoolSize(_chatExecutorCoreSize);
+                 executor.setMaximumPoolSize(_chatExecutorMaxSize);
+             }

@@ -1,0 +1,17 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftSlime.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftSlime.java
+@@ -32,12 +32,12 @@
+     // Paper start
+     @Override
+     public boolean canWander() {
+-        return getHandle().canWander();
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.monster.SlimeEntityBridge) getHandle()).bridge$canWander();
+     }
+ 
+     @Override
+     public void setWander(boolean canWander) {
+-        getHandle().setWander(canWander);
++        ((org.craftamethyst.luminara.common.bridge.core.entity.monster.SlimeEntityBridge) getHandle()).bridge$setWander(canWander);
+     }
+     // Paper end
+ }

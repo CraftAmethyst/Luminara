@@ -1,0 +1,45 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/AbstractProjectile.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/AbstractProjectile.java
+@@ -49,12 +49,12 @@
+ 
+     @Override
+     public void hitEntity(org.bukkit.entity.Entity entity) {
+-        this.getHandle().preOnHit(new net.minecraft.world.phys.EntityHitResult(((CraftEntity) entity).getHandle()));
++        ((org.craftamethyst.luminara.common.bridge.core.entity.projectile.PaperProjectileBridge) this.getHandle()).bridge$preOnHit(new net.minecraft.world.phys.EntityHitResult(((CraftEntity) entity).getHandle()));
+     }
+ 
+     @Override
+     public void hitEntity(org.bukkit.entity.Entity entity, org.bukkit.util.Vector vector) {
+-        this.getHandle().preOnHit(new net.minecraft.world.phys.EntityHitResult(((CraftEntity) entity).getHandle(), new net.minecraft.world.phys.Vec3(vector.getX(), vector.getY(), vector.getZ())));
++        ((org.craftamethyst.luminara.common.bridge.core.entity.projectile.PaperProjectileBridge) this.getHandle()).bridge$preOnHit(new net.minecraft.world.phys.EntityHitResult(((CraftEntity) entity).getHandle(), new net.minecraft.world.phys.Vec3(vector.getX(), vector.getY(), vector.getZ())));
+     }
+ 
+     @Override
+@@ -64,8 +64,16 @@
+ 
+     @Override
+     public final org.bukkit.projectiles.ProjectileSource getShooter() {
+-        this.getHandle().refreshProjectileSource(true); // Paper
+-        return this.getHandle().projectileSource;
++        org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge projectile = (org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle();
++        org.bukkit.projectiles.ProjectileSource source = projectile.bridge$getProjectileSource();
++        if (source == null) {
++            net.minecraft.world.entity.Entity owner = this.getHandle().getOwner();
++            if (owner != null && !owner.isRemoved() && ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) owner).bridge$getBukkitEntity() instanceof org.bukkit.projectiles.ProjectileSource ownerSource) {
++                projectile.bridge$setProjectileSource(ownerSource);
++                source = ownerSource;
++            }
++        }
++        return source;
+     }
+ 
+     @Override
+@@ -75,7 +83,7 @@
+         } else {
+             this.getHandle().setOwner(null);
+         }
+-        this.getHandle().projectileSource = shooter;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle()).bridge$setProjectileSource(shooter);
+     }
+ 
+     @Override

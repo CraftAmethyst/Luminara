@@ -1,0 +1,59 @@
+--- a/patches/io/papermc/paper/adventure/PaperAdventure.java
++++ b/patches/io/papermc/paper/adventure/PaperAdventure.java
+@@ -51,6 +51,7 @@
+ import org.bukkit.command.CommandSender;
+ import org.bukkit.craftbukkit.v1_20_R1.command.VanillaCommandWrapper;
+ import org.bukkit.craftbukkit.v1_20_R1.entity.CraftEntity;
++import org.craftamethyst.luminara.common.bridge.core.command.CommandSourceBridge;
+ import org.jetbrains.annotations.NotNull;
+ import org.jetbrains.annotations.Nullable;
+ 
+@@ -215,18 +216,21 @@
+ 
+     public static Component resolveWithContext(final @NotNull Component component, final @Nullable CommandSender context, final @Nullable org.bukkit.entity.Entity scoreboardSubject, final boolean bypassPermissions) throws IOException {
+         final CommandSourceStack css = context != null ? VanillaCommandWrapper.getListener(context) : null;
+-        Boolean previous = null;
+-        if (css != null && bypassPermissions) {
+-            previous = css.bypassSelectorPermissions;
+-            css.bypassSelectorPermissions = true;
++        boolean previous = false;
++        if (css != null) {
++            final CommandSourceBridge bridge = (CommandSourceBridge) (Object) css;
++            previous = bridge.bridge$getBypassSelectorPermissions();
++            if (bypassPermissions) {
++                bridge.bridge$setBypassSelectorPermissions(true);
++            }
+         }
+         try {
+             return asAdventure(ComponentUtils.updateForEntity(css, asVanilla(component), scoreboardSubject == null ? null : ((CraftEntity) scoreboardSubject).getHandle(), 0));
+         } catch (CommandSyntaxException e) {
+             throw new IOException(e);
+         } finally {
+-            if (css != null && previous != null) {
+-                css.bypassSelectorPermissions = previous;
++            if (css != null && bypassPermissions) {
++                ((CommandSourceBridge) (Object) css).bridge$setBypassSelectorPermissions(previous);
+             }
+         }
+     }
+@@ -329,6 +333,7 @@
+             case PLAYER -> SoundSource.PLAYERS;
+             case AMBIENT -> SoundSource.AMBIENT;
+             case VOICE -> SoundSource.VOICE;
++            case UI -> SoundSource.MASTER;
+         };
+     }
+ 
+@@ -389,6 +394,11 @@
+     }
+ 
+     public static @Nullable ChatFormatting asVanilla(final TextColor color) {
+-        return ChatFormatting.getByHexValue(color.value());
++        for (ChatFormatting formatting : ChatFormatting.values()) {
++            if (formatting.getColor() != null && formatting.getColor() == color.value()) {
++                return formatting;
++            }
++        }
++        return null;
+     }
+ }

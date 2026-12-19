@@ -1,0 +1,11 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/structure/CraftStructureManager.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/structure/CraftStructureManager.java
+@@ -143,7 +143,7 @@
+     public Structure loadStructure(InputStream inputStream) throws IOException {
+         Preconditions.checkArgument(inputStream != null, "inputStream cannot be null");
+ 
+-        return new CraftStructure(this.structureManager.readStructure(inputStream));
++        return new CraftStructure(this.structureManager.readStructure(net.minecraft.nbt.NbtIo.readCompressed(inputStream)));
+     }
+ 
+     @Override

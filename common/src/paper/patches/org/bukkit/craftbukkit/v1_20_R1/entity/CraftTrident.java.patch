@@ -1,0 +1,24 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftTrident.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftTrident.java
+@@ -40,18 +40,18 @@
+ 
+     @Override
+     public void setGlint(boolean glint) {
+-        this.getHandle().setFoil(glint);
++        this.getHandle().getEntityData().set(org.craftamethyst.luminara.common.mixin.core.world.entity.access.TridentDataAccess.bridge$foilData(), glint);
+     }
+ 
+     @Override
+     public int getLoyaltyLevel() {
+-        return this.getHandle().getLoyalty();
++        return this.getHandle().getEntityData().get(org.craftamethyst.luminara.common.mixin.core.world.entity.access.TridentDataAccess.bridge$loyaltyData());
+     }
+ 
+     @Override
+     public void setLoyaltyLevel(int loyaltyLevel) {
+         com.google.common.base.Preconditions.checkArgument(loyaltyLevel >= 0 && loyaltyLevel <= 127, "The loyalty level has to be between 0 and 127");
+-        this.getHandle().setLoyalty((byte) loyaltyLevel);
++        this.getHandle().getEntityData().set(org.craftamethyst.luminara.common.mixin.core.world.entity.access.TridentDataAccess.bridge$loyaltyData(), (byte) loyaltyLevel);
+     }
+ 
+     @Override

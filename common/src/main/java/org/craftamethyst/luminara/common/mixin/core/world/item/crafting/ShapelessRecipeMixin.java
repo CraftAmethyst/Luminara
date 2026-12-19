@@ -5,6 +5,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
+
 import org.bukkit.craftbukkit.v.inventory.CraftItemStack;
 import org.bukkit.craftbukkit.v.inventory.CraftRecipe;
 import org.bukkit.craftbukkit.v.inventory.CraftShapelessRecipe;
@@ -18,30 +19,31 @@ import org.spongepowered.asm.mixin.Shadow;
 @Mixin(ShapelessRecipe.class)
 public abstract class ShapelessRecipeMixin implements IRecipeBridge {
 
-  // @formatter:off
-  @Shadow @Final ItemStack result;
+    // @formatter:off
+    @Shadow @Final ItemStack result;
 
-  @Shadow @Final String group;
+    @Shadow @Final String group;
 
-  @Shadow @Final NonNullList<Ingredient> ingredients;
+    @Shadow @Final NonNullList<Ingredient> ingredients;
 
-  @Shadow
-  public abstract CraftingBookCategory category();
+    @Shadow
+    public abstract CraftingBookCategory category();
 
-  // @formatter:on
+    // @formatter:on
 
-  @Override
-  public Recipe bridge$toBukkitRecipe() {
-    if (this.result.isEmpty()) {
-      return new ArclightSpecialRecipe((ShapelessRecipe) (Object) this);
+    @Override
+    public Recipe bridge$toBukkitRecipe() {
+        if (this.result.isEmpty()) {
+            return new ArclightSpecialRecipe((ShapelessRecipe) (Object) this);
+        }
+        CraftItemStack result = CraftItemStack.asCraftMirror(this.result);
+        CraftShapelessRecipe recipe =
+                new CraftShapelessRecipe(result, (ShapelessRecipe) (Object) this);
+        recipe.setGroup(this.group == null ? "" : this.group);
+        recipe.setCategory(CraftRecipe.getCategory(this.category()));
+        for (Ingredient list : this.ingredients) {
+            recipe.addIngredient(CraftRecipe.toBukkit(list));
+        }
+        return recipe;
     }
-    CraftItemStack result = CraftItemStack.asCraftMirror(this.result);
-    CraftShapelessRecipe recipe = new CraftShapelessRecipe(result, (ShapelessRecipe) (Object) this);
-    recipe.setGroup(this.group == null ? "" : this.group);
-    recipe.setCategory(CraftRecipe.getCategory(this.category()));
-    for (Ingredient list : this.ingredients) {
-      recipe.addIngredient(CraftRecipe.toBukkit(list));
-    }
-    return recipe;
-  }
 }

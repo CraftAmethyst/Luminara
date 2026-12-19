@@ -1,5 +1,11 @@
 package org.craftamethyst.luminara.common.bridge.core.network.rcon;
 
+import java.net.SocketAddress;
+
 public interface RConConsoleSourceBridge {
-  void bridge$sendMessage(String message);
+    SocketAddress bridge$getSocketAddress();
+
+    void bridge$setSocketAddress(SocketAddress socketAddress);
+
+    void bridge$sendMessage(String message);
 }

@@ -1,0 +1,90 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/CraftChunk.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/CraftChunk.java
+@@ -52,11 +52,11 @@
+     private final ServerLevel worldServer;
+     private final int x;
+     private final int z;
+-    private static final PalettedContainer<net.minecraft.world.level.block.state.BlockState> emptyBlockIDs = new PalettedContainer<>(net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY, Blocks.AIR.defaultBlockState(), PalettedContainer.Strategy.SECTION_STATES, null); // Paper - Anti-Xray - Add preset block states
++    private static final PalettedContainer<net.minecraft.world.level.block.state.BlockState> emptyBlockIDs = new PalettedContainer<>(net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY, Blocks.AIR.defaultBlockState(), PalettedContainer.Strategy.SECTION_STATES); // Paper - Anti-Xray - Add preset block states
+     private static final byte[] emptyLight = new byte[2048];
+ 
+     public CraftChunk(net.minecraft.world.level.chunk.LevelChunk chunk) {
+-        this.worldServer = chunk.level;
++        this.worldServer = (ServerLevel) chunk.level;
+         this.x = chunk.getPos().x;
+         this.z = chunk.getPos().z;
+     }
+@@ -69,7 +69,7 @@
+ 
+     @Override
+     public World getWorld() {
+-        return this.worldServer.getWorld();
++        return ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.worldServer).bridge$getWorld();
+     }
+ 
+     public CraftWorld getCraftWorld() {
+@@ -120,7 +120,12 @@
+             this.getWorld().getChunkAt(x, z); // Transient load for this tick
+         }
+ 
+-        return getCraftWorld().getHandle().getChunkEntities(this.x, this.z); // Paper - rewrite chunk system
++        return this.worldServer.getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(
++            this.x << 4, this.worldServer.getMinBuildHeight(), this.z << 4,
++            (this.x + 1) << 4, this.worldServer.getMaxBuildHeight(), (this.z + 1) << 4
++        ), entity -> true).stream()
++            .map(entity -> ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$getBukkitEntity())
++            .toArray(Entity[]::new);
+     }
+ 
+     @Override
+@@ -142,7 +147,7 @@
+ 
+         for (BlockPos position : chunk.blockEntities.keySet()) {
+             // Paper start
+-            entities[index++] = this.worldServer.getWorld().getBlockAt(position.getX(), position.getY(), position.getZ()).getState(useSnapshot);
++            entities[index++] = this.getWorld().getBlockAt(position.getX(), position.getY(), position.getZ()).getState(useSnapshot);
+         }
+ 
+         return entities;
+@@ -159,7 +164,7 @@
+         java.util.List<BlockState> entities = new java.util.ArrayList<>();
+ 
+         for (BlockPos position : chunk.blockEntities.keySet()) {
+-            Block block = this.worldServer.getWorld().getBlockAt(position.getX(), position.getY(), position.getZ());
++            Block block = this.getWorld().getBlockAt(position.getX(), position.getY(), position.getZ());
+             if (blockPredicate.test(block)) {
+                 entities.add(block.getState(useSnapshot));
+             }
+@@ -198,7 +203,7 @@
+     @Override
+     public boolean isSlimeChunk() {
+         // 987234911L is deterimined in EntitySlime when seeing if a slime can spawn in a chunk
+-        return this.worldServer.paperConfig().entities.spawning.allChunksAreSlimeChunks || WorldgenRandom.seedSlimeChunk(this.getX(), this.getZ(), this.getWorld().getSeed(), worldServer.spigotConfig.slimeSeed).nextInt(10) == 0; // Paper
++        return WorldgenRandom.seedSlimeChunk(this.getX(), this.getZ(), this.getWorld().getSeed(), ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.worldServer).bridge$spigotConfig().slimeSeed).nextInt(10) == 0; // Paper
+     }
+ 
+     @Override
+@@ -262,7 +267,7 @@
+         Preconditions.checkArgument(biome != null, "Biome cannot be null");
+ 
+         ChunkAccess chunk = this.getHandle(ChunkStatus.BIOMES);
+-        Predicate<Holder<net.minecraft.world.level.biome.Biome>> nms = Predicates.equalTo(CraftBlock.biomeToBiomeBase(chunk.biomeRegistry, biome));
++        Predicate<Holder<net.minecraft.world.level.biome.Biome>> nms = Predicates.equalTo(CraftBlock.biomeToBiomeBase(this.worldServer.registryAccess().registryOrThrow(Registries.BIOME), biome));
+         for (LevelChunkSection section : chunk.getSections()) {
+             if (section != null && section.getBiomes().maybeHas(nms)) {
+                 return true;
+@@ -335,12 +340,12 @@
+ 
+     @Override
+     public PersistentDataContainer getPersistentDataContainer() {
+-        return this.getHandle(ChunkStatus.STRUCTURE_STARTS).persistentDataContainer;
++        return ((org.craftamethyst.luminara.common.bridge.core.world.chunk.ChunkAccessBridge) this.getHandle(ChunkStatus.STRUCTURE_STARTS)).bridge$getPersistentDataContainer();
+     }
+ 
+     @Override
+     public LoadLevel getLoadLevel() {
+-        net.minecraft.world.level.chunk.LevelChunk chunk = this.worldServer.getChunkIfLoaded(this.getX(), this.getZ());
++        net.minecraft.world.level.chunk.LevelChunk chunk = this.worldServer.getChunkSource().getChunkNow(this.getX(), this.getZ());
+         if (chunk == null) {
+             return LoadLevel.UNLOADED;
+         }

@@ -1,0 +1,22 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/generator/CraftChunkData.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/generator/CraftChunkData.java
+@@ -60,7 +60,9 @@
+ 
+     @Override
+     public Biome getBiome(int x, int y, int z) {
+-        return CraftBlock.biomeBaseToBiome(this.getHandle().biomeRegistry, this.getHandle().getNoiseBiome(x >> 2, y >> 2, z >> 2));
++        return this.getHandle().getNoiseBiome(x >> 2, y >> 2, z >> 2).unwrapKey()
++            .map(key -> org.bukkit.Registry.BIOME.get(org.bukkit.craftbukkit.v1_20_R1.util.CraftNamespacedKey.fromMinecraft(key.location())))
++            .orElse(Biome.CUSTOM);
+     }
+ 
+     @Override
+@@ -95,7 +97,7 @@
+ 
+     @Override
+     public Material getType(int x, int y, int z) {
+-        return this.getTypeId(x, y, z).getBukkitMaterial(); // Paper - optimise getType calls
++        return org.bukkit.craftbukkit.v1_20_R1.util.CraftMagicNumbers.getMaterial(this.getTypeId(x, y, z).getBlock()); // Paper - optimise getType calls
+     }
+ 
+     @Override

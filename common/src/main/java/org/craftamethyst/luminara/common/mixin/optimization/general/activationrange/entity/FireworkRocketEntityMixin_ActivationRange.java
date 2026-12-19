@@ -1,6 +1,7 @@
 package org.craftamethyst.luminara.common.mixin.optimization.general.activationrange.entity;
 
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+
 import org.bukkit.craftbukkit.v.event.CraftEventFactory;
 import org.craftamethyst.luminara.common.mixin.optimization.general.activationrange.EntityMixin_ActivationRange;
 import org.spongepowered.asm.mixin.Mixin;
@@ -8,27 +9,27 @@ import org.spongepowered.asm.mixin.Shadow;
 
 @Mixin(FireworkRocketEntity.class)
 public abstract class FireworkRocketEntityMixin_ActivationRange
-    extends EntityMixin_ActivationRange {
+        extends EntityMixin_ActivationRange {
 
-  @Shadow public int lifetime;
+    @Shadow public int lifetime;
 
-  // @formatter:off
-  @Shadow private int life;
+    // @formatter:off
+    @Shadow private int life;
 
-  @Shadow
-  protected abstract void explode();
+    @Shadow
+    protected abstract void explode();
 
-  // @formatter:on
+    // @formatter:on
 
-  @Override
-  public void inactiveTick() {
-    super.inactiveTick();
-    ++this.life;
-    if (!this.level().isClientSide && this.life > this.lifetime) {
-      if (!CraftEventFactory.callFireworkExplodeEvent((FireworkRocketEntity) (Object) this)
-          .isCancelled()) {
-        this.explode();
-      }
+    @Override
+    public void inactiveTick() {
+        super.inactiveTick();
+        ++this.life;
+        if (!this.level().isClientSide && this.life > this.lifetime) {
+            if (!CraftEventFactory.callFireworkExplodeEvent((FireworkRocketEntity) (Object) this)
+                    .isCancelled()) {
+                this.explode();
+            }
+        }
     }
-  }
 }

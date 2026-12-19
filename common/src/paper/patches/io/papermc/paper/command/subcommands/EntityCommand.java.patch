@@ -1,0 +1,20 @@
+--- a/patches/io/papermc/paper/command/subcommands/EntityCommand.java
++++ b/patches/io/papermc/paper/command/subcommands/EntityCommand.java
+@@ -109,7 +109,7 @@
+                 ChunkPos chunk = e.chunkPosition();
+                 info.left++;
+                 info.right.put(chunk, info.right.getOrDefault(chunk, 0) + 1);
+-                if (!chunkProviderServer.isPositionTicking(e) || (e instanceof net.minecraft.world.entity.Marker && !world.paperConfig().entities.markers.tick)) { // Configurable marker ticking
++                if (!chunkProviderServer.isPositionTicking(chunk.toLong())) {
+                     nonEntityTicking.merge(key, 1, Integer::sum);
+                 }
+             });
+@@ -129,7 +129,7 @@
+                         final int z = (e.getKey().z << 4) + 8;
+                         final Component message = text("  " + e.getValue() + ": " + e.getKey().x + ", " + e.getKey().z + (chunkProviderServer.isPositionTicking(e.getKey().toLong()) ? " (Ticking)" : " (Non-Ticking)"))
+                             .hoverEvent(HoverEvent.showText(text("Click to teleport to chunk", GREEN)))
+-                            .clickEvent(ClickEvent.clickEvent(ClickEvent.Action.RUN_COMMAND, "/minecraft:execute as @s in " + world.getWorld().getKey() + " run tp " + x + " " + (world.getWorld().getHighestBlockYAt(x, z, HeightMap.MOTION_BLOCKING) + 1) + " " + z));
++                            .clickEvent(ClickEvent.clickEvent(ClickEvent.Action.RUN_COMMAND, "/minecraft:execute as @s in " + bukkitWorld.getKey() + " run tp " + x + " " + (bukkitWorld.getHighestBlockYAt(x, z, HeightMap.MOTION_BLOCKING) + 1) + " " + z));
+                         sender.sendMessage(message);
+                     });
+             } else {

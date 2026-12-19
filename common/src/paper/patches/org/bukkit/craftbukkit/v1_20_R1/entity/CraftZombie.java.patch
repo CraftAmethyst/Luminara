@@ -1,0 +1,31 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftZombie.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftZombie.java
+@@ -67,8 +67,7 @@
+     @Override
+     public void setConversionTime(int time) {
+         if (time < 0) {
+-            this.getHandle().conversionTime = -1;
+-            this.getHandle().getEntityData().set(net.minecraft.world.entity.monster.Zombie.DATA_DROWNED_CONVERSION_ID, false);
++            this.stopDrowning();
+         } else {
+             this.getHandle().startUnderWaterConversion(time);
+         }
+@@ -100,7 +99,8 @@
+ 
+     @Override
+     public void stopDrowning() {
+-        getHandle().stopDrowning();
++        this.getHandle().conversionTime = -1;
++        this.getHandle().getEntityData().set(net.minecraft.world.entity.monster.Zombie.DATA_DROWNED_CONVERSION_ID, false);
+     }
+ 
+     @Override
+@@ -120,7 +120,7 @@
+ 
+     @Override
+     public void setShouldBurnInDay(boolean shouldBurnInDay) {
+-        getHandle().setShouldBurnInDay(shouldBurnInDay);
++        ((org.craftamethyst.luminara.common.bridge.core.entity.DaylightBurningEntityBridge) getHandle()).bridge$setShouldBurnInDay(shouldBurnInDay);
+     }
+ 
+     @Override

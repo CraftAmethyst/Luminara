@@ -1,0 +1,19 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftBat.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftBat.java
+@@ -35,14 +35,14 @@
+             return null;
+         }
+ 
+-        return io.papermc.paper.util.MCUtil.toLocation(this.getHandle().level(), pos);
++        return org.bukkit.craftbukkit.v1_20_R1.util.CraftLocation.toBukkit(pos, ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.getHandle().level()).bridge$getWorld());
+     }
+ 
+     @Override
+     public void setTargetLocation(org.bukkit.Location location) {
+         net.minecraft.core.BlockPos pos = null;
+         if (location != null) {
+-            pos = io.papermc.paper.util.MCUtil.toBlockPosition(location);
++            pos = org.bukkit.craftbukkit.v1_20_R1.util.CraftLocation.toBlockPosition(location);
+         }
+ 
+         this.getHandle().targetPosition = pos;

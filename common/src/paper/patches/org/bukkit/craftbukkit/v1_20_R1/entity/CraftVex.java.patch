@@ -1,0 +1,11 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftVex.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftVex.java
+@@ -22,7 +22,7 @@
+     @Override
+     public org.bukkit.entity.Mob getSummoner() {
+         net.minecraft.world.entity.Mob owner = getHandle().getOwner();
+-        return owner != null ? (org.bukkit.entity.Mob) owner.getBukkitEntity() : null;
++        return owner != null ? (org.bukkit.entity.Mob) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) owner).bridge$getBukkitEntity() : null;
+     }
+ 
+     @Override

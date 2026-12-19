@@ -1,0 +1,27 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftInventoryMerchant.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftInventoryMerchant.java
+@@ -4,6 +4,7 @@
+ import org.bukkit.inventory.Merchant;
+ import org.bukkit.inventory.MerchantInventory;
+ import org.bukkit.inventory.MerchantRecipe;
++import org.craftamethyst.luminara.common.bridge.core.item.MerchantOfferBridge;
+ 
+ public class CraftInventoryMerchant extends CraftInventory implements MerchantInventory {
+ 
+@@ -22,7 +23,7 @@
+     @Override
+     public MerchantRecipe getSelectedRecipe() {
+         net.minecraft.world.item.trading.MerchantOffer nmsRecipe = this.getInventory().getActiveOffer();
+-        return (nmsRecipe == null) ? null : nmsRecipe.asBukkit();
++        return (nmsRecipe == null) ? null : ((MerchantOfferBridge) nmsRecipe).bridge$asBukkit();
+     }
+ 
+     @Override
+@@ -32,6 +33,6 @@
+ 
+     @Override
+     public Merchant getMerchant() {
+-        return this.merchant.getCraftMerchant();
++        return new CraftMerchant(this.merchant);
+     }
+ }

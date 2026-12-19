@@ -1,0 +1,16 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/block/CraftSign.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/block/CraftSign.java
+@@ -162,7 +162,12 @@
+     @Override
+     public Side getInteractableSideFor(final double x, final double z) {
+         this.requirePlaced();
+-        return this.getSnapshot().isFacingFrontText(x, z) ? Side.FRONT : Side.BACK;
++        org.bukkit.block.data.BlockData blockData = this.getBlockData();
++        org.bukkit.block.BlockFace facing = blockData instanceof org.bukkit.block.data.Directional directional
++            ? directional.getFacing()
++            : ((org.bukkit.block.data.Rotatable) blockData).getRotation();
++        double side = (x - this.getX() - 0.5D) * facing.getModX() + (z - this.getZ() - 0.5D) * facing.getModZ();
++        return side >= 0.0D ? Side.FRONT : Side.BACK;
+     }
+     // Paper end
+ 

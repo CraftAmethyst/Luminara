@@ -1,0 +1,11 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftEvokerFangs.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftEvokerFangs.java
+@@ -24,7 +24,7 @@
+     public LivingEntity getOwner() {
+         net.minecraft.world.entity.LivingEntity owner = this.getHandle().getOwner();
+ 
+-        return (owner == null) ? null : (LivingEntity) owner.getBukkitEntity();
++        return (owner == null) ? null : (LivingEntity) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) owner).bridge$getBukkitEntity();
+     }
+ 
+     @Override

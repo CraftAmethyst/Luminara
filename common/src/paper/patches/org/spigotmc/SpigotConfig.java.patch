@@ -1,0 +1,11 @@
+--- a/patches/org/spigotmc/SpigotConfig.java
++++ b/patches/org/spigotmc/SpigotConfig.java
+@@ -80,7 +80,7 @@
+     {
+         for ( Map.Entry<String, Command> entry : SpigotConfig.commands.entrySet() )
+         {
+-            MinecraftServer.getServer().server.getCommandMap().register( entry.getKey(), "Spigot", entry.getValue() );
++            org.craftamethyst.luminara.common.mod.server.ArclightServer.get().getCommandMap().register( entry.getKey(), "Spigot", entry.getValue() );
+         }
+ 
+         /* // Paper - Replace with our own

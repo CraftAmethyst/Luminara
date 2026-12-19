@@ -1,0 +1,10 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftComplexRecipe.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftComplexRecipe.java
+@@ -28,6 +28,6 @@
+ 
+     @Override
+     public void addToCraftingManager() {
+-        MinecraftServer.getServer().getRecipeManager().addRecipe(recipe);
++        CraftRecipe.addToManager(recipe);
+     }
+ }

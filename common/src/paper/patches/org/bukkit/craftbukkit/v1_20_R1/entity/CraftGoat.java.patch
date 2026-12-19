@@ -1,0 +1,16 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftGoat.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftGoat.java
+@@ -52,7 +52,12 @@
+     // Paper start - Goat ram API
+     @Override
+     public void ram(@org.jetbrains.annotations.NotNull org.bukkit.entity.LivingEntity entity) {
+-        this.getHandle().ram(((CraftLivingEntity) entity).getHandle());
++        var brain = this.getHandle().getBrain();
++        brain.setMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.RAM_TARGET, ((CraftLivingEntity) entity).getHandle().position());
++        brain.eraseMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.RAM_COOLDOWN_TICKS);
++        brain.eraseMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.BREED_TARGET);
++        brain.eraseMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.TEMPTING_PLAYER);
++        brain.setActiveActivityIfPossible(net.minecraft.world.entity.schedule.Activity.RAM);
+     }
+     // Paper end
+ }

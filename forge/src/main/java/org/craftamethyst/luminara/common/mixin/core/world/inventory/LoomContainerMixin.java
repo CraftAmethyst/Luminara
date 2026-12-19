@@ -6,6 +6,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.LoomMenu;
+
 import org.bukkit.craftbukkit.v.inventory.CraftInventoryLoom;
 import org.bukkit.craftbukkit.v.inventory.CraftInventoryView;
 import org.craftamethyst.luminara.common.bridge.core.entity.player.PlayerEntityBridge;
@@ -20,54 +21,57 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LoomMenu.class)
 public abstract class LoomContainerMixin extends AbstractContainerMenuMixin
-    implements PosContainerBridge {
+        implements PosContainerBridge {
 
-  // @formatter:off
-  @Shadow @Final private Container inputContainer;
+    // @formatter:off
+    @Shadow @Final private Container inputContainer;
 
-  @Shadow @Final private Container outputContainer;
+    @Shadow @Final private Container outputContainer;
 
-  @Shadow @Final private ContainerLevelAccess access;
+    @Shadow @Final private ContainerLevelAccess access;
 
-  // @formatter:on
+    // @formatter:on
 
-  private CraftInventoryView bukkitEntity;
-  private Inventory playerInventory;
+    private CraftInventoryView bukkitEntity;
+    private Inventory playerInventory;
 
-  @Inject(
-      method =
-          "<init>(ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/inventory/ContainerLevelAccess;)V",
-      at = @At("RETURN"))
-  public void arclight$init(
-      int id, Inventory playerInventory, ContainerLevelAccess worldCallable, CallbackInfo ci) {
-    this.playerInventory = playerInventory;
-  }
-
-  @Inject(method = "stillValid", cancellable = true, at = @At("HEAD"))
-  public void arclight$unreachable(Player playerIn, CallbackInfoReturnable<Boolean> cir) {
-    if (!bridge$isCheckReachable()) {
-      cir.setReturnValue(true);
-    }
-  }
-
-  @Override
-  public CraftInventoryView getBukkitView() {
-    if (bukkitEntity != null) {
-      return bukkitEntity;
+    @Inject(
+            method =
+                    "<init>(ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/inventory/ContainerLevelAccess;)V",
+            at = @At("RETURN"))
+    public void arclight$init(
+            int id,
+            Inventory playerInventory,
+            ContainerLevelAccess worldCallable,
+            CallbackInfo ci) {
+        this.playerInventory = playerInventory;
     }
 
-    CraftInventoryLoom inventory =
-        new CraftInventoryLoom(this.inputContainer, this.outputContainer);
-    bukkitEntity =
-        new CraftInventoryView(
-            ((PlayerEntityBridge) this.playerInventory.player).bridge$getBukkitEntity(),
-            inventory,
-            (AbstractContainerMenu) (Object) this);
-    return bukkitEntity;
-  }
+    @Inject(method = "stillValid", cancellable = true, at = @At("HEAD"))
+    public void arclight$unreachable(Player playerIn, CallbackInfoReturnable<Boolean> cir) {
+        if (!bridge$isCheckReachable()) {
+            cir.setReturnValue(true);
+        }
+    }
 
-  @Override
-  public ContainerLevelAccess bridge$getWorldPos() {
-    return this.access;
-  }
+    @Override
+    public CraftInventoryView getBukkitView() {
+        if (bukkitEntity != null) {
+            return bukkitEntity;
+        }
+
+        CraftInventoryLoom inventory =
+                new CraftInventoryLoom(this.inputContainer, this.outputContainer);
+        bukkitEntity =
+                new CraftInventoryView(
+                        ((PlayerEntityBridge) this.playerInventory.player).bridge$getBukkitEntity(),
+                        inventory,
+                        (AbstractContainerMenu) (Object) this);
+        return bukkitEntity;
+    }
+
+    @Override
+    public ContainerLevelAccess bridge$getWorldPos() {
+        return this.access;
+    }
 }

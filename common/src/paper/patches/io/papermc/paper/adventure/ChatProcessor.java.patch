@@ -1,0 +1,219 @@
+--- a/patches/io/papermc/paper/adventure/ChatProcessor.java
++++ b/patches/io/papermc/paper/adventure/ChatProcessor.java
+@@ -23,7 +23,6 @@
+ import net.minecraft.Optionull;
+ import net.minecraft.Util;
+ import net.minecraft.core.registries.Registries;
+-import net.minecraft.network.chat.ChatDecorator;
+ import net.minecraft.network.chat.ChatType;
+ import net.minecraft.network.chat.OutgoingChatMessage;
+ import net.minecraft.network.chat.PlayerChatMessage;
+@@ -49,7 +48,7 @@
+ 
+ @DefaultQualifier(NonNull.class)
+ public final class ChatProcessor {
+-    static final ResourceKey<ChatType> PAPER_RAW = ResourceKey.create(Registries.CHAT_TYPE, new ResourceLocation(ResourceLocation.PAPER_NAMESPACE, "raw"));
++    static final ResourceKey<ChatType> PAPER_RAW = ResourceKey.create(Registries.CHAT_TYPE, new ResourceLocation("paper", "raw"));
+     static final String DEFAULT_LEGACY_FORMAT = "<%1$s> %2$s"; // copied from PlayerChatEvent/AsyncPlayerChatEvent
+     final MinecraftServer server;
+     final ServerPlayer player;
+@@ -58,6 +57,7 @@
+     final String craftbukkit$originalMessage;
+     final Component paper$originalMessage;
+     final OutgoingChatMessage outgoing;
++    final ChatDecorationProcessor.Result paper$decorationResult;
+ 
+     static final int MESSAGE_CHANGED = 1;
+     static final int FORMAT_CHANGED = 2;
+@@ -77,9 +77,18 @@
+         If unsigned content is present, it will be the same as `this.legacyMessage.signedContent().previewResult().component()`.
+          */
+         this.message = message;
++        ChatDecorationProcessor.Result decorationResult =
++            ((org.craftamethyst.luminara.common.bridge.core.network.PlayerChatMessageBridge) (Object) message)
++                .bridge$getPaperDecorationResult();
++        if (decorationResult == null) {
++            net.minecraft.network.chat.Component component = message.unsignedContent();
++            if (component == null) component = message.decoratedContent();
++            decorationResult = new ChatDecorationProcessor.ModernResult(component, true, false);
++        }
++        this.paper$decorationResult = decorationResult;
+         this.async = async;
+-        if (this.message.requireResult().modernized()) {
+-            this.craftbukkit$originalMessage = this.message.requireResult().message().legacyMessage();
++        if (this.paper$decorationResult.modernized()) {
++            this.craftbukkit$originalMessage = this.paper$decorationResult.message().legacyMessage();
+         } else {
+             this.craftbukkit$originalMessage = message.signedContent();
+         }
+@@ -88,7 +97,7 @@
+         Even if the legacy preview event modified the format, and the client signed the formatted message, this should
+         still just be the message component.
+          */
+-        this.paper$originalMessage = this.message.requireResult().message().component();
++        this.paper$originalMessage = this.paper$decorationResult.message().component();
+         this.outgoing = OutgoingChatMessage.create(this.message);
+     }
+ 
+@@ -97,7 +106,7 @@
+         final boolean listenersOnAsyncEvent = canYouHearMe(AsyncPlayerChatEvent.getHandlerList());
+         final boolean listenersOnSyncEvent = canYouHearMe(PlayerChatEvent.getHandlerList());
+         if (listenersOnAsyncEvent || listenersOnSyncEvent) {
+-            final CraftPlayer player = this.player.getBukkitEntity();
++            final CraftPlayer player = ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerEntityBridge) this.player).bridge$getBukkitEntity();
+             final AsyncPlayerChatEvent ae = new AsyncPlayerChatEvent(this.async, player, this.craftbukkit$originalMessage, new LazyPlayerSet(this.server));
+             this.post(ae);
+             if (listenersOnSyncEvent) {
+@@ -133,7 +142,7 @@
+                 defaultRenderer(),
+                 new LazyChatAudienceSet(this.server),
+                 this.paper$originalMessage,
+-                this.player.getBukkitEntity(),
++                ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerEntityBridge) this.player).bridge$getBukkitEntity(),
+                 false
+             );
+         }
+@@ -142,7 +151,7 @@
+     private ChatRenderer modernRenderer(final String format) {
+         if (this.flags.get(FORMAT_CHANGED)) {
+             return legacyRenderer(format);
+-        } else if (this.message.requireResult() instanceof ChatDecorator.LegacyResult legacyResult) {
++        } else if (this.paper$decorationResult instanceof ChatDecorationProcessor.LegacyResult legacyResult) {
+             return legacyRenderer(legacyResult.format());
+         } else {
+             return defaultRenderer();
+@@ -152,7 +161,7 @@
+     private Component modernMessage(final String legacyMessage) {
+         if (this.flags.get(MESSAGE_CHANGED)) {
+             return legacySection().deserialize(legacyMessage);
+-        } else if (this.message.unsignedContent() == null && this.message.requireResult() instanceof ChatDecorator.LegacyResult legacyResult) {
++        } else if (this.message.unsignedContent() == null && this.paper$decorationResult instanceof ChatDecorationProcessor.LegacyResult legacyResult) {
+             return legacyResult.message().component();
+         } else {
+             return this.paper$originalMessage;
+@@ -160,7 +169,7 @@
+     }
+ 
+     private void readLegacyModifications(final String message, final String format, final Player playerSender) {
+-        if (this.message.requireResult() instanceof ChatDecorator.LegacyResult result) {
++        if (this.paper$decorationResult instanceof ChatDecorationProcessor.LegacyResult result) {
+             if (this.message.unsignedContent() != null && !result.modernized()) {
+                 this.flags.set(MESSAGE_CHANGED, !message.equals(result.message().legacyMessage()));
+             } else {
+@@ -171,11 +180,11 @@
+             this.flags.set(MESSAGE_CHANGED, !message.equals(this.craftbukkit$originalMessage));
+             this.flags.set(FORMAT_CHANGED, !format.equals(DEFAULT_LEGACY_FORMAT));
+         }
+-        this.flags.set(SENDER_CHANGED, playerSender != this.player.getBukkitEntity());
++        this.flags.set(SENDER_CHANGED, playerSender != ((org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerEntityBridge) this.player).bridge$getBukkitEntity());
+     }
+ 
+     private void processModern(final ChatRenderer renderer, final Set<Audience> viewers, final Component message, final Player player, final boolean cancelled) {
+-        final PlayerChatMessage.AdventureView signedMessage = this.message.adventureView();
++        final net.kyori.adventure.chat.SignedMessage signedMessage = ((org.craftamethyst.luminara.common.bridge.core.network.PlayerChatMessageBridge) (Object) this.message).bridge$asAdventureSignedMessage();
+         final AsyncChatEvent ae = new AsyncChatEvent(this.async, player, viewers, renderer, message, this.paper$originalMessage, signedMessage);
+         ae.setCancelled(cancelled); // propagate cancelled state
+         this.post(ae);
+@@ -200,7 +209,7 @@
+ 
+     private void readModernModifications(final AbstractChatEvent chatEvent, final ChatRenderer originalRenderer) {
+         if (this.message.unsignedContent() != null) {
+-            this.flags.set(MESSAGE_CHANGED, !chatEvent.message().equals(this.message.requireResult().message().component()));
++            this.flags.set(MESSAGE_CHANGED, !chatEvent.message().equals(this.paper$decorationResult.message().component()));
+         } else {
+             this.flags.set(MESSAGE_CHANGED, !chatEvent.message().equals(this.paper$originalMessage));
+         }
+@@ -260,17 +269,17 @@
+     final class ServerOutgoingChat implements OutgoingChat {
+         @Override
+         public void sendFormatChangedViewerAware(CraftPlayer player, Component displayName, Component message, ChatRenderer renderer, Set<Audience> viewers, ChatType.Bound chatType) {
+-            ChatProcessor.this.server.getPlayerList().broadcastChatMessage(ChatProcessor.this.message, ChatProcessor.this.player, chatType, viewer -> PaperAdventure.asVanilla(renderer.render(player, displayName, message, viewer)));
++            ((org.craftamethyst.luminara.common.bridge.core.server.management.PlayerListPaperBridge) ChatProcessor.this.server.getPlayerList()).bridge$broadcastChatMessage(ChatProcessor.this.message, ChatProcessor.this.player, chatType, viewer -> PaperAdventure.asVanilla(renderer.render(player, displayName, message, viewer)));
+         }
+ 
+         @Override
+         public void sendMessageChanged(CraftPlayer player, net.minecraft.network.chat.Component renderedMessage, Set<Audience> viewers, ChatType.Bound chatType) {
+-            ChatProcessor.this.server.getPlayerList().broadcastChatMessage(ChatProcessor.this.message.withUnsignedContent(renderedMessage), ChatProcessor.this.player, chatType);
++            ((org.craftamethyst.luminara.common.bridge.core.server.management.PlayerListPaperBridge) ChatProcessor.this.server.getPlayerList()).bridge$broadcastChatMessage(ChatProcessor.this.message.withUnsignedContent(renderedMessage), ChatProcessor.this.player, chatType, null);
+         }
+ 
+         @Override
+         public void sendOriginal(CraftPlayer player, Set<Audience> viewers, ChatType.Bound chatType) {
+-            ChatProcessor.this.server.getPlayerList().broadcastChatMessage(ChatProcessor.this.message, ChatProcessor.this.player, chatType);
++            ((org.craftamethyst.luminara.common.bridge.core.server.management.PlayerListPaperBridge) ChatProcessor.this.server.getPlayerList()).bridge$broadcastChatMessage(ChatProcessor.this.message, ChatProcessor.this.player, chatType, null);
+         }
+     }
+ 
+@@ -297,7 +306,7 @@
+                 } else {
+                     final net.minecraft.network.chat.@Nullable Component unsigned = Optionull.map(msgFunction, f -> f.apply(viewer));
+                     final PlayerChatMessage msg = unsigned == null ? ChatProcessor.this.message : ChatProcessor.this.message.withUnsignedContent(unsigned);
+-                    viewer.sendMessage(msg.adventureView(), this.adventure(chatType));
++                    viewer.sendMessage(((org.craftamethyst.luminara.common.bridge.core.network.PlayerChatMessageBridge) (Object) msg).bridge$asAdventureSignedMessage(), this.adventure(chatType));
+                 }
+             }
+         }
+@@ -345,7 +354,9 @@
+             if (viewer instanceof ConsoleCommandSender) {
+                 this.sendToServer(chatType, msgFunction);
+             } else if (viewer instanceof CraftPlayer craftPlayer) {
+-                craftPlayer.getHandle().sendChatMessage(ChatProcessor.this.outgoing, ChatProcessor.this.player.shouldFilterMessageTo(craftPlayer.getHandle()), chatType, Optionull.map(msgFunction, f -> f.apply(viewer)));
++                net.minecraft.network.chat.PlayerChatMessage outgoing = ChatProcessor.this.message;
++                if (msgFunction != null) outgoing = outgoing.withUnsignedContent(msgFunction.apply(viewer));
++                craftPlayer.getHandle().sendChatMessage(OutgoingChatMessage.create(outgoing), ChatProcessor.this.player.shouldFilterMessageTo(craftPlayer.getHandle()), chatType);
+             } else if (viewer instanceof ForwardingAudience.Single single) {
+                 this.sendNative(single.audience(), chatType, msgFunction);
+             } else {
+@@ -354,8 +365,9 @@
+         }
+ 
+         private void sendToServer(final ChatType.Bound chatType, final @Nullable Function<Audience, net.minecraft.network.chat.Component> msgFunction) {
+-            final PlayerChatMessage toConsoleMessage = msgFunction == null ? ChatProcessor.this.message : ChatProcessor.this.message.withUnsignedContent(msgFunction.apply(ChatProcessor.this.server.console));
+-            ChatProcessor.this.server.logChatMessage(toConsoleMessage.decoratedContent(), chatType, ChatProcessor.this.server.getPlayerList().verifyChatTrusted(toConsoleMessage) ? null : "Not Secure");
++            final PlayerChatMessage toConsoleMessage = msgFunction == null ? ChatProcessor.this.message : ChatProcessor.this.message.withUnsignedContent(msgFunction.apply(org.bukkit.Bukkit.getConsoleSender()));
++            boolean trusted = ((org.craftamethyst.luminara.common.bridge.core.server.management.PlayerListPaperBridge) ChatProcessor.this.server.getPlayerList()).bridge$verifyChatTrusted(toConsoleMessage, ChatProcessor.this.player);
++            ChatProcessor.this.server.logChatMessage(toConsoleMessage.decoratedContent(), chatType, trusted ? null : "Not Secure");
+         }
+     }
+ 
+@@ -364,19 +376,19 @@
+             return new LazyChatAudienceSet(this.server);
+         }
+         final HashSet<Audience> viewers = new HashSet<>(recipients);
+-        viewers.add(this.server.console);
++        viewers.add(org.bukkit.Bukkit.getConsoleSender());
+         return viewers;
+     }
+ 
+     static String legacyDisplayName(final CraftPlayer player) {
+-        if (((org.bukkit.craftbukkit.v1_20_R1.CraftWorld) player.getWorld()).getHandle().paperConfig().scoreboards.useVanillaWorldScoreboardNameColoring) {
++        if (((org.craftamethyst.luminara.common.bridge.core.server.level.ServerLevelBridge) (((org.bukkit.craftbukkit.v1_20_R1.CraftWorld) player.getWorld()).getHandle())).bridge$getPaperConfig().scoreboards.useVanillaWorldScoreboardNameColoring) {
+             return legacySection().serialize(player.teamDisplayName()) + ChatFormatting.RESET;
+         }
+         return player.getDisplayName();
+     }
+ 
+     static Component displayName(final CraftPlayer player) {
+-        if (((CraftWorld) player.getWorld()).getHandle().paperConfig().scoreboards.useVanillaWorldScoreboardNameColoring) {
++        if (((org.craftamethyst.luminara.common.bridge.core.server.level.ServerLevelBridge) (((CraftWorld) player.getWorld()).getHandle())).bridge$getPaperConfig().scoreboards.useVanillaWorldScoreboardNameColoring) {
+             return player.teamDisplayName();
+         }
+         return player.displayName();
+@@ -399,7 +411,7 @@
+ 
+     private void queueIfAsyncOrRunImmediately(final Waitable<Void> waitable) {
+         if (this.async) {
+-            this.server.processQueue.add(waitable);
++            ((org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) this.server).bridge$queuedProcess(waitable);
+         } else {
+             waitable.run();
+         }
+@@ -413,7 +425,7 @@
+     }
+ 
+     private void post(final Event event) {
+-        this.server.server.getPluginManager().callEvent(event);
++        org.bukkit.Bukkit.getPluginManager().callEvent(event);
+     }
+ 
+     static boolean canYouHearMe(final HandlerList handlers) {

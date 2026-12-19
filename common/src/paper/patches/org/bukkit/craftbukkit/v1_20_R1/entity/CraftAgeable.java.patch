@@ -1,0 +1,17 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftAgeable.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftAgeable.java
+@@ -21,12 +21,12 @@
+ 
+     @Override
+     public void setAgeLock(boolean lock) {
+-        this.getHandle().ageLocked = lock;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.AgeableEntityBridge) this.getHandle()).bridge$setAgeLocked(lock);
+     }
+ 
+     @Override
+     public boolean getAgeLock() {
+-        return this.getHandle().ageLocked;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.AgeableEntityBridge) this.getHandle()).bridge$isAgeLocked();
+     }
+ 
+     @Override

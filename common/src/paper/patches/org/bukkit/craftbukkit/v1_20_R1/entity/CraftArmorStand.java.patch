@@ -1,0 +1,40 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftArmorStand.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftArmorStand.java
+@@ -233,18 +233,18 @@
+     // Paper start
+     @Override
+     public boolean canMove() {
+-        return getHandle().canMove;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.PaperArmorStandBridge) this.getHandle()).bridge$canMove();
+     }
+ 
+     @Override
+     public void setCanMove(boolean move) {
+-        getHandle().canMove = move;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.PaperArmorStandBridge) this.getHandle()).bridge$setCanMove(move);
+     }
+ 
+     @Override
+     public ItemStack getItem(org.bukkit.inventory.EquipmentSlot slot) {
+         com.google.common.base.Preconditions.checkNotNull(slot, "slot");
+-        return getHandle().getItemBySlot(org.bukkit.craftbukkit.v1_20_R1.CraftEquipmentSlot.getNMS(slot)).asBukkitMirror();
++        return org.bukkit.craftbukkit.v1_20_R1.inventory.CraftItemStack.asCraftMirror(getHandle().getItemBySlot(org.bukkit.craftbukkit.v1_20_R1.CraftEquipmentSlot.getNMS(slot)));
+     }
+ 
+     @Override
+@@ -384,13 +384,12 @@
+ 
+     @Override
+     public boolean canTick() {
+-        return this.getHandle().canTick;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.PaperArmorStandBridge) this.getHandle()).bridge$canTick();
+     }
+ 
+     @Override
+     public void setCanTick(final boolean tick) {
+-        this.getHandle().canTick = tick;
+-        this.getHandle().canTickSetByAPI = true;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.PaperArmorStandBridge) this.getHandle()).bridge$setCanTick(tick);
+     }
+     // Paper end
+ }

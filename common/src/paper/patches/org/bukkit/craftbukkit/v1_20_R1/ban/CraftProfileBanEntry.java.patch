@@ -1,0 +1,11 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/ban/CraftProfileBanEntry.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/ban/CraftProfileBanEntry.java
+@@ -34,7 +34,7 @@
+ 
+     @Override
+     public com.destroystokyo.paper.profile.PlayerProfile getBanTarget() { // Paper
+-        return new com.destroystokyo.paper.profile.CraftPlayerProfile(this.profile); // Paper
++        return org.bukkit.craftbukkit.v1_20_R1.profile.CraftPlayerProfile.asBukkitCopy(this.profile); // Paper
+     }
+ 
+     @Override

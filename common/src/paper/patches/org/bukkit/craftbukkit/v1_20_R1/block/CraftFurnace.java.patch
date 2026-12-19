@@ -1,0 +1,85 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/block/CraftFurnace.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/block/CraftFurnace.java
+@@ -5,6 +5,9 @@
+ import net.minecraft.resources.ResourceLocation;
+ import net.minecraft.world.level.block.AbstractFurnaceBlock;
+ import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
++import net.minecraft.world.item.crafting.AbstractCookingRecipe;
++import net.minecraft.world.item.crafting.RecipeType;
++import org.craftamethyst.luminara.common.bridge.core.tileentity.AbstractFurnaceTileEntityBridge;
+ import org.bukkit.Bukkit;
+ import org.bukkit.World;
+ import org.bukkit.block.Furnace;
+@@ -69,7 +72,7 @@
+     @Override
+     public Map<CookingRecipe<?>, Integer> getRecipesUsed() {
+         ImmutableMap.Builder<CookingRecipe<?>, Integer> recipesUsed = ImmutableMap.builder();
+-        for (Map.Entry<ResourceLocation, Integer> entrySet : this.getSnapshot().getRecipesUsed().object2IntEntrySet()) {
++        for (Map.Entry<ResourceLocation, Integer> entrySet : ((AbstractFurnaceTileEntityBridge) this.getSnapshot()).bridge$getRecipesUsed().object2IntEntrySet()) {
+             Recipe recipe = Bukkit.getRecipe(CraftNamespacedKey.fromMinecraft(entrySet.getKey()));
+             if (recipe instanceof CookingRecipe<?> cookingRecipe) {
+                 recipesUsed.put(cookingRecipe, entrySet.getValue());
+@@ -80,9 +83,18 @@
+     }
+ 
+     // Paper start - cook speed multiplier API
++    private int getTotalCookTime(AbstractFurnaceBlockEntity furnace, double multiplier) {
++        net.minecraft.world.level.Level world = this.isPlaced() ? this.world.getHandle() : null;
++        @SuppressWarnings("unchecked")
++        RecipeType<AbstractCookingRecipe> type = (RecipeType<AbstractCookingRecipe>) ((AbstractFurnaceTileEntityBridge) furnace).bridge$getRecipeType();
++        int cookTime = world == null ? AbstractFurnaceBlockEntity.BURN_TIME_STANDARD
++            : world.getRecipeManager().getRecipeFor(type, furnace, world).map(AbstractCookingRecipe::getCookingTime).orElse(AbstractFurnaceBlockEntity.BURN_TIME_STANDARD);
++        return (int) Math.ceil(cookTime / multiplier);
++    }
++
+     @Override
+     public double getCookSpeedMultiplier() {
+-        return this.getSnapshot().cookSpeedMultiplier;
++        return ((AbstractFurnaceTileEntityBridge) this.getSnapshot()).bridge$getCookSpeedMultiplier();
+     }
+ 
+     @Override
+@@ -90,35 +102,35 @@
+         com.google.common.base.Preconditions.checkArgument(multiplier >= 0, "Furnace speed multiplier cannot be negative");
+         com.google.common.base.Preconditions.checkArgument(multiplier <= 200, "Furnace speed multiplier cannot more than 200");
+         T snapshot = this.getSnapshot();
+-        snapshot.cookSpeedMultiplier = multiplier;
+-        snapshot.cookingTotalTime = AbstractFurnaceBlockEntity.getTotalCookTime(this.isPlaced() ? this.world.getHandle() : null, snapshot.recipeType, snapshot, snapshot.cookSpeedMultiplier); // Update the snapshot's current total cook time to scale with the newly set multiplier
++        ((AbstractFurnaceTileEntityBridge) snapshot).bridge$setCookSpeedMultiplier(multiplier);
++        snapshot.cookingTotalTime = this.getTotalCookTime(snapshot, multiplier); // Update the snapshot's current total cook time to scale with the newly set multiplier
+     }
+ 
+     @Override
+     public int getRecipeUsedCount(org.bukkit.NamespacedKey furnaceRecipe) {
+-        return this.getSnapshot().getRecipesUsed().getInt(org.bukkit.craftbukkit.v1_20_R1.util.CraftNamespacedKey.toMinecraft(furnaceRecipe));
++        return ((AbstractFurnaceTileEntityBridge) this.getSnapshot()).bridge$getRecipesUsed().getInt(org.bukkit.craftbukkit.v1_20_R1.util.CraftNamespacedKey.toMinecraft(furnaceRecipe));
+     }
+ 
+     @Override
+     public boolean hasRecipeUsedCount(org.bukkit.NamespacedKey furnaceRecipe) {
+-        return this.getSnapshot().getRecipesUsed().containsKey(org.bukkit.craftbukkit.v1_20_R1.util.CraftNamespacedKey.toMinecraft(furnaceRecipe));
++        return ((AbstractFurnaceTileEntityBridge) this.getSnapshot()).bridge$getRecipesUsed().containsKey(org.bukkit.craftbukkit.v1_20_R1.util.CraftNamespacedKey.toMinecraft(furnaceRecipe));
+     }
+ 
+     @Override
+     public void setRecipeUsedCount(org.bukkit.inventory.CookingRecipe<?> furnaceRecipe, int count) {
+         final net.minecraft.resources.ResourceLocation location = org.bukkit.craftbukkit.v1_20_R1.util.CraftNamespacedKey.toMinecraft(furnaceRecipe.getKey());
+-        java.util.Optional<? extends net.minecraft.world.item.crafting.Recipe<?>> nmsRecipe = (this.isPlaced() ? this.world.getHandle().getRecipeManager() : net.minecraft.server.MinecraftServer.getServer().getRecipeManager()).byKey(location);
++        java.util.Optional<? extends net.minecraft.world.item.crafting.Recipe<?>> nmsRecipe = (this.isPlaced() ? this.world.getHandle().getRecipeManager() : org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer().getRecipeManager()).byKey(location);
+         com.google.common.base.Preconditions.checkArgument(nmsRecipe.isPresent() && nmsRecipe.get() instanceof net.minecraft.world.item.crafting.AbstractCookingRecipe, furnaceRecipe.getKey() + " is not recognized as a valid and registered furnace recipe");
+         if (count > 0) {
+-            this.getSnapshot().getRecipesUsed().put(location, count);
++            ((AbstractFurnaceTileEntityBridge) this.getSnapshot()).bridge$getRecipesUsed().put(location, count);
+         } else {
+-            this.getSnapshot().getRecipesUsed().removeInt(location);
++            ((AbstractFurnaceTileEntityBridge) this.getSnapshot()).bridge$getRecipesUsed().removeInt(location);
+         }
+     }
+ 
+     @Override
+     public void setRecipesUsed(java.util.Map<org.bukkit.inventory.CookingRecipe<?>, Integer> recipesUsed) {
+-        this.getSnapshot().getRecipesUsed().clear();
++        ((AbstractFurnaceTileEntityBridge) this.getSnapshot()).bridge$getRecipesUsed().clear();
+         recipesUsed.forEach((recipe, integer) -> {
+             if (integer != null) {
+                 this.setRecipeUsedCount(recipe, integer);

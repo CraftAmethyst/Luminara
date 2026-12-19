@@ -1,0 +1,17 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftAbstractSkeleton.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftAbstractSkeleton.java
+@@ -23,12 +23,12 @@
+     // Paper start
+     @Override
+     public boolean shouldBurnInDay() {
+-        return getHandle().shouldBurnInDay();
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.DaylightBurningEntityBridge) getHandle()).bridge$shouldBurnInDay();
+     }
+ 
+     @Override
+     public void setShouldBurnInDay(boolean shouldBurnInDay) {
+-        getHandle().setShouldBurnInDay(shouldBurnInDay);
++        ((org.craftamethyst.luminara.common.bridge.core.entity.DaylightBurningEntityBridge) getHandle()).bridge$setShouldBurnInDay(shouldBurnInDay);
+     }
+     // Paper end
+ }

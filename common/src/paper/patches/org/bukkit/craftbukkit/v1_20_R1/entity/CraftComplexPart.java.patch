@@ -1,0 +1,11 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftComplexPart.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftComplexPart.java
+@@ -14,7 +14,7 @@
+ 
+     @Override
+     public ComplexLivingEntity getParent() {
+-        return (ComplexLivingEntity) ((EnderDragon) this.getHandle().parentMob).getBukkitEntity();
++        return (ComplexLivingEntity) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) ((EnderDragon) this.getHandle().parentMob)).bridge$getBukkitEntity();
+     }
+ 
+     @Override

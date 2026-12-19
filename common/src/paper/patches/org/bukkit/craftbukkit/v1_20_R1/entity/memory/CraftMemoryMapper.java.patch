@@ -1,0 +1,11 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/memory/CraftMemoryMapper.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/memory/CraftMemoryMapper.java
+@@ -47,7 +47,7 @@
+     }
+ 
+     public static Location fromNms(GlobalPos globalPos) {
+-        return new org.bukkit.Location(((CraftServer) Bukkit.getServer()).getServer().getLevel(globalPos.dimension()).getWorld(), globalPos.pos().getX(), globalPos.pos().getY(), globalPos.pos().getZ());
++        return new org.bukkit.Location(((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) ((CraftServer) Bukkit.getServer()).getServer().getLevel(globalPos.dimension())).bridge$getWorld(), globalPos.pos().getX(), globalPos.pos().getY(), globalPos.pos().getZ());
+     }
+ 
+     public static GlobalPos toNms(Location location) {

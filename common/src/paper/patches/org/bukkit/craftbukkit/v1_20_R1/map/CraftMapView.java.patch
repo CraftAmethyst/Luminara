@@ -1,0 +1,40 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/map/CraftMapView.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/map/CraftMapView.java
+@@ -32,7 +32,7 @@
+ 
+     @Override
+     public int getId() {
+-        String text = worldMap.id;
++        String text = ((org.craftamethyst.luminara.common.bridge.core.world.storage.MapDataBridge) worldMap).bridge$getId();
+         Preconditions.checkState(text.startsWith("map_"), "Map has a invalid ID");
+         try {
+             return Integer.parseInt(text.substring("map_".length()));
+@@ -59,14 +59,15 @@
+     @Override
+     public World getWorld() {
+         ResourceKey<net.minecraft.world.level.Level> dimension = worldMap.dimension;
+-        ServerLevel world = MinecraftServer.getServer().getLevel(dimension);
++        ServerLevel world = org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer().getLevel(dimension);
+ 
+         if (world != null) {
+-            return world.getWorld();
++            return ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$getWorld();
+         }
+ 
+-        if (worldMap.uniqueId != null) {
+-            return Bukkit.getServer().getWorld(worldMap.uniqueId);
++        java.util.UUID uniqueId = ((org.craftamethyst.luminara.common.bridge.core.world.storage.MapDataBridge) worldMap).bridge$getUniqueId();
++        if (uniqueId != null) {
++            return Bukkit.getServer().getWorld(uniqueId);
+         }
+         return null;
+     }
+@@ -74,7 +75,7 @@
+     @Override
+     public void setWorld(World world) {
+         worldMap.dimension = ((CraftWorld) world).getHandle().dimension();
+-        worldMap.uniqueId = world.getUID();
++        ((org.craftamethyst.luminara.common.bridge.core.world.storage.MapDataBridge) worldMap).bridge$setUniqueId(world.getUID());
+     }
+ 
+     @Override

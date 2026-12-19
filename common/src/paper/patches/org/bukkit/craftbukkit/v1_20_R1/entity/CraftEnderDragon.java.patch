@@ -1,0 +1,32 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftEnderDragon.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftEnderDragon.java
+@@ -24,7 +24,7 @@
+         Builder<ComplexEntityPart> builder = ImmutableSet.builder();
+ 
+         for (EnderDragonPart part : this.getHandle().subEntities) {
+-            builder.add((ComplexEntityPart) part.getBukkitEntity());
++            builder.add((ComplexEntityPart) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) part).bridge$getBukkitEntity());
+         }
+ 
+         return builder.build();
+@@ -77,17 +77,17 @@
+     // Paper start
+     @Override
+     public org.bukkit.Location getPodium() {
+-        net.minecraft.core.BlockPos blockPosOrigin = this.getHandle().getPodium();
++        net.minecraft.core.BlockPos blockPosOrigin = ((org.craftamethyst.luminara.common.bridge.core.entity.PaperDragonBridge) this.getHandle()).bridge$getPodium();
+         return new org.bukkit.Location(getWorld(), blockPosOrigin.getX(), blockPosOrigin.getY(), blockPosOrigin.getZ());
+     }
+ 
+     @Override
+     public void setPodium(org.bukkit.Location location) {
+         if (location == null) {
+-            this.getHandle().setPodium(null);
++            ((org.craftamethyst.luminara.common.bridge.core.entity.PaperDragonBridge) this.getHandle()).bridge$setPodium(null);
+         } else {
+             org.apache.commons.lang.Validate.isTrue(location.getWorld() == null || location.getWorld().equals(getWorld()), "You cannot set a podium in a different world to where the dragon is");
+-            this.getHandle().setPodium(io.papermc.paper.util.MCUtil.toBlockPos(location));
++            ((org.craftamethyst.luminara.common.bridge.core.entity.PaperDragonBridge) this.getHandle()).bridge$setPodium(org.bukkit.craftbukkit.v1_20_R1.util.CraftLocation.toBlockPosition(location));
+         }
+     }
+     // Paper end

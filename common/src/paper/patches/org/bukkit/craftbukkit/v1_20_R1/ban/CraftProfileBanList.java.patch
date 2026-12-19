@@ -1,0 +1,15 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/ban/CraftProfileBanList.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/ban/CraftProfileBanList.java
+@@ -209,10 +209,10 @@
+     }
+ 
+     static GameProfile getProfileByUUID(UUID uuid) {
+-        return (MinecraftServer.getServer() != null) ? MinecraftServer.getServer().getProfileCache().get(uuid).orElse(null) : null;
++        return (org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer() != null) ? org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer().getProfileCache().get(uuid).orElse(null) : null;
+     }
+ 
+     static GameProfile getProfileByName(String name) {
+-        return (MinecraftServer.getServer() != null) ? MinecraftServer.getServer().getProfileCache().get(name).orElse(null) : null;
++        return (org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer() != null) ? org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer().getProfileCache().get(name).orElse(null) : null;
+     }
+ }

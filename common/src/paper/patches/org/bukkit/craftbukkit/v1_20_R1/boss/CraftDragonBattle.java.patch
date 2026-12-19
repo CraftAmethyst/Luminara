@@ -1,0 +1,88 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/boss/CraftDragonBattle.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/boss/CraftDragonBattle.java
+@@ -30,7 +30,7 @@
+     @Override
+     public EnderDragon getEnderDragon() {
+         Entity entity = handle.level.getEntity(handle.dragonUUID);
+-        return (entity != null) ? (EnderDragon) entity.getBukkitEntity() : null;
++        return (entity != null) ? (EnderDragon) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$getBukkitEntity() : null;
+     }
+ 
+     @Override
+@@ -44,7 +44,7 @@
+             return null;
+         }
+ 
+-        return CraftLocation.toBukkit(this.handle.portalLocation, this.handle.level.getWorld());
++        return CraftLocation.toBukkit(this.handle.portalLocation, ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.handle.level).bridge$getWorld());
+     }
+ 
+     @Override
+@@ -88,7 +88,8 @@
+                 return !((CraftWorld) world).getHandle().equals(handle.level);
+             });
+ 
+-            return this.handle.respawnDragon(list.stream().map(enderCrystal -> ((CraftEnderCrystal) enderCrystal).getHandle()).collect(Collectors.toList()));
++            this.handle.respawnDragon(list.stream().map(enderCrystal -> ((CraftEnderCrystal) enderCrystal).getHandle()).collect(Collectors.toList()));
++            return true;
+         }
+         return false;
+     }
+@@ -135,29 +136,31 @@
+     // Paper start
+     @Override
+     public int getGatewayCount() {
+-        return EndDragonFight.GATEWAY_COUNT - this.handle.gateways.size();
++        return EndDragonFight.GATEWAY_COUNT - ((org.craftamethyst.luminara.common.bridge.core.world.level.dimension.end.EndDragonFightBridge) this.handle).bridge$getRemainingGatewayCount();
+     }
+ 
+     @Override
+     public boolean spawnNewGateway() {
+-        return this.handle.spawnNewGatewayIfPossible();
++        return ((org.craftamethyst.luminara.common.bridge.core.world.level.dimension.end.EndDragonFightBridge) this.handle).bridge$spawnNewGatewayIfPossible();
+     }
+ 
+     @Override
+     public void spawnNewGateway(final io.papermc.paper.math.Position position) {
+-        this.handle.spawnNewGateway(io.papermc.paper.util.MCUtil.toBlockPos(position));
++        net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(position.x(), position.y(), position.z());
++        net.minecraft.server.level.ServerLevel level = this.handle.level;
++        level.levelEvent(3000, pos, 0);
++        level.registryAccess().registry(net.minecraft.core.registries.Registries.CONFIGURED_FEATURE)
++            .flatMap(registry -> registry.getHolder(net.minecraft.data.worldgen.features.EndFeatures.END_GATEWAY_DELAYED))
++            .ifPresent(feature -> feature.value().place(level, level.getChunkSource().getGenerator(), net.minecraft.util.RandomSource.create(), pos));
+     }
+ 
+     @Override
+     public java.util.List<org.bukkit.entity.EnderCrystal> getRespawnCrystals() {
+-        if (this.handle.respawnCrystals == null) {
+-            return java.util.Collections.emptyList();
+-        }
+-
++        if (this.handle.respawnCrystals == null) return java.util.Collections.emptyList();
+         final java.util.List<org.bukkit.entity.EnderCrystal> enderCrystals = new java.util.ArrayList<>();
+         for (final net.minecraft.world.entity.boss.enderdragon.EndCrystal endCrystal : this.handle.respawnCrystals) {
+-            if (!endCrystal.isRemoved() && endCrystal.isAlive() && endCrystal.valid) {
+-                enderCrystals.add(((org.bukkit.entity.EnderCrystal) endCrystal.getBukkitEntity()));
++            if (!endCrystal.isRemoved() && endCrystal.isAlive()) {
++                enderCrystals.add((org.bukkit.entity.EnderCrystal) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) endCrystal).bridge$getBukkitEntity());
+             }
+         }
+         return java.util.Collections.unmodifiableList(enderCrystals);
+@@ -166,12 +169,13 @@
+     @Override
+     public java.util.List<org.bukkit.entity.EnderCrystal> getHealingCrystals() {
+         final java.util.List<org.bukkit.entity.EnderCrystal> enderCrystals = new java.util.ArrayList<>();
+-        for (final net.minecraft.world.entity.boss.enderdragon.EndCrystal endCrystal : this.handle.getSpikeCrystals()) {
+-            if (!endCrystal.isRemoved() && endCrystal.isAlive() && endCrystal.valid) {
+-                enderCrystals.add(((org.bukkit.entity.EnderCrystal) endCrystal.getBukkitEntity()));
++        for (final net.minecraft.world.entity.boss.enderdragon.EndCrystal endCrystal : ((org.craftamethyst.luminara.common.bridge.core.world.level.dimension.end.EndDragonFightBridge) this.handle).bridge$getSpikeCrystals()) {
++            if (!endCrystal.isRemoved() && endCrystal.isAlive()) {
++                enderCrystals.add((org.bukkit.entity.EnderCrystal) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) endCrystal).bridge$getBukkitEntity());
+             }
+         }
+         return java.util.Collections.unmodifiableList(enderCrystals);
+     }
+     // Paper end
+ }
++

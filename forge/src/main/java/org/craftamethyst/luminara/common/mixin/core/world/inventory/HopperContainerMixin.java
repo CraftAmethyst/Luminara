@@ -5,6 +5,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.HopperMenu;
+
 import org.bukkit.craftbukkit.v.inventory.CraftInventory;
 import org.bukkit.craftbukkit.v.inventory.CraftInventoryView;
 import org.craftamethyst.luminara.common.bridge.core.entity.player.PlayerEntityBridge;
@@ -19,39 +20,39 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(HopperMenu.class)
 public abstract class HopperContainerMixin extends AbstractContainerMenuMixin {
 
-  // @formatter:off
-  @Shadow @Final private Container hopper;
+    // @formatter:off
+    @Shadow @Final private Container hopper;
 
-  // @formatter:on
+    // @formatter:on
 
-  private CraftInventoryView bukkitEntity = null;
-  private Inventory playerInventory;
+    private CraftInventoryView bukkitEntity = null;
+    private Inventory playerInventory;
 
-  @Inject(
-      method =
-          "<init>(ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/Container;)V",
-      at = @At("RETURN"))
-  public void arclight$init(
-      int id, Inventory playerInventory, Container inventory, CallbackInfo ci) {
-    this.playerInventory = playerInventory;
-  }
-
-  @Inject(method = "stillValid", cancellable = true, at = @At("HEAD"))
-  public void arclight$unreachable(Player playerIn, CallbackInfoReturnable<Boolean> cir) {
-    if (!bridge$isCheckReachable()) cir.setReturnValue(true);
-  }
-
-  @Override
-  public CraftInventoryView getBukkitView() {
-    if (bukkitEntity != null) {
-      return bukkitEntity;
+    @Inject(
+            method =
+                    "<init>(ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/Container;)V",
+            at = @At("RETURN"))
+    public void arclight$init(
+            int id, Inventory playerInventory, Container inventory, CallbackInfo ci) {
+        this.playerInventory = playerInventory;
     }
-    CraftInventory inventory = new CraftInventory(this.hopper);
-    bukkitEntity =
-        new CraftInventoryView(
-            ((PlayerEntityBridge) this.playerInventory.player).bridge$getBukkitEntity(),
-            inventory,
-            (AbstractContainerMenu) (Object) this);
-    return bukkitEntity;
-  }
+
+    @Inject(method = "stillValid", cancellable = true, at = @At("HEAD"))
+    public void arclight$unreachable(Player playerIn, CallbackInfoReturnable<Boolean> cir) {
+        if (!bridge$isCheckReachable()) cir.setReturnValue(true);
+    }
+
+    @Override
+    public CraftInventoryView getBukkitView() {
+        if (bukkitEntity != null) {
+            return bukkitEntity;
+        }
+        CraftInventory inventory = new CraftInventory(this.hopper);
+        bukkitEntity =
+                new CraftInventoryView(
+                        ((PlayerEntityBridge) this.playerInventory.player).bridge$getBukkitEntity(),
+                        inventory,
+                        (AbstractContainerMenu) (Object) this);
+        return bukkitEntity;
+    }
 }

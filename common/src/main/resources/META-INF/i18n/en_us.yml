@@ -373,6 +373,7 @@ server:
   crash-report-saved: "Crash report saved to: {}"
   overload-warning: Can't keep up! Is the server overloaded? Running {} milliseconds or {} ticks behind
   preparing-start-region: Preparing start region for dimension {}
+  plugins: "Discovered plugins ({0}):"
   starting: Starting Luminara server...
   stop-exception: Exception stopping the server
   stopped: Luminara server has stopped

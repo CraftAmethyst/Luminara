@@ -1,0 +1,26 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftLlama.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftLlama.java
+@@ -45,7 +45,7 @@
+     public void setStrength(int strength) {
+         Preconditions.checkArgument(1 <= strength && strength <= 5, "strength must be [1,5]");
+         if (strength == this.getStrength()) return;
+-        this.getHandle().setStrengthPublic(strength);
++        ((org.craftamethyst.luminara.common.mixin.core.world.entity.access.LlamaStrengthAccess) this.getHandle()).bridge$setStrength(strength);
+         this.getHandle().createInventory();
+     }
+ 
+@@ -82,12 +82,12 @@
+ 
+     @Override
+     public Llama getCaravanHead() {
+-        return this.getHandle().getCaravanHead() == null ? null : (Llama) this.getHandle().getCaravanHead().getBukkitEntity();
++        return this.getHandle().getCaravanHead() == null ? null : (Llama) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle().getCaravanHead()).bridge$getBukkitEntity();
+     }
+ 
+     @Override
+     public Llama getCaravanTail() {
+-        return this.getHandle().caravanTail == null ? null : (Llama) this.getHandle().caravanTail.getBukkitEntity();
++        return this.getHandle().caravanTail == null ? null : (Llama) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle().caravanTail).bridge$getBukkitEntity();
+     }
+     // Paper end
+ }

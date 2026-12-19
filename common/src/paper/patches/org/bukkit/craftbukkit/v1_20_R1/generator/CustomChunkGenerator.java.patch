@@ -1,0 +1,150 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/generator/CustomChunkGenerator.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/generator/CustomChunkGenerator.java
+@@ -68,20 +68,20 @@
+ 
+         @Override
+         public void setBiome(int x, int z, Biome bio) {
+-            for (int y = CustomChunkGenerator.this.world.getWorld().getMinHeight(); y < CustomChunkGenerator.this.world.getWorld().getMaxHeight(); y += 4) {
++            for (int y = CustomChunkGenerator.this.world.getMinBuildHeight(); y < CustomChunkGenerator.this.world.getMaxBuildHeight(); y += 4) {
+                 this.setBiome(x, y, z, bio);
+             }
+         }
+ 
+         @Override
+         public Biome getBiome(int x, int y, int z) {
+-            return CraftBlock.biomeBaseToBiome(biome.biomeRegistry, this.biome.getNoiseBiome(x >> 2, y >> 2, z >> 2));
++            return CraftBlock.biomeBaseToBiome(CustomChunkGenerator.this.world.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME), this.biome.getNoiseBiome(x >> 2, y >> 2, z >> 2));
+         }
+ 
+         @Override
+         public void setBiome(int x, int y, int z, Biome bio) {
+             Preconditions.checkArgument(bio != Biome.CUSTOM, "Cannot set the biome to %s", bio);
+-            this.biome.setBiome(x >> 2, y >> 2, z >> 2, CraftBlock.biomeToBiomeBase(biome.biomeRegistry, bio));
++            ((org.craftamethyst.luminara.common.bridge.core.world.chunk.LevelChunkSectionBridge) this.biome.getSection(this.biome.getSectionIndex(y))).bridge$setBiome(x >> 2, (y >> 2) & 3, z >> 2, CraftBlock.biomeToBiomeBase(CustomChunkGenerator.this.world.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME), bio));
+         }
+     }
+ 
+@@ -123,7 +123,7 @@
+         int z = chunk.getPos().z;
+ 
+         random.setSeed(Mth.getSeed(x, "should-structures".hashCode(), z) ^ this.world.getSeed());
+-        if (this.generator.shouldGenerateStructures(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z)) {
++        if (this.generator.shouldGenerateStructures(((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.world).bridge$getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z)) {
+             super.createStructures(registryManager, placementCalculator, structureAccessor, chunk, structureTemplateManager);
+         }
+     }
+@@ -135,14 +135,14 @@
+         int z = chunk.getPos().z;
+ 
+         random.setSeed(Mth.getSeed(x, "should-surface".hashCode(), z) ^ region.getSeed());
+-        if (this.generator.shouldGenerateSurface(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z)) {
++        if (this.generator.shouldGenerateSurface(((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.world).bridge$getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z)) {
+             this.delegate.buildSurface(region, structures, noiseConfig, chunk);
+         }
+ 
+-        CraftChunkData chunkData = new CraftChunkData(this.world.getWorld(), chunk);
++        CraftChunkData chunkData = new CraftChunkData(((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.world).bridge$getWorld(), chunk);
+ 
+         random.setSeed((long) x * 341873128712L + (long) z * 132897987541L);
+-        this.generator.generateSurface(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z, chunkData);
++        this.generator.generateSurface(((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.world).bridge$getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z, chunkData);
+ 
+         if (this.generator.shouldGenerateBedrock()) {
+             random = CustomChunkGenerator.getSeededRandom();
+@@ -152,7 +152,7 @@
+ 
+         random = CustomChunkGenerator.getSeededRandom();
+         random.setSeed((long) x * 341873128712L + (long) z * 132897987541L);
+-        this.generator.generateBedrock(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z, chunkData);
++        this.generator.generateBedrock(((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.world).bridge$getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z, chunkData);
+         chunkData.breakLink();
+ 
+         // return if new api is used
+@@ -170,10 +170,10 @@
+         ChunkData data;
+         try {
+             if (this.generator.isParallelCapable()) {
+-                data = this.generator.generateChunkData(this.world.getWorld(), this.random, x, z, biomegrid);
++                data = this.generator.generateChunkData(((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.world).bridge$getWorld(), this.random, x, z, biomegrid);
+             } else {
+                 synchronized (this) {
+-                    data = this.generator.generateChunkData(this.world.getWorld(), this.random, x, z, biomegrid);
++                    data = this.generator.generateChunkData(((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.world).bridge$getWorld(), this.random, x, z, biomegrid);
+                 }
+             }
+         } catch (UnsupportedOperationException exception) {
+@@ -201,7 +201,7 @@
+             for (int biomeX = 0; biomeX < 4; biomeX++) {
+                 for (int biomeY = 0; biomeY < 4; biomeY++) {
+                     for (int biomeZ = 0; biomeZ < 4; biomeZ++) {
+-                        section.setBiome(biomeX, biomeY, biomeZ, oldSection.getNoiseBiome(biomeX, biomeY, biomeZ));
++                        ((org.craftamethyst.luminara.common.bridge.core.world.chunk.LevelChunkSectionBridge) section).bridge$setBiome(biomeX, biomeY, biomeZ, oldSection.getNoiseBiome(biomeX, biomeY, biomeZ));
+                     }
+                 }
+             }
+@@ -231,16 +231,16 @@
+         int z = chunk.getPos().z;
+ 
+         random.setSeed(Mth.getSeed(x, "should-caves".hashCode(), z) ^ chunkRegion.getSeed());
+-        if (this.generator.shouldGenerateCaves(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z)) {
++        if (this.generator.shouldGenerateCaves(((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.world).bridge$getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z)) {
+             this.delegate.applyCarvers(chunkRegion, seed, noiseConfig, biomeAccess, structureAccessor, chunk, carverStep);
+         }
+ 
+         // Minecraft removed the LIQUID_CARVERS stage from world generation, without removing the LIQUID Carving enum.
+         // Meaning this method is only called once for each chunk, so no check is required.
+-        CraftChunkData chunkData = new CraftChunkData(this.world.getWorld(), chunk);
++        CraftChunkData chunkData = new CraftChunkData(((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.world).bridge$getWorld(), chunk);
+         random.setDecorationSeed(seed, 0, 0);
+ 
+-        this.generator.generateCaves(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z, chunkData);
++        this.generator.generateCaves(((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.world).bridge$getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z, chunkData);
+         chunkData.breakLink();
+     }
+ 
+@@ -252,15 +252,15 @@
+         int z = chunk.getPos().z;
+ 
+         random.setSeed(Mth.getSeed(x, "should-noise".hashCode(), z) ^ this.world.getSeed());
+-        if (this.generator.shouldGenerateNoise(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z)) {
++        if (this.generator.shouldGenerateNoise(((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.world).bridge$getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z)) {
+             future = this.delegate.fillFromNoise(executor, blender, noiseConfig, structureAccessor, chunk);
+         }
+ 
+         java.util.function.Function<ChunkAccess, ChunkAccess> function = (ichunkaccess1) -> {
+-            CraftChunkData chunkData = new CraftChunkData(this.world.getWorld(), ichunkaccess1);
++            CraftChunkData chunkData = new CraftChunkData(((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.world).bridge$getWorld(), ichunkaccess1);
+             random.setSeed((long) x * 341873128712L + (long) z * 132897987541L);
+ 
+-            this.generator.generateNoise(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z, chunkData);
++            this.generator.generateNoise(((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.world).bridge$getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z, chunkData);
+             chunkData.breakLink();
+             return ichunkaccess1;
+         };
+@@ -277,7 +277,7 @@
+                 int zChunk = z >> 4;
+                 random.setSeed((long) xChunk * 341873128712L + (long) zChunk * 132897987541L);
+ 
+-                return this.generator.getBaseHeight(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z, CraftHeightMap.fromNMS(heightmap));
++                return this.generator.getBaseHeight(((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.world).bridge$getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z, CraftHeightMap.fromNMS(heightmap));
+             } catch (UnsupportedOperationException exception) {
+                 this.implementBaseHeight = false;
+             }
+@@ -298,7 +298,7 @@
+         int z = chunk.getPos().z;
+ 
+         random.setSeed(Mth.getSeed(x, "should-decoration".hashCode(), z) ^ world.getSeed());
+-        super.applyBiomeDecoration(world, chunk, structureAccessor, this.generator.shouldGenerateDecorations(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z));
++        ((org.craftamethyst.luminara.common.bridge.core.world.level.levelgen.ChunkGeneratorBridge) this).bridge$applyBiomeDecoration(world, chunk, structureAccessor, this.generator.shouldGenerateDecorations(((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.world).bridge$getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z));
+     }
+ 
+     @Override
+@@ -313,7 +313,7 @@
+         int z = region.getCenter().z;
+ 
+         random.setSeed(Mth.getSeed(x, "should-mobs".hashCode(), z) ^ region.getSeed());
+-        if (this.generator.shouldGenerateMobs(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z)) {
++        if (this.generator.shouldGenerateMobs(((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.world).bridge$getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z)) {
+             this.delegate.spawnOriginalMobs(region);
+         }
+     }

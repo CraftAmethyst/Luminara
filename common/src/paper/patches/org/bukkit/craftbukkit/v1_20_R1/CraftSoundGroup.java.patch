@@ -1,0 +1,17 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/CraftSoundGroup.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/CraftSoundGroup.java
+@@ -5,12 +5,12 @@
+ import org.bukkit.Sound;
+ import org.bukkit.SoundGroup;
+ 
+-public class CraftSoundGroup implements SoundGroup {
++public class CraftSoundGroup implements SoundGroup, com.destroystokyo.paper.block.BlockSoundGroup {
+ 
+     private final net.minecraft.world.level.block.SoundType handle;
+     private static final HashMap<SoundType, CraftSoundGroup> SOUND_GROUPS = new HashMap<>();
+ 
+-    public static SoundGroup getSoundGroup(SoundType soundEffectType) {
++    public static CraftSoundGroup getSoundGroup(SoundType soundEffectType) {
+         return CraftSoundGroup.SOUND_GROUPS.computeIfAbsent(soundEffectType, CraftSoundGroup::new);
+     }
+ 

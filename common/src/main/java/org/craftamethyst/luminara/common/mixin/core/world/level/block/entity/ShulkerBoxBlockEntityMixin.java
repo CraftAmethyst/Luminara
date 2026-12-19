@@ -1,87 +1,101 @@
 package org.craftamethyst.luminara.common.mixin.core.world.level.block.entity;
 
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
+
 import org.bukkit.craftbukkit.v.entity.CraftHumanEntity;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.inventory.InventoryHolder;
+import org.craftamethyst.luminara.common.bridge.core.world.level.block.entity.ShulkerBoxPaperBridge;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Mixin(ShulkerBoxBlockEntity.class)
-public abstract class ShulkerBoxBlockEntityMixin extends LockableBlockEntityMixin {
+public abstract class ShulkerBoxBlockEntityMixin extends LockableBlockEntityMixin
+        implements ShulkerBoxPaperBridge {
 
-  public List<HumanEntity> transaction = new ArrayList<>();
-  // @formatter:on
-  public boolean opened;
+    public List<HumanEntity> transaction = new ArrayList<>();
+    // @formatter:on
+    public boolean opened;
 
-  // @formatter:off
-  @Shadow private NonNullList<ItemStack> itemStacks;
+    @Override
+    public boolean bridge$isApiOpened() {
+        return opened;
+    }
 
-  private int maxStack = MAX_STACK;
+    @Override
+    public void bridge$setApiOpened(boolean opened) {
+        this.opened = opened;
+    }
 
-  @Inject(
-      method = "startOpen",
-      cancellable = true,
-      at =
-          @At(
-              value = "INVOKE",
-              target =
-                  "Lnet/minecraft/world/level/Level;blockEvent(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;II)V"))
-  private void arclight$sound1(Player player, CallbackInfo ci) {
-    if (opened) ci.cancel();
-  }
+    // @formatter:off
+    @Shadow private NonNullList<ItemStack> itemStacks;
 
-  @Inject(
-      method = "stopOpen",
-      cancellable = true,
-      at =
-          @At(
-              value = "INVOKE",
-              target =
-                  "Lnet/minecraft/world/level/Level;blockEvent(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;II)V"))
-  private void arclight$sound2(Player player, CallbackInfo ci) {
-    if (opened) ci.cancel();
-  }
+    private int maxStack = MAX_STACK;
 
-  @Override
-  public List<ItemStack> getContents() {
-    return this.itemStacks;
-  }
+    @Inject(
+            method = "startOpen",
+            cancellable = true,
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/world/level/Level;blockEvent(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;II)V"))
+    private void arclight$sound1(Player player, CallbackInfo ci) {
+        if (opened) ci.cancel();
+    }
 
-  @Override
-  public void onOpen(CraftHumanEntity who) {
-    transaction.add(who);
-  }
+    @Inject(
+            method = "stopOpen",
+            cancellable = true,
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/world/level/Level;blockEvent(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;II)V"))
+    private void arclight$sound2(Player player, CallbackInfo ci) {
+        if (opened) ci.cancel();
+    }
 
-  @Override
-  public void onClose(CraftHumanEntity who) {
-    transaction.remove(who);
-  }
+    @Override
+    public List<ItemStack> getContents() {
+        return this.itemStacks;
+    }
 
-  @Override
-  public List<HumanEntity> getViewers() {
-    return transaction;
-  }
+    @Override
+    public void onOpen(CraftHumanEntity who) {
+        transaction.add(who);
+    }
 
-  @Override
-  public void setOwner(InventoryHolder owner) {}
+    @Override
+    public void onClose(CraftHumanEntity who) {
+        transaction.remove(who);
+    }
 
-  @Override
-  public int getMaxStackSize() {
-    if (maxStack == 0) maxStack = MAX_STACK;
-    return maxStack;
-  }
+    @Override
+    public List<HumanEntity> getViewers() {
+        return transaction;
+    }
 
-  @Override
-  public void setMaxStackSize(int size) {
-    this.maxStack = size;
-  }
+    @Override
+    public void setOwner(InventoryHolder owner) {}
+
+    @Override
+    public int getMaxStackSize() {
+        if (maxStack == 0) maxStack = MAX_STACK;
+        return maxStack;
+    }
+
+    @Override
+    public void setMaxStackSize(int size) {
+        this.maxStack = size;
+    }
 }

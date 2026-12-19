@@ -1,0 +1,10 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftInventoryChiseledBookshelf.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftInventoryChiseledBookshelf.java
+@@ -25,6 +25,6 @@
+ 
+     @Override
+     public ChiseledBookshelf getHolder() {
+-        return (ChiseledBookshelf) inventory.getOwner();
++        return (ChiseledBookshelf) super.getHolder();
+     }
+ }

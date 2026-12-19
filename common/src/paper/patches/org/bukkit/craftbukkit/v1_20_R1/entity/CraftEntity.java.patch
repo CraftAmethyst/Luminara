@@ -1,0 +1,380 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftEntity.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftEntity.java
+@@ -460,7 +460,7 @@
+ 
+     @Override
+     public Location getLocation() {
+-        return CraftLocation.toBukkit(this.entity.position(), this.getWorld(), this.entity.getBukkitYaw(), this.entity.getXRot());
++        return CraftLocation.toBukkit(this.entity.position(), this.getWorld(), ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.entity).bridge$getBukkitYaw(), this.entity.getXRot());
+     }
+ 
+     @Override
+@@ -470,7 +470,7 @@
+             loc.setX(this.entity.getX());
+             loc.setY(this.entity.getY());
+             loc.setZ(this.entity.getZ());
+-            loc.setYaw(this.entity.getBukkitYaw());
++            loc.setYaw(((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.entity).bridge$getBukkitYaw());
+             loc.setPitch(this.entity.getXRot());
+         }
+ 
+@@ -551,7 +551,7 @@
+ 
+     @Override
+     public World getWorld() {
+-        return this.entity.level().getWorld();
++        return ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.entity.level()).bridge$getWorld();
+     }
+ 
+     @Override
+@@ -610,8 +610,8 @@
+         // Let the server handle cross world teleports
+         if (location.getWorld() != null && !location.getWorld().equals(this.getWorld())) {
+             // Prevent teleportation to an other world during world generation
+-            Preconditions.checkState(!entity.generation, "Cannot teleport entity to an other world during world generation");
+-            this.entity.teleportTo(((CraftWorld) location.getWorld()).getHandle(), CraftLocation.toPosition(location));
++            Preconditions.checkState(!((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$isGeneration(), "Cannot teleport entity to an other world during world generation");
++            ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.entity).bridge$teleportTo(((CraftWorld) location.getWorld()).getHandle(), CraftLocation.toPosition(location));
+             return true;
+         }
+ 
+@@ -635,14 +635,14 @@
+ 
+     @Override
+     public List<org.bukkit.entity.Entity> getNearbyEntities(double x, double y, double z) {
+-        Preconditions.checkState(!entity.generation, "Cannot get nearby entities during world generation");
++        Preconditions.checkState(!((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$isGeneration(), "Cannot get nearby entities during world generation");
+         org.spigotmc.AsyncCatcher.catchOp("getNearbyEntities"); // Spigot
+ 
+         List<Entity> notchEntityList = this.entity.level().getEntities(entity, this.entity.getBoundingBox().inflate(x, y, z), Predicates.alwaysTrue());
+         List<org.bukkit.entity.Entity> bukkitEntityList = new java.util.ArrayList<org.bukkit.entity.Entity>(notchEntityList.size());
+ 
+         for (Entity e : notchEntityList) {
+-            bukkitEntityList.add(e.getBukkitEntity());
++            bukkitEntityList.add(((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) e).bridge$getBukkitEntity());
+         }
+         return bukkitEntityList;
+     }
+@@ -702,12 +702,12 @@
+     // Paper Start - Freeze Tick Lock API
+     @Override
+     public boolean isFreezeTickingLocked() {
+-        return this.entity.freezeLocked;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.entity).bridge$isFreezeTickingLocked();
+     }
+ 
+     @Override
+     public void lockFreezeTicks(boolean locked) {
+-        this.entity.freezeLocked = locked;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.entity).bridge$setFreezeTickingLocked(locked);
+     }
+     // Paper end - Freeze Tick Lock API
+     @Override
+@@ -722,7 +722,8 @@
+ 
+     @Override
+     public boolean isValid() {
+-        return this.entity.isAlive() && entity.valid && this.entity.isChunkLoaded();
++        org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge entityBridge = (org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.entity;
++        return this.entity.isAlive() && entityBridge.bridge$isValid() && entityBridge.bridge$isChunkLoaded();
+     }
+ 
+     @Override
+@@ -732,12 +733,12 @@
+ 
+     @Override
+     public boolean isPersistent() {
+-        return entity.persist;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$isPersist();
+     }
+ 
+     @Override
+     public void setPersistent(boolean persistent) {
+-        entity.persist = persistent;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$setPersist(persistent);
+     }
+ 
+     public Vector getMomentum() {
+@@ -750,7 +751,7 @@
+ 
+     @Override
+     public org.bukkit.entity.Entity getPassenger() {
+-        return this.isEmpty() ? null : this.getHandle().passengers.get(0).getBukkitEntity();
++        return this.isEmpty() ? null : ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle().passengers.get(0)).bridge$getBukkitEntity();
+     }
+ 
+     @Override
+@@ -766,7 +767,7 @@
+ 
+     @Override
+     public List<org.bukkit.entity.Entity> getPassengers() {
+-        return Lists.newArrayList(Lists.transform(this.getHandle().passengers, (Function<Entity, org.bukkit.entity.Entity>) input -> input.getBukkitEntity()));
++        return Lists.newArrayList(Lists.transform(this.getHandle().passengers, (Function<Entity, org.bukkit.entity.Entity>) input -> ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) input).bridge$getBukkitEntity()));
+     }
+ 
+     @Override
+@@ -854,7 +855,7 @@
+     @Override
+     public void playEffect(EntityEffect type) {
+         Preconditions.checkArgument(type != null, "type");
+-        Preconditions.checkState(!entity.generation, "Cannot play effect during world generation");
++        Preconditions.checkState(!((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$isGeneration(), "Cannot play effect during world generation");
+ 
+         if (type.getApplicable().isInstance(this)) {
+             this.getHandle().level().broadcastEntityEvent(this.getHandle(), type.getData());
+@@ -863,17 +864,17 @@
+ 
+     @Override
+     public Sound getSwimSound() {
+-        return CraftSound.getBukkit(this.getHandle().getSwimSound0());
++        return CraftSound.getBukkit(((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle()).bridge$getSwimSound());
+     }
+ 
+     @Override
+     public Sound getSwimSplashSound() {
+-        return CraftSound.getBukkit(this.getHandle().getSwimSplashSound0());
++        return CraftSound.getBukkit(((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle()).bridge$getSwimSplashSound());
+     }
+ 
+     @Override
+     public Sound getSwimHighSpeedSplashSound() {
+-        return CraftSound.getBukkit(this.getHandle().getSwimHighSpeedSplashSound0());
++        return CraftSound.getBukkit(((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle()).bridge$getSwimHighSpeedSplashSound());
+     }
+ 
+     public void setHandle(final Entity entity) {
+@@ -946,7 +947,7 @@
+             return null;
+         }
+ 
+-        return this.getHandle().getVehicle().getBukkitEntity();
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle().getVehicle()).bridge$getBukkitEntity();
+     }
+ 
+     // Paper start
+@@ -1008,7 +1009,7 @@
+ 
+     @Override
+     public void setVisibleByDefault(boolean visible) {
+-        if (this.getHandle().visibleByDefault != visible) {
++        if (((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle()).bridge$isVisibleByDefault() != visible) {
+             if (visible) {
+                 // Making visible by default, reset and show to all players
+                 for (Player player : this.server.getOnlinePlayers()) {
+@@ -1021,13 +1022,13 @@
+                 }
+             }
+ 
+-            this.getHandle().visibleByDefault = visible;
++            ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle()).bridge$setVisibleByDefault(visible);
+         }
+     }
+ 
+     @Override
+     public boolean isVisibleByDefault() {
+-        return this.getHandle().visibleByDefault;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle()).bridge$isVisibleByDefault();
+     }
+ 
+     @Override
+@@ -1232,14 +1233,14 @@
+     public void setPose(Pose pose, boolean fixed) {
+         Preconditions.checkNotNull(pose, "Pose cannot be null");
+         final Entity handle = this.getHandle();
+-        handle.fixedPose = false;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) handle).bridge$setFixedPose(false);
+         handle.setPose(net.minecraft.world.entity.Pose.values()[pose.ordinal()]);
+-        handle.fixedPose = fixed;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) handle).bridge$setFixedPose(fixed);
+     }
+ 
+     @Override
+     public boolean hasFixedPose() {
+-        return this.getHandle().fixedPose;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle()).bridge$hasFixedPose();
+     }
+     // Paper end
+ 
+@@ -1277,7 +1278,7 @@
+         }
+ 
+         ServerLevel world = ((CraftWorld) this.getWorld()).getHandle();
+-        ChunkMap.TrackedEntity entityTracker = world.getChunkSource().chunkMap.entityMap.get(this.getEntityId());
++        ChunkMap.TrackedEntity entityTracker = ((org.craftamethyst.luminara.common.bridge.core.world.server.ChunkMapBridge) world.getChunkSource().chunkMap).bridge$getTrackedEntity(this.getEntityId());
+ 
+         if (entityTracker == null) {
+             return;
+@@ -1338,44 +1339,20 @@
+     // Paper start
+     @Override
+     public java.util.concurrent.CompletableFuture<Boolean> teleportAsync(Location location, TeleportCause cause) {
+-        Preconditions.checkArgument(location != null, "location");
+-        location.checkFinite();
+-        Location locationClone = location.clone(); // clone so we don't need to worry about mutations after this call.
+-
+-        net.minecraft.server.level.ServerLevel world = ((CraftWorld)locationClone.getWorld()).getHandle();
+-        java.util.concurrent.CompletableFuture<Boolean> ret = new java.util.concurrent.CompletableFuture<>();
+-
+-        world.loadChunksForMoveAsync(getHandle().getBoundingBoxAt(locationClone.getX(), locationClone.getY(), locationClone.getZ()),
+-            this instanceof CraftPlayer ? ca.spottedleaf.concurrentutil.executor.standard.PrioritisedExecutor.Priority.HIGHER : ca.spottedleaf.concurrentutil.executor.standard.PrioritisedExecutor.Priority.NORMAL, (list) -> {
+-            net.minecraft.server.level.ServerChunkCache chunkProviderServer = world.getChunkSource();
+-            for (net.minecraft.world.level.chunk.ChunkAccess chunk : list) {
+-                chunkProviderServer.addTicketAtLevel(net.minecraft.server.level.TicketType.POST_TELEPORT, chunk.getPos(), 33, CraftEntity.this.getEntityId());
+-            }
+-            net.minecraft.server.MinecraftServer.getServer().scheduleOnMain(() -> {
+-                try {
+-                    ret.complete(CraftEntity.this.teleport(locationClone, cause) ? Boolean.TRUE : Boolean.FALSE);
+-                } catch (Throwable throwable) {
+-                    if (throwable instanceof ThreadDeath) {
+-                        throw (ThreadDeath)throwable;
+-                    }
+-                    net.minecraft.server.MinecraftServer.LOGGER.error("Failed to teleport entity " + CraftEntity.this, throwable);
+-                    ret.completeExceptionally(throwable);
+-                }
+-            });
+-        });
+-
+-        return ret;
++        return org.craftamethyst.luminara.common.mod.server.PaperEntityTeleporter.teleportAsync(this, this.entity, location, cause);
+     }
+ 
+     @Override
+     public Location getOrigin() {
+-        Vector originVector = this.getHandle().getOriginVector();
++        org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge entityBridge = (org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle();
++        Vector originVector = entityBridge.bridge$getOriginVector();
+         if (originVector == null) {
+             return null;
+         }
+         World world = this.getWorld();
+-        if (this.getHandle().getOriginWorld() != null) {
+-            world = org.bukkit.Bukkit.getWorld(this.getHandle().getOriginWorld());
++        java.util.UUID originWorld = entityBridge.bridge$getOriginWorld();
++        if (originWorld != null) {
++            world = org.bukkit.Bukkit.getWorld(originWorld);
+         }
+ 
+         //noinspection ConstantConditions
+@@ -1384,75 +1361,78 @@
+ 
+     @Override
+     public boolean fromMobSpawner() {
+-        return getHandle().spawnedViaMobSpawner;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) getHandle()).bridge$isFromMobSpawner();
+     }
+ 
+     @Override
+     public org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason getEntitySpawnReason() {
+-        return getHandle().spawnReason;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) getHandle()).bridge$getSpawnReason();
+     }
+ 
+     @Override
+     public boolean isUnderWater() {
+-        return getHandle().isUnderWater();
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) getHandle()).bridge$isUnderWater();
+     }
+ 
+     @Override
+     public boolean isInRain() {
+-        return getHandle().isInRain();
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) getHandle()).bridge$isInRain();
+     }
+ 
+     @Override
+     public boolean isInBubbleColumn() {
+-        return getHandle().isInBubbleColumn();
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) getHandle()).bridge$isInBubbleColumn();
+     }
+ 
+     @Override
+     public boolean isInWaterOrRain() {
+-        return getHandle().isInWaterOrRain();
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) getHandle()).bridge$isInWaterOrRain();
+     }
+ 
+     @Override
+     public boolean isInWaterOrBubbleColumn() {
+-        return getHandle().isInWaterOrBubble();
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) getHandle()).bridge$isInWaterOrBubbleColumn();
+     }
+ 
+     @Override
+     public boolean isInWaterOrRainOrBubbleColumn() {
+-        return getHandle().isInWaterRainOrBubble();
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) getHandle()).bridge$isInWaterOrRainOrBubbleColumn();
+     }
+ 
+     @Override
+     public boolean isInLava() {
+-        return getHandle().isInLava();
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) getHandle()).bridge$isInLava();
+     }
+ 
+     @Override
+     public boolean isTicking() {
+-        return getHandle().isTicking();
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) getHandle()).bridge$isTicking();
+     }
+ 
+     @Override
+     public Set<org.bukkit.entity.Player> getTrackedPlayers() {
+-        if (this.entity.tracker == null) {
++        if (!(this.entity.level() instanceof ServerLevel serverLevel)) {
+             return java.util.Collections.emptySet();
+         }
+-
+-        Set<org.bukkit.entity.Player> set = new java.util.HashSet<>(this.entity.tracker.seenBy.size());
+-        for (net.minecraft.server.network.ServerPlayerConnection connection : this.entity.tracker.seenBy) {
+-            set.add(connection.getPlayer().getBukkitEntity().getPlayer());
++        net.minecraft.server.level.ChunkMap.TrackedEntity tracker = ((org.craftamethyst.luminara.common.bridge.core.world.server.ChunkMapBridge) serverLevel.getChunkSource().chunkMap).bridge$getTrackedEntity(this.entity.getId());
++        if (tracker == null) {
++            return java.util.Collections.emptySet();
+         }
+-        return set;
++        java.util.Set<net.minecraft.server.network.ServerPlayerConnection> trackedPlayers = ((org.craftamethyst.luminara.common.bridge.core.world.ServerEntityBridge) ((org.craftamethyst.luminara.common.bridge.core.world.server.ChunkMap_TrackedEntityBridge) tracker).bridge$getServerEntity()).bridge$getTrackedPlayers();
++        Set<org.bukkit.entity.Player> players = new java.util.HashSet<>(trackedPlayers.size());
++        for (net.minecraft.server.network.ServerPlayerConnection connection : trackedPlayers) {
++            players.add((org.bukkit.entity.Player) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) connection.getPlayer()).bridge$getBukkitEntity());
++        }
++        return players;
+     }
+ 
+     @Override
+     public boolean spawnAt(Location location, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
+         Preconditions.checkNotNull(location, "location cannot be null");
+         Preconditions.checkNotNull(reason, "reason cannot be null");
+-        this.entity.setLevel(((CraftWorld) location.getWorld()).getHandle());
+-        this.entity.setPos(location.getX(), location.getY(), location.getZ());
+-        this.entity.setRot(location.getYaw(), location.getPitch());
+-        return !this.entity.valid && this.entity.level().addFreshEntity(this.entity, reason);
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.entity).bridge$spawnAt(
++                ((CraftWorld) location.getWorld()).getHandle(),
++                location.getX(), location.getY(), location.getZ(), location.getYaw(), location.getPitch(), reason);
+     }
+ 
+     @Override
+@@ -1482,20 +1462,20 @@
+ 
+     @Override
+     public float getYaw() {
+-        return this.entity.getBukkitYaw();
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.entity).bridge$getBukkitYaw();
+     }
+     // Paper end
+     // Paper Start - Collision API
+     @Override
+     public boolean collidesAt(@org.jetbrains.annotations.NotNull Location location) {
+-        net.minecraft.world.phys.AABB aabb = this.getHandle().getBoundingBoxAt(location.getX(), location.getY(), location.getZ());
++        net.minecraft.world.phys.AABB aabb = ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle()).bridge$getBoundingBoxAt(location.getX(), location.getY(), location.getZ());
+ 
+         return !this.getHandle().level().noCollision(this.getHandle(), aabb);
+     }
+ 
+     @Override
+     public boolean wouldCollideUsing(@org.jetbrains.annotations.NotNull BoundingBox boundingBox) {
+-        net.minecraft.world.phys.AABB aabb = new AABB(boundingBox.getMinX(), boundingBox.getMinY(), boundingBox.getMinZ(), boundingBox.getMaxX(), boundingBox.getMaxY(), boundingBox.getMaxZ(), false);
++        net.minecraft.world.phys.AABB aabb = new AABB(boundingBox.getMinX(), boundingBox.getMinY(), boundingBox.getMinZ(), boundingBox.getMaxX(), boundingBox.getMaxY(), boundingBox.getMaxZ());
+ 
+         return !this.getHandle().level().noCollision(this.getHandle(), aabb);
+     }

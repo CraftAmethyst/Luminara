@@ -1,167 +1,151 @@
 package org.craftamethyst.luminara.common.mixin.bukkit;
 
-import com.google.common.io.ByteStreams;
-import cpw.mods.modlauncher.EnumerationHelper;
 import io.izzel.tools.product.Product2;
+
+import org.bukkit.UnsafeValues;
+import org.bukkit.plugin.PluginDescriptionFile;
+import org.bukkit.plugin.java.PluginClassLoader;
+import org.craftamethyst.luminara.common.mod.util.remapper.ArclightRemapConfig;
+import org.craftamethyst.luminara.common.mod.util.remapper.ArclightRemapper;
+import org.craftamethyst.luminara.common.mod.util.remapper.ClassLoaderRemapper;
+import org.craftamethyst.luminara.common.mod.util.remapper.RemappingClassLoader;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Redirect;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.net.URLConnection;
 import java.security.CodeSource;
-import java.util.Enumeration;
-import java.util.Map;
-import java.util.Objects;
-import java.util.concurrent.Callable;
-import java.util.jar.Manifest;
-import org.bukkit.Bukkit;
-import org.bukkit.plugin.PluginDescriptionFile;
-import org.bukkit.plugin.java.JavaPluginLoader;
-import org.craftamethyst.luminara.common.bridge.bukkit.JavaPluginLoaderBridge;
-import org.craftamethyst.luminara.common.mod.util.remapper.ArclightRemapConfig;
-import org.craftamethyst.luminara.common.mod.util.remapper.ArclightRemapper;
-import org.craftamethyst.luminara.common.mod.util.remapper.ClassLoaderRemapper;
-import org.craftamethyst.luminara.common.mod.util.remapper.RemappingClassLoader;
-import org.spongepowered.asm.mixin.Final;
-import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Overwrite;
-import org.spongepowered.asm.mixin.Shadow;
 
-@Mixin(targets = "org.bukkit.plugin.java.PluginClassLoader", remap = false)
-public class PluginClassLoaderMixin extends URLClassLoader implements RemappingClassLoader {
+@Mixin(value = PluginClassLoader.class, remap = false)
+public abstract class PluginClassLoaderMixin extends URLClassLoader
+        implements RemappingClassLoader {
 
-  // @formatter:off
-  @Shadow @Final private Map<String, Class<?>> classes;
+    @Unique private ClassLoaderRemapper remapper;
 
-  @Shadow @Final private JavaPluginLoader loader;
-
-  @Shadow @Final private PluginDescriptionFile description;
-
-  @Shadow @Final private Manifest manifest;
-
-  @Shadow @Final private URL url;
-
-  // @formatter:on
-
-  private ClassLoaderRemapper remapper;
-
-  public PluginClassLoaderMixin(URL[] urls) {
-    super(urls);
-  }
-
-  @Override
-  public ClassLoaderRemapper getRemapper() {
-    if (remapper == null) {
-      remapper = ArclightRemapper.createClassLoaderRemapper(this);
+    protected PluginClassLoaderMixin() {
+        super(new URL[0]);
     }
-    return remapper;
-  }
 
-  @Override
-  public ArclightRemapConfig getRemapConfig() {
-    return ArclightRemapConfig.PLUGIN;
-  }
-
-  /**
-   * @author IzzelAliz
-   * @reason
-   */
-  @Overwrite
-  @Override
-  public URL getResource(String name) {
-    Objects.requireNonNull(name);
-    URL url = findResource(name);
-    if (url == null) {
-      if (getParent() != null) {
-        url = getParent().getResource(name);
-      }
+    @Override
+    public ClassLoaderRemapper getRemapper() {
+        if (remapper == null) {
+            remapper = ArclightRemapper.createClassLoaderRemapper(this);
+        }
+        return remapper;
     }
-    return url;
-  }
 
-  /**
-   * @author IzzelAliz
-   * @reason
-   */
-  @Overwrite
-  @Override
-  public Enumeration<URL> getResources(String name) throws IOException {
-    Objects.requireNonNull(name);
-    @SuppressWarnings("unchecked")
-    Enumeration<URL>[] tmp = (Enumeration<URL>[]) new Enumeration<?>[2];
-    if (getParent() != null) {
-      tmp[1] = getParent().getResources(name);
+    @Override
+    public ArclightRemapConfig getRemapConfig() {
+        return ArclightRemapConfig.PLUGIN;
     }
-    tmp[0] = findResources(name);
-    return EnumerationHelper.merge(tmp[0], tmp[1]);
-  }
 
-  /**
-   * @author IzzelAliz
-   * @reason
-   */
-  @Overwrite
-  protected Class<?> findClass(String name) throws ClassNotFoundException {
-    if (name.startsWith("org.bukkit.") || name.startsWith("net.minecraft.")) {
-      throw new ClassNotFoundException(name);
-    }
-    Class<?> result = classes.get(name);
+    @Redirect(
+            method = "findClass",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Ljava/net/URLClassLoader;findClass(Ljava/lang/String;)Ljava/lang/Class;"))
+    private Class<?> arclight$remapFallbackClass(URLClassLoader loader, String name)
+            throws ClassNotFoundException {
+        String path = name.replace('.', '/') + ".class";
+        URL resource = ((PluginClassLoaderMixin) (Object) loader).findResource(path);
+        if (resource == null) {
+            throw new ClassNotFoundException(
+                    name, new IOException("Missing class resource " + path));
+        }
 
-    if (result == null) {
-      String path = name.replace('.', '/').concat(".class");
-      URL url = this.findResource(path);
-
-      if (url != null) {
         URLConnection connection;
-        Callable<byte[]> byteSource;
         try {
-          connection = url.openConnection();
-          connection.connect();
-          byteSource =
-              () -> {
-                try (InputStream is = connection.getInputStream()) {
-                  byte[] classBytes = ByteStreams.toByteArray(is);
-                  classBytes = ArclightRemapper.SWITCH_TABLE_FIXER.apply(classBytes);
-                  classBytes = Bukkit.getUnsafe().processClass(description, path, classBytes);
-                  return classBytes;
-                }
-              };
-        } catch (IOException e) {
-          throw new ClassNotFoundException(name, e);
+            connection = resource.openConnection();
+            connection.connect();
+        } catch (IOException exception) {
+            throw new ClassNotFoundException(name, exception);
         }
 
-        Product2<byte[], CodeSource> classBytes =
-            this.getRemapper().remapClass(name, byteSource, connection, ArclightRemapConfig.PLUGIN);
-
-        int dot = name.lastIndexOf('.');
-        if (dot != -1) {
-          String pkgName = name.substring(0, dot);
-          if (getPackage(pkgName) == null) {
-            try {
-              if (manifest != null) {
-                definePackage(pkgName, manifest, this.url);
-              } else {
-                definePackage(pkgName, null, null, null, null, null, null, null);
-              }
-            } catch (IllegalArgumentException ex) {
-              if (getPackage(pkgName) == null) {
-                throw new IllegalStateException("Cannot find package " + pkgName);
-              }
-            }
-          }
+        try {
+            Product2<byte[], CodeSource> remapped =
+                    ((RemappingClassLoader) (Object) loader)
+                            .getRemapper()
+                            .remapClass(
+                                    name,
+                                    () -> {
+                                        try (InputStream input = connection.getInputStream()) {
+                                            return input.readAllBytes();
+                                        }
+                                    },
+                                    connection,
+                                    ArclightRemapConfig.PLUGIN);
+            return ((PluginClassLoaderMixin) (Object) loader)
+                    .defineClass(name, remapped._1, 0, remapped._1.length, remapped._2);
+        } catch (RuntimeException | LinkageError failure) {
+            throw new ClassNotFoundException(name, failure);
         }
-
-        result = defineClass(name, classBytes._1, 0, classBytes._1.length, classBytes._2);
-      }
-
-      if (result == null) {
-        result = super.findClass(name);
-      }
-
-      ((JavaPluginLoaderBridge) (Object) loader).bridge$setClass(name, result);
-      classes.put(name, result);
     }
 
-    return result;
-  }
+    @Redirect(
+            method = "findClass",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lorg/bukkit/UnsafeValues;processClass(Lorg/bukkit/plugin/PluginDescriptionFile;Ljava/lang/String;[B)[B"))
+    private byte[] arclight$fixSwitchTable(
+            UnsafeValues unsafe, PluginDescriptionFile description, String path, byte[] bytes)
+            throws ClassNotFoundException {
+        String className = path.substring(0, path.length() - ".class".length()).replace('/', '.');
+        try {
+            return unsafe.processClass(
+                    description, path, ArclightRemapper.SWITCH_TABLE_FIXER.apply(bytes));
+        } catch (RuntimeException | LinkageError failure) {
+            throw new ClassNotFoundException(className, failure);
+        }
+    }
+
+    @Redirect(
+            method = "findClass",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lorg/bukkit/plugin/java/PluginClassLoader;defineClass(Ljava/lang/String;[BIILjava/security/CodeSource;)Ljava/lang/Class;"))
+    private Class<?> arclight$remapClass(
+            PluginClassLoader loader,
+            String name,
+            byte[] bytes,
+            int offset,
+            int length,
+            CodeSource ignoredCodeSource)
+            throws ClassNotFoundException {
+        String path = name.replace('.', '/') + ".class";
+        URL resource = ((PluginClassLoaderMixin) (Object) loader).findResource(path);
+        if (resource == null) {
+            throw new ClassNotFoundException(
+                    name, new IOException("Missing class resource " + path));
+        }
+
+        URLConnection connection;
+        try {
+            connection = resource.openConnection();
+            connection.connect();
+        } catch (IOException exception) {
+            throw new ClassNotFoundException(name, exception);
+        }
+
+        try {
+            Product2<byte[], CodeSource> remapped =
+                    ((RemappingClassLoader) (Object) loader)
+                            .getRemapper()
+                            .remapClass(name, () -> bytes, connection, ArclightRemapConfig.PLUGIN);
+            return ((PluginClassLoaderMixin) (Object) loader)
+                    .defineClass(name, remapped._1, 0, remapped._1.length, remapped._2);
+        } catch (RuntimeException | LinkageError failure) {
+            throw new ClassNotFoundException(name, failure);
+        }
+    }
 }

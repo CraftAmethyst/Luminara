@@ -1,0 +1,11 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/command/CraftRemoteConsoleCommandSender.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/command/CraftRemoteConsoleCommandSender.java
+@@ -19,7 +19,7 @@
+ 
+     @Override
+     public SocketAddress getAddress() {
+-       return listener.socketAddress;
++       return ((org.craftamethyst.luminara.common.bridge.core.network.rcon.RConConsoleSourceBridge) listener).bridge$getSocketAddress();
+     }
+ 
+     @Override

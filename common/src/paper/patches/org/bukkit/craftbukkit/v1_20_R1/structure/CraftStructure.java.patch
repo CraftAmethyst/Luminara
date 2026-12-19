@@ -1,0 +1,20 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/structure/CraftStructure.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/structure/CraftStructure.java
+@@ -105,7 +105,7 @@
+         for (StructureTemplate.StructureEntityInfo entity : structure.entityInfoList) {
+             EntityType.create(entity.nbt, ((CraftWorld) Bukkit.getServer().getWorlds().get(0)).getHandle()).ifPresent(dummyEntity -> {
+                 dummyEntity.setPos(entity.pos.x, entity.pos.y, entity.pos.z);
+-                entities.add(dummyEntity.getBukkitEntity());
++                entities.add(((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) dummyEntity).bridge$getBukkitEntity());
+             });
+         }
+         return Collections.unmodifiableList(entities);
+@@ -128,7 +128,7 @@
+ 
+     @Override
+     public PersistentDataContainer getPersistentDataContainer() {
+-        return this.getHandle().persistentDataContainer;
++        return ((org.craftamethyst.luminara.common.bridge.core.world.levelgen.structure.StructureTemplateBridge) this.getHandle()).bridge$getPersistentDataContainer();
+     }
+ 
+     public StructureTemplate getHandle() {

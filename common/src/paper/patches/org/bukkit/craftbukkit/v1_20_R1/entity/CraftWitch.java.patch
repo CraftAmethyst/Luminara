@@ -1,0 +1,24 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftWitch.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftWitch.java
+@@ -45,7 +45,20 @@
+ 
+     public void setDrinkingPotion(ItemStack potion) {
+         Preconditions.checkArgument(potion == null || potion.getType().isEmpty() || potion.getType() == Material.POTION, "must be potion, air, or null");
+-        getHandle().setDrinkingPotion(CraftItemStack.asNMSCopy(potion));
++        net.minecraft.world.entity.monster.Witch handle = this.getHandle();
++        org.bukkit.inventory.ItemStack replacement = com.destroystokyo.paper.event.entity.WitchReadyPotionEvent.process(this,
++            CraftItemStack.asCraftMirror(CraftItemStack.asNMSCopy(potion)));
++        handle.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, CraftItemStack.asNMSCopy(replacement));
++        handle.usingTime = handle.getMainHandItem().getUseDuration();
++        handle.setUsingItem(true);
++        if (!handle.isSilent()) {
++            handle.level().playSound(null, handle.getX(), handle.getY(), handle.getZ(), net.minecraft.sounds.SoundEvents.WITCH_DRINK,
++                handle.getSoundSource(), 1.0F, 0.8F + handle.getRandom().nextFloat() * 0.4F);
++        }
++        var speed = handle.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
++        var drinkingSpeedModifier = org.craftamethyst.luminara.common.mixin.core.world.entity.access.WitchDrinkingAccess.bridge$drinkingSpeedModifier();
++        speed.removeModifier(drinkingSpeedModifier);
++        speed.addTransientModifier(drinkingSpeedModifier);
+     }
+     // Paper end
+ }

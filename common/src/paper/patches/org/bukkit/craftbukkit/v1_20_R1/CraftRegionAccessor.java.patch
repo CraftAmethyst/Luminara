@@ -1,0 +1,217 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/CraftRegionAccessor.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/CraftRegionAccessor.java
+@@ -322,7 +322,7 @@
+     @Override
+     public boolean generateTree(Location location, Random random, TreeType treeType) {
+         BlockPos pos = CraftLocation.toBlockPosition(location);
+-        return this.generateTree(this.getHandle(), this.getHandle().getMinecraftWorld().getChunkSource().getGenerator(), pos, new RandomSourceWrapper(random), treeType);
++        return this.generateTree(this.getHandle(), this.getHandle().getLevel().getChunkSource().getGenerator(), pos, new RandomSourceWrapper(random), treeType);
+     }
+ 
+     @Override
+@@ -337,7 +337,7 @@
+     public boolean generateTree(Location location, Random random, TreeType treeType, Predicate<BlockState> predicate) {
+         BlockPos pos = CraftLocation.toBlockPosition(location);
+         BlockStateListPopulator populator = new BlockStateListPopulator(this.getHandle());
+-        boolean result = this.generateTree(populator, this.getHandle().getMinecraftWorld().getChunkSource().getGenerator(), pos, new RandomSourceWrapper(random), treeType);
++        boolean result = this.generateTree(populator, this.getHandle().getLevel().getChunkSource().getGenerator(), pos, new RandomSourceWrapper(random), treeType);
+         populator.refreshTiles();
+ 
+         for (BlockState blockState : populator.getList()) {
+@@ -443,7 +443,7 @@
+         List<Entity> list = new ArrayList<Entity>();
+ 
+         this.getNMSEntities().forEach(entity -> {
+-            Entity bukkitEntity = entity.getBukkitEntity();
++            Entity bukkitEntity = ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$getBukkitEntity();
+ 
+             // Assuming that bukkitEntity isn't null
+             if (bukkitEntity != null && (!this.isNormalWorld() || bukkitEntity.isValid())) {
+@@ -459,7 +459,7 @@
+         List<LivingEntity> list = new ArrayList<LivingEntity>();
+ 
+         this.getNMSEntities().forEach(entity -> {
+-            Entity bukkitEntity = entity.getBukkitEntity();
++            Entity bukkitEntity = ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$getBukkitEntity();
+ 
+             // Assuming that bukkitEntity isn't null
+             if (bukkitEntity != null && bukkitEntity instanceof LivingEntity && (!this.isNormalWorld() || bukkitEntity.isValid())) {
+@@ -476,7 +476,7 @@
+         Collection<T> list = new ArrayList<T>();
+ 
+         this.getNMSEntities().forEach(entity -> {
+-            Entity bukkitEntity = entity.getBukkitEntity();
++            Entity bukkitEntity = ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$getBukkitEntity();
+ 
+             if (bukkitEntity == null) {
+                 return;
+@@ -497,7 +497,7 @@
+         Collection<Entity> list = new ArrayList<Entity>();
+ 
+         this.getNMSEntities().forEach(entity -> {
+-            Entity bukkitEntity = entity.getBukkitEntity();
++            Entity bukkitEntity = ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$getBukkitEntity();
+ 
+             if (bukkitEntity == null) {
+                 return;
+@@ -518,6 +518,39 @@
+         return list;
+     }
+ 
++    private static AABB luminara$calculateHangingBoundingBox(BlockPos pos, Direction direction, int width, int height, boolean itemFrame) {
++        double x = pos.getX() + 0.5;
++        double y = pos.getY() + 0.5;
++        double z = pos.getZ() + 0.5;
++        double sizeX = width;
++        double sizeY = height;
++        double sizeZ = width;
++
++        if (itemFrame) {
++            x -= direction.getStepX() * 0.46875;
++            y -= direction.getStepY() * 0.46875;
++            z -= direction.getStepZ() * 0.46875;
++            if (direction.getAxis() == Direction.Axis.X) sizeX = 1.0;
++            else if (direction.getAxis() == Direction.Axis.Y) sizeY = 1.0;
++            else sizeZ = 1.0;
++        } else {
++            x -= direction.getStepX() * 0.46875;
++            z -= direction.getStepZ() * 0.46875;
++            y += height % 32 == 0 ? 0.5 : 0.0;
++            double widthOffset = width % 32 == 0 ? 0.5 : 0.0;
++            Direction counterClockwise = direction.getCounterClockWise();
++            x += widthOffset * counterClockwise.getStepX();
++            z += widthOffset * counterClockwise.getStepZ();
++            if (direction.getAxis() == Direction.Axis.Z) sizeZ = 1.0;
++            else sizeX = 1.0;
++        }
++
++        sizeX /= 32.0;
++        sizeY /= 32.0;
++        sizeZ /= 32.0;
++        return new AABB(x - sizeX, y - sizeY, z - sizeZ, x + sizeX, y + sizeY, z + sizeZ);
++    }
++
+     public abstract Iterable<net.minecraft.world.entity.Entity> getNMSEntities();
+ 
+     @Override
+@@ -559,19 +592,20 @@
+         }
+ 
+         if (!this.isNormalWorld()) {
+-            entity.generation = true;
++            ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$setGeneration(true);
+         }
+ 
+         if (function != null) {
+-            function.accept((T) entity.getBukkitEntity());
++            function.accept((T) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$getBukkitEntity());
+         }
+ 
+         this.addEntityToWorld(entity, reason);
+-        return (T) entity.getBukkitEntity();
++        return (T) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$getBukkitEntity();
+     }
+ 
+     public abstract void addEntityToWorld(net.minecraft.world.entity.Entity entity, CreatureSpawnEvent.SpawnReason reason);
+ 
++
+     @SuppressWarnings("unchecked")
+     public net.minecraft.world.entity.Entity createEntity(Location location, Class<? extends Entity> clazz) throws IllegalArgumentException {
+         return this.createEntity(location, clazz, true);
+@@ -583,7 +617,7 @@
+         Preconditions.checkArgument(clazz != null, "Entity class cannot be null");
+ 
+         net.minecraft.world.entity.Entity entity = null;
+-        net.minecraft.world.level.Level world = this.getHandle().getMinecraftWorld();
++        net.minecraft.world.level.Level world = this.getHandle().getLevel();
+ 
+         double x = location.getX();
+         double y = location.getY();
+@@ -610,7 +644,11 @@
+             // Paper end - respect randomizeData
+         } else if (FallingBlock.class.isAssignableFrom(clazz)) {
+             BlockPos pos = BlockPos.containing(x, y, z);
+-            entity = new FallingBlockEntity(world, x, y, z, this.getHandle().getBlockState(pos)); // Paper
++            FallingBlockEntity fallingBlock = net.minecraft.world.entity.EntityType.FALLING_BLOCK.create(world);
++            fallingBlock.setPos(x, y, z);
++            fallingBlock.setStartPos(pos);
++            fallingBlock.blockState = this.getHandle().getBlockState(pos);
++            entity = fallingBlock;
+         } else if (Projectile.class.isAssignableFrom(clazz)) {
+             if (Snowball.class.isAssignableFrom(clazz)) {
+                 entity = new net.minecraft.world.entity.projectile.Snowball(world, x, y, z);
+@@ -619,7 +657,7 @@
+             } else if (AbstractArrow.class.isAssignableFrom(clazz)) {
+                 if (TippedArrow.class.isAssignableFrom(clazz)) {
+                     entity = net.minecraft.world.entity.EntityType.ARROW.create(world);
+-                    ((Arrow) entity.getBukkitEntity()).setBasePotionData(new PotionData(PotionType.WATER, false, false));
++                    ((Arrow) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$getBukkitEntity()).setBasePotionData(new PotionData(PotionType.WATER, false, false));
+                 } else if (SpectralArrow.class.isAssignableFrom(clazz)) {
+                     entity = net.minecraft.world.entity.EntityType.SPECTRAL_ARROW.create(world);
+                 } else if (Trident.class.isAssignableFrom(clazz)) {
+@@ -654,7 +692,7 @@
+                 }
+                 entity.moveTo(x, y, z, yaw, pitch);
+                 Vector direction = location.getDirection().multiply(10);
+-                ((AbstractHurtingProjectile) entity).setDirection(direction.getX(), direction.getY(), direction.getZ());
++                ((org.craftamethyst.luminara.common.bridge.core.entity.projectile.DamagingProjectileEntityBridge) entity).bridge$setDirection(direction.getX(), direction.getY(), direction.getZ());
+             } else if (ShulkerBullet.class.isAssignableFrom(clazz)) {
+                 entity = net.minecraft.world.entity.EntityType.SHULKER_BULLET.create(world);
+                 entity.moveTo(x, y, z, yaw, pitch);
+@@ -809,7 +847,7 @@
+             } else if (ComplexLivingEntity.class.isAssignableFrom(clazz)) {
+                 if (EnderDragon.class.isAssignableFrom(clazz)) {
+                     Preconditions.checkArgument(this.isNormalWorld(), "Cannot spawn entity %s during world generation", clazz.getName());
+-                    entity = net.minecraft.world.entity.EntityType.ENDER_DRAGON.create(this.getHandle().getMinecraftWorld());
++                    entity = net.minecraft.world.entity.EntityType.ENDER_DRAGON.create(this.getHandle().getLevel());
+                 }
+             } else if (Ambient.class.isAssignableFrom(clazz)) {
+                 if (Bat.class.isAssignableFrom(clazz)) {
+@@ -927,8 +965,8 @@
+                     if (nmsBlock.isSolid() || DiodeBlock.isDiode(nmsBlock)) {
+                         boolean taken = false;
+                         AABB bb = (ItemFrame.class.isAssignableFrom(clazz))
+-                                ? net.minecraft.world.entity.decoration.ItemFrame.calculateBoundingBox(null, pos, CraftBlock.blockFaceToNotch(dir).getOpposite(), width, height)
+-                                : HangingEntity.calculateBoundingBox(null, pos, CraftBlock.blockFaceToNotch(dir).getOpposite(), width, height);
++                                ? luminara$calculateHangingBoundingBox(pos, CraftBlock.blockFaceToNotch(dir).getOpposite(), width, height, true)
++                                : luminara$calculateHangingBoundingBox(pos, CraftBlock.blockFaceToNotch(dir).getOpposite(), width, height, false);
+                         if (!this.getHandle().noCollision(bb)) continue; // Paper - add collision check
+                         List<net.minecraft.world.entity.Entity> list = (List<net.minecraft.world.entity.Entity>) this.getHandle().getEntities(null, bb);
+                         for (Iterator<net.minecraft.world.entity.Entity> it = list.iterator(); !taken && it.hasNext(); ) {
+@@ -958,7 +996,7 @@
+                         entity = net.minecraft.world.entity.decoration.Painting.create(world, pos, dir).orElse(null);
+                     } // Paper
+                     if (entity == null) { // Paper - if randomizeData fails, force it
+-                        entity = new net.minecraft.world.entity.decoration.Painting(net.minecraft.world.entity.EntityType.PAINTING, this.getHandle().getMinecraftWorld());
++                        entity = new net.minecraft.world.entity.decoration.Painting(net.minecraft.world.entity.EntityType.PAINTING, this.getHandle().getLevel());
+                         entity.absMoveTo(x, y, z, yaw, pitch);
+                         ((net.minecraft.world.entity.decoration.Painting) entity).setDirection(dir);
+                     }
+@@ -978,7 +1016,8 @@
+             }
+             // Paper end - respect randomizeData
+         } else if (ExperienceOrb.class.isAssignableFrom(clazz)) {
+-            entity = new net.minecraft.world.entity.ExperienceOrb(world, x, y, z, 0, org.bukkit.entity.ExperienceOrb.SpawnReason.CUSTOM, null, null); // Paper
++            entity = new net.minecraft.world.entity.ExperienceOrb(world, x, y, z, 0);
++            ((org.craftamethyst.luminara.common.bridge.core.entity.ExperienceOrbBridge) entity).bridge$setSpawnReason(org.bukkit.entity.ExperienceOrb.SpawnReason.CUSTOM);
+             // Paper start - respect randomizeData
+             if (!randomizeData) {
+                 entity.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+@@ -1010,7 +1049,7 @@
+ 
+             if (entity != null) {
+                 entity.setPos(x, y, z);
+-                entity.setRot(yaw, pitch); // Paper - Set Display Rotation
++                entity.moveTo(x, y, z, yaw, pitch);
+             }
+         }
+ 
+@@ -1050,7 +1089,7 @@
+ 
+     @Override
+     public boolean hasCollisionsIn(@org.jetbrains.annotations.NotNull org.bukkit.util.BoundingBox boundingBox) {
+-        net.minecraft.world.phys.AABB aabb = new AABB(boundingBox.getMinX(), boundingBox.getMinY(), boundingBox.getMinZ(), boundingBox.getMaxX(), boundingBox.getMaxY(), boundingBox.getMaxZ(), false);
++        net.minecraft.world.phys.AABB aabb = new AABB(boundingBox.getMinX(), boundingBox.getMinY(), boundingBox.getMinZ(), boundingBox.getMaxX(), boundingBox.getMaxY(), boundingBox.getMaxZ());
+ 
+         return !this.getHandle().noCollision(aabb);
+     }

@@ -1,0 +1,11 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/util/CraftLocation.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/util/CraftLocation.java
+@@ -27,7 +27,7 @@
+         return CraftLocation.toBukkit(blockPosition, (World) null);
+     }
+     public static Location toBukkit(BlockPos blockPosition, net.minecraft.world.level.Level world) {
+-        return CraftLocation.toBukkit(blockPosition, world.getWorld(), 0.0F, 0.0F);
++        return CraftLocation.toBukkit(blockPosition, ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$getWorld(), 0.0F, 0.0F);
+     }
+     public static Location toBukkit(BlockPos blockPosition, World world) {
+         return CraftLocation.toBukkit(blockPosition, world, 0.0F, 0.0F);

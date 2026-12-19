@@ -1,0 +1,38 @@
+--- a/patches/com/destroystokyo/paper/loottable/PaperContainerEntityLootableInventory.java
++++ b/patches/com/destroystokyo/paper/loottable/PaperContainerEntityLootableInventory.java
+@@ -1,6 +1,9 @@
+ package com.destroystokyo.paper.loottable;
+ 
+ import net.minecraft.world.entity.Entity;
++import org.craftamethyst.luminara.common.bridge.core.world.storage.loot.LootableDataBridge;
++import org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge;
++import org.craftamethyst.luminara.common.bridge.core.world.storage.loot.LootableDataBridge;
+ import net.minecraft.world.entity.vehicle.AbstractMinecartContainer;
+ import net.minecraft.world.entity.vehicle.ContainerEntity;
+ import net.minecraft.world.level.Level;
+@@ -43,21 +46,21 @@
+ 
+     @Override
+     public PaperLootableInventoryData getLootableData() {
+-        return entity.getLootableData();
++        return ((LootableDataBridge) (Entity) (Object) entity).bridge$getLootableData(this);
+     }
+ 
+     @Override
+     public Entity getHandle() {
+-        return entity.getEntity();
++        return (Entity) (Object) entity;
+     }
+ 
+     @Override
+     public LootableInventory getAPILootableInventory() {
+-        return (LootableInventory) entity.getEntity().getBukkitEntity();
++        return (LootableInventory) ((EntityBridge) getHandle()).bridge$getBukkitEntity();
+     }
+ 
+     @Override
+     public Level getNMSWorld() {
+-        return entity.level();
++        return getHandle().getCommandSenderWorld();
+     }
+ }

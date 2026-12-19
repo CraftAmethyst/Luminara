@@ -1,8 +1,9 @@
 package org.craftamethyst.luminara.common.bridge.core.world.raid;
 
-import java.util.Collection;
 import net.minecraft.world.entity.raid.Raider;
 
+import java.util.Collection;
+
 public interface RaidBridge {
-  Collection<Raider> bridge$getRaiders();
+    Collection<Raider> bridge$getRaiders();
 }

@@ -1,0 +1,48 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/block/CraftBeehive.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/block/CraftBeehive.java
+@@ -7,6 +7,8 @@
+ import net.minecraft.world.entity.Entity;
+ import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
+ import net.minecraft.world.level.block.entity.BeehiveBlockEntity.BeeReleaseStatus;
++import org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge;
++import org.craftamethyst.luminara.common.bridge.core.world.level.block.entity.BeehivePaperBridge;
+ import org.bukkit.Location;
+ import org.bukkit.World;
+ import org.bukkit.block.Beehive;
+@@ -49,14 +51,14 @@
+ 
+     @Override
+     public int getMaxEntities() {
+-        return getSnapshot().maxBees;
++        return ((BeehivePaperBridge) getSnapshot()).bridge$getMaxEntities();
+     }
+ 
+     @Override
+     public void setMaxEntities(int max) {
+         Preconditions.checkArgument(max > 0, "Max bees must be more than 0");
+ 
+-        getSnapshot().maxBees = max;
++        ((BeehivePaperBridge) getSnapshot()).bridge$setMaxEntities(max);
+     }
+ 
+     @Override
+@@ -67,8 +69,8 @@
+ 
+         if (isPlaced()) {
+             BeehiveBlockEntity beehive = ((BeehiveBlockEntity) this.getTileEntityFromWorld());
+-            for (Entity bee : beehive.releaseBees(this.getHandle(), BeeReleaseStatus.BEE_RELEASED, true)) {
+-                bees.add((Bee) bee.getBukkitEntity());
++            for (Entity bee : ((BeehivePaperBridge) beehive).bridge$releaseBees(this.getHandle(), BeeReleaseStatus.BEE_RELEASED, true)) {
++                bees.add((Bee) ((EntityBridge) bee).bridge$getBukkitEntity());
+             }
+         }
+ 
+@@ -84,7 +86,7 @@
+     // Paper start - Add EntityBlockStorage clearEntities
+     @Override
+     public void clearEntities() {
+-        getSnapshot().clearBees();
++        ((BeehivePaperBridge) getSnapshot()).bridge$clearBees();
+     }
+     // Paper end
+ }

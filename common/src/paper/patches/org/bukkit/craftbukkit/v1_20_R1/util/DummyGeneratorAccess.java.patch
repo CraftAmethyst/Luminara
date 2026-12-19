@@ -1,0 +1,48 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/util/DummyGeneratorAccess.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/util/DummyGeneratorAccess.java
+@@ -213,21 +213,6 @@
+         return Fluids.EMPTY.defaultFluidState(); // SPIGOT-6634
+     }
+     // Paper start - if loaded util
+-    @javax.annotation.Nullable
+-    @Override
+-    public ChunkAccess getChunkIfLoadedImmediately(int x, int z) {
+-        throw new UnsupportedOperationException("Not supported yet.");
+-    }
+-
+-    @Override
+-    public BlockState getBlockStateIfLoaded(BlockPos blockposition) {
+-        throw new UnsupportedOperationException("Not supported yet.");
+-    }
+-
+-    @Override
+-    public FluidState getFluidIfLoaded(BlockPos blockposition) {
+-        throw new UnsupportedOperationException("Not supported yet.");
+-    }
+     // Paper end
+     @Override
+     public WorldBorder getWorldBorder() {
+@@ -258,23 +243,7 @@
+     public boolean destroyBlock(BlockPos pos, boolean drop, Entity breakingEntity, int maxUpdateDepth) {
+         return false; // SPIGOT-6515
+     }
+-
+-    // Paper start
+     @Override
+-    public List<Entity> getHardCollidingEntities(Entity except, AABB box, Predicate<? super Entity> predicate) {
+-        return java.util.Collections.emptyList();
+-    }
+-
+-    @Override
+-    public void getEntities(Entity except, AABB box, Predicate<? super Entity> predicate, List<Entity> into) {}
+-
+-    @Override
+-    public void getHardCollidingEntities(Entity except, AABB box, Predicate<? super Entity> predicate, List<Entity> into) {}
+-
+-    @Override
+-    public <T> void getEntitiesByClass(Class<? extends T> clazz, Entity except, AABB box, List<? super T> into, Predicate<? super T> predicate) {}
+-
+-    @Override
+     public void scheduleTick(BlockPos pos, Fluid fluid, int delay) {
+     }
+ 

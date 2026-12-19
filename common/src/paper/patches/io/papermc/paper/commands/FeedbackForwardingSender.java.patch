@@ -1,0 +1,20 @@
+--- a/patches/io/papermc/paper/commands/FeedbackForwardingSender.java
++++ b/patches/io/papermc/paper/commands/FeedbackForwardingSender.java
+@@ -82,7 +82,7 @@
+         );
+     }
+ 
+-    private record Source(FeedbackForwardingSender sender) implements CommandSource {
++    private record Source(FeedbackForwardingSender sender) implements CommandSource, org.craftamethyst.luminara.common.bridge.core.command.ICommandSourceBridge {
+         @Override
+         public void sendSystemMessage(final net.minecraft.network.chat.Component message) {
+             this.sender.sendMessage(Identity.nil(), PaperAdventure.asAdventure(message));
+@@ -104,7 +104,7 @@
+         }
+ 
+         @Override
+-        public CommandSender getBukkitSender(final CommandSourceStack stack) {
++        public CommandSender bridge$getBukkitSender(final CommandSourceStack stack) {
+             return this.sender;
+         }
+     }

@@ -1,0 +1,23 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftArrow.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftArrow.java
+@@ -89,17 +89,17 @@
+     // Paper start
+     @Override
+     public org.bukkit.craftbukkit.v1_20_R1.inventory.CraftItemStack getItemStack() {
+-        return org.bukkit.craftbukkit.v1_20_R1.inventory.CraftItemStack.asCraftMirror(getHandle().getPickupItem());
++        return org.bukkit.craftbukkit.v1_20_R1.inventory.CraftItemStack.asCraftMirror(((org.craftamethyst.luminara.common.bridge.core.entity.projectile.ArrowEntityBridge) getHandle()).bridge$getPickupItem());
+     }
+ 
+     @Override
+     public void setLifetimeTicks(int ticks) {
+-        this.getHandle().life = ticks;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.projectile.ArrowEntityBridge) this.getHandle()).bridge$setLifetimeTicks(ticks);
+     }
+ 
+     @Override
+     public int getLifetimeTicks() {
+-        return this.getHandle().life;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.projectile.ArrowEntityBridge) this.getHandle()).bridge$getLifetimeTicks();
+     }
+ 
+     @org.jetbrains.annotations.NotNull

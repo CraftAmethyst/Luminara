@@ -1,0 +1,38 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftEnderman.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftEnderman.java
+@@ -17,7 +17,7 @@
+         super(server, entity);
+     }
+ 
+-    @Override public boolean teleportRandomly() { return getHandle().teleport(); } // Paper
++    @Override public boolean teleportRandomly() { return this.teleport(); } // Paper
+     @Override
+     public MaterialData getCarriedMaterial() {
+         BlockState blockData = this.getHandle().getCarriedBlock();
+@@ -48,7 +48,7 @@
+ 
+     @Override
+     public void setScreaming(boolean screaming) {
+-        this.getHandle().setCreepy(screaming);
++        this.getHandle().getEntityData().set(org.craftamethyst.luminara.common.mixin.core.world.entity.access.EndermanAccess.bridge$creepyData(), screaming);
+     }
+ 
+     @Override
+@@ -58,7 +58,7 @@
+ 
+     @Override
+     public void setHasBeenStaredAt(boolean hasBeenStaredAt) {
+-        this.getHandle().setHasBeenStaredAt(hasBeenStaredAt);
++        this.getHandle().getEntityData().set(org.craftamethyst.luminara.common.mixin.core.world.entity.access.EndermanAccess.bridge$staredAtData(), hasBeenStaredAt);
+     }
+     // Paper end
+ 
+@@ -74,7 +74,7 @@
+ 
+     @Override
+     public boolean teleport() {
+-        return this.getHandle().teleport();
++        return ((org.craftamethyst.luminara.common.mixin.core.world.entity.access.EndermanAccess) this.getHandle()).bridge$teleportRandomly();
+     }
+ 
+     @Override

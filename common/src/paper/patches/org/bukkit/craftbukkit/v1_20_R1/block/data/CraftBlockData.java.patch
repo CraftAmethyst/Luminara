@@ -1,0 +1,34 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/block/data/CraftBlockData.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/block/data/CraftBlockData.java
+@@ -59,7 +59,7 @@
+ 
+     @Override
+     public Material getMaterial() {
+-        return this.state.getBukkitMaterial(); // Paper - optimise getType calls
++        return CraftMagicNumbers.getMaterial(this.state.getBlock()); // Paper - optimise getType calls
+     }
+ 
+     public net.minecraft.world.level.block.state.BlockState getState() {
+@@ -538,7 +538,7 @@
+ 
+     public static void reloadCache() {
+         stringDataCache.clear();
+-        Block.BLOCK_STATE_REGISTRY.forEach(blockData -> stringDataCache.put(blockData.toString(), blockData.createCraftBlockData()));
++        Block.BLOCK_STATE_REGISTRY.forEach(blockData -> stringDataCache.put(blockData.toString(), CraftBlockData.fromData(blockData)));
+     }
+     // Paper end
+ 
+@@ -591,12 +591,8 @@
+     }
+ 
+     // Paper start - optimize creating BlockData to not need a map lookup
+-    static {
+-        // Initialize cached data for all IBlockData instances after registration
+-        Block.BLOCK_STATE_REGISTRY.iterator().forEachRemaining(net.minecraft.world.level.block.state.BlockState::createCraftBlockData);
+-    }
+     public static CraftBlockData fromData(net.minecraft.world.level.block.state.BlockState data) {
+-        return data.createCraftBlockData();
++        return createData(data);
+     }
+ 
+     public static CraftBlockData createData(net.minecraft.world.level.block.state.BlockState data) {

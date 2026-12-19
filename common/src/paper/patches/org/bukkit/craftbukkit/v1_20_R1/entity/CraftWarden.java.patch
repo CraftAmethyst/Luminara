@@ -1,0 +1,11 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftWarden.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftWarden.java
+@@ -68,7 +68,7 @@
+ 
+     @Override
+     public LivingEntity getEntityAngryAt() {
+-        return (LivingEntity) this.getHandle().getEntityAngryAt().map(net.minecraft.world.entity.Entity::getBukkitEntity).orElse(null);
++        return (LivingEntity) this.getHandle().getEntityAngryAt().map(entity -> ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$getBukkitEntity()).orElse(null);
+     }
+ 
+     @Override

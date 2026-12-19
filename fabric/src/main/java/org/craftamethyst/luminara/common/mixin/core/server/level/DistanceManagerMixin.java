@@ -3,12 +3,14 @@ package org.craftamethyst.luminara.common.mixin.core.server.level;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectSet;
-import java.util.Iterator;
+
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.*;
 import net.minecraft.util.SortedArraySet;
 import net.minecraft.world.level.ChunkPos;
+
 import org.craftamethyst.luminara.common.bridge.core.world.server.TicketManagerBridge;
+import org.craftamethyst.luminara.common.bridge.core.world.server.TicketTypeBridge;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -18,144 +20,201 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 
+import java.util.Iterator;
+
 @Mixin(DistanceManager.class)
 public abstract class DistanceManagerMixin implements TicketManagerBridge {
 
-  @Shadow @Final public Long2ObjectOpenHashMap<SortedArraySet<Ticket<?>>> tickets;
+    @Shadow @Final public Long2ObjectOpenHashMap<SortedArraySet<Ticket<?>>> tickets;
 
-  // @formatter:off
-  @Shadow private long ticketTickCounter;
+    // @formatter:off
+    @Shadow private long ticketTickCounter;
 
-  @Shadow @Final private DistanceManager.ChunkTicketTracker ticketTracker;
+    @Shadow @Final private DistanceManager.ChunkTicketTracker ticketTracker;
 
-  @Shadow
-  private static int getTicketLevelAt(SortedArraySet<Ticket<?>> p_229844_0_) {
-    return 0;
-  }
-
-  @Shadow
-  protected abstract SortedArraySet<Ticket<?>> getTickets(long p_229848_1_);
-
-  @Shadow
-  abstract TickingTracker tickingTracker();
-
-  @Invoker("purgeStaleTickets")
-  public abstract void bridge$tick();
-
-  // @formatter:on
-
-  @Inject(
-      method = "removePlayer",
-      cancellable = true,
-      locals = LocalCapture.CAPTURE_FAILHARD,
-      at =
-          @At(
-              value = "INVOKE",
-              remap = false,
-              target = "Lit/unimi/dsi/fastutil/objects/ObjectSet;remove(Ljava/lang/Object;)Z"))
-  private void arclight$remove(
-      SectionPos p_140829_,
-      ServerPlayer p_140830_,
-      CallbackInfo ci,
-      ChunkPos pos,
-      long l,
-      ObjectSet<?> set) {
-    if (set == null) {
-      ci.cancel();
+    @Shadow
+    private static int getTicketLevelAt(SortedArraySet<Ticket<?>> p_229844_0_) {
+        return 0;
     }
-  }
 
-  public <T> boolean addRegionTicketAtDistance(
-      TicketType<T> type, ChunkPos pos, int level, T value) {
-    var ticket = new Ticket<>(type, 33 - level, value);
-    var ret = this.addTicket(pos.toLong(), ticket);
-    this.tickingTracker().addTicket(pos.toLong(), ticket);
-    return ret;
-  }
+    @Shadow
+    protected abstract SortedArraySet<Ticket<?>> getTickets(long p_229848_1_);
 
-  public <T> boolean removeRegionTicketAtDistance(
-      TicketType<T> type, ChunkPos pos, int level, T value) {
-    var ticket = new Ticket<>(type, 33 - level, value);
-    var ret = this.removeTicket(pos.toLong(), ticket);
-    this.tickingTracker().removeTicket(pos.toLong(), ticket);
-    return ret;
-  }
+    @Shadow
+    abstract TickingTracker tickingTracker();
 
-  public <T> boolean addTicketAtLevel(TicketType<T> type, ChunkPos pos, int level, T value) {
-    Ticket<T> ticket = new Ticket<>(type, level, value);
-    return this.addTicket(pos.toLong(), ticket);
-  }
+    @Invoker("purgeStaleTickets")
+    public abstract void bridge$tick();
 
-  public <T> boolean removeTicketAtLevel(TicketType<T> type, ChunkPos pos, int level, T value) {
-    Ticket<T> ticket = new Ticket<>(type, level, value);
-    return this.removeTicket(pos.toLong(), ticket);
-  }
+    // @formatter:on
 
-  @Override
-  public <T> boolean bridge$addTicketAtLevel(TicketType<T> type, ChunkPos pos, int level, T value) {
-    return addTicketAtLevel(type, pos, level, value);
-  }
-
-  @Override
-  public <T> boolean bridge$removeTicketAtLevel(
-      TicketType<T> type, ChunkPos pos, int level, T value) {
-    return removeTicketAtLevel(type, pos, level, value);
-  }
-
-  boolean removeTicket(long chunkPosIn, Ticket<?> ticketIn) {
-    SortedArraySet<Ticket<?>> ticketSet = this.getTickets(chunkPosIn);
-    boolean removed = false;
-    if (ticketSet.remove(ticketIn)) {
-      removed = true;
-    }
-    if (ticketSet.isEmpty()) {
-      this.tickets.remove(chunkPosIn);
-    }
-    this.ticketTracker.update(chunkPosIn, getTicketLevelAt(ticketSet), false);
-    return removed;
-  }
-
-  @Override
-  public boolean bridge$removeTicket(long chunkPos, Ticket<?> ticket) {
-    return removeTicket(chunkPos, ticket);
-  }
-
-  boolean addTicket(long chunkPosIn, Ticket<?> ticketIn) {
-    SortedArraySet<Ticket<?>> ticketSet = this.getTickets(chunkPosIn);
-    int level = getTicketLevelAt(ticketSet);
-    Ticket<?> ticket = ticketSet.addOrGet(ticketIn);
-    ticket.setCreatedTick(this.ticketTickCounter);
-    if (ticketIn.getTicketLevel() < level) {
-      this.ticketTracker.update(chunkPosIn, ticketIn.getTicketLevel(), true);
-    }
-    return ticketIn == ticket;
-  }
-
-  @Override
-  public boolean bridge$addTicket(long chunkPos, Ticket<?> ticket) {
-    return addTicket(chunkPos, ticket);
-  }
-
-  public <T> void removeAllTicketsFor(
-      TicketType<T> ticketType, int ticketLevel, T ticketIdentifier) {
-    Ticket<T> target = new Ticket<>(ticketType, ticketLevel, ticketIdentifier);
-    Iterator<Long2ObjectMap.Entry<SortedArraySet<Ticket<?>>>> iterator =
-        this.tickets.long2ObjectEntrySet().fastIterator();
-    while (iterator.hasNext()) {
-      Long2ObjectMap.Entry<SortedArraySet<Ticket<?>>> entry = iterator.next();
-      SortedArraySet<Ticket<?>> tickets = entry.getValue();
-      if (tickets.remove(target)) {
-        this.ticketTracker.update(entry.getLongKey(), getTicketLevelAt(tickets), false);
-        if (tickets.isEmpty()) {
-          iterator.remove();
+    @Inject(
+            method = "removePlayer",
+            cancellable = true,
+            locals = LocalCapture.CAPTURE_FAILHARD,
+            at =
+                    @At(
+                            value = "INVOKE",
+                            remap = false,
+                            target =
+                                    "Lit/unimi/dsi/fastutil/objects/ObjectSet;remove(Ljava/lang/Object;)Z"))
+    private void arclight$remove(
+            SectionPos p_140829_,
+            ServerPlayer p_140830_,
+            CallbackInfo ci,
+            ChunkPos pos,
+            long l,
+            ObjectSet<?> set) {
+        if (set == null) {
+            ci.cancel();
         }
-      }
     }
-  }
 
-  @Override
-  public <T> void bridge$removeAllTicketsFor(
-      TicketType<T> ticketType, int ticketLevel, T ticketIdentifier) {
-    removeAllTicketsFor(ticketType, ticketLevel, ticketIdentifier);
-  }
+    public <T> boolean addRegionTicketAtDistance(
+            TicketType<T> type, ChunkPos pos, int level, T value) {
+        var ticket = new Ticket<>(type, 33 - level, value);
+        var ret = this.addTicket(pos.toLong(), ticket);
+        this.tickingTracker().addTicket(pos.toLong(), ticket);
+        return ret;
+    }
+
+    public <T> boolean removeRegionTicketAtDistance(
+            TicketType<T> type, ChunkPos pos, int level, T value) {
+        var ticket = new Ticket<>(type, 33 - level, value);
+        var ret = this.removeTicket(pos.toLong(), ticket);
+        this.tickingTracker().removeTicket(pos.toLong(), ticket);
+        return ret;
+    }
+
+    public <T> boolean addTicketAtLevel(TicketType<T> type, ChunkPos pos, int level, T value) {
+        Ticket<T> ticket = new Ticket<>(type, level, value);
+        return this.addTicket(pos.toLong(), ticket);
+    }
+
+    public <T> boolean removeTicketAtLevel(TicketType<T> type, ChunkPos pos, int level, T value) {
+        Ticket<T> ticket = new Ticket<>(type, level, value);
+        return this.removeTicket(pos.toLong(), ticket);
+    }
+
+    @Override
+    public <T> boolean bridge$addTicketAtLevel(
+            TicketType<T> type, ChunkPos pos, int level, T value) {
+        return addTicketAtLevel(type, pos, level, value);
+    }
+
+    @Override
+    public <T> boolean bridge$removeTicketAtLevel(
+            TicketType<T> type, ChunkPos pos, int level, T value) {
+        return removeTicketAtLevel(type, pos, level, value);
+    }
+
+    boolean removeTicket(long chunkPosIn, Ticket<?> ticketIn) {
+        SortedArraySet<Ticket<?>> ticketSet = this.getTickets(chunkPosIn);
+        boolean removed = false;
+        if (ticketSet.remove(ticketIn)) {
+            removed = true;
+        }
+        if (ticketSet.isEmpty()) {
+            this.tickets.remove(chunkPosIn);
+        }
+        this.ticketTracker.update(chunkPosIn, getTicketLevelAt(ticketSet), false);
+        return removed;
+    }
+
+    @Override
+    public boolean bridge$removeTicket(long chunkPos, Ticket<?> ticket) {
+        return removeTicket(chunkPos, ticket);
+    }
+
+    boolean addTicket(long chunkPosIn, Ticket<?> ticketIn) {
+        SortedArraySet<Ticket<?>> ticketSet = this.getTickets(chunkPosIn);
+        int level = getTicketLevelAt(ticketSet);
+        Ticket<?> ticket = ticketSet.addOrGet(ticketIn);
+        ticket.setCreatedTick(this.ticketTickCounter);
+        if (ticketIn.getTicketLevel() < level) {
+            this.ticketTracker.update(chunkPosIn, ticketIn.getTicketLevel(), true);
+        }
+        return ticketIn == ticket;
+    }
+
+    @Override
+    public boolean bridge$addTicket(long chunkPos, Ticket<?> ticket) {
+        return addTicket(chunkPos, ticket);
+    }
+
+    public <T> void removeAllTicketsFor(
+            TicketType<T> ticketType, int ticketLevel, T ticketIdentifier) {
+        Ticket<T> target = new Ticket<>(ticketType, ticketLevel, ticketIdentifier);
+        Iterator<Long2ObjectMap.Entry<SortedArraySet<Ticket<?>>>> iterator =
+                this.tickets.long2ObjectEntrySet().fastIterator();
+        while (iterator.hasNext()) {
+            Long2ObjectMap.Entry<SortedArraySet<Ticket<?>>> entry = iterator.next();
+            SortedArraySet<Ticket<?>> tickets = entry.getValue();
+            if (tickets.remove(target)) {
+                this.tickingTracker().removeTicket(entry.getLongKey(), target);
+                this.ticketTracker.update(entry.getLongKey(), getTicketLevelAt(tickets), false);
+                if (tickets.isEmpty()) {
+                    iterator.remove();
+                }
+            }
+        }
+    }
+
+    @Override
+    public <T> void bridge$removeAllTicketsFor(
+            TicketType<T> ticketType, int ticketLevel, T ticketIdentifier) {
+        removeAllTicketsFor(ticketType, ticketLevel, ticketIdentifier);
+    }
+
+    @Override
+    public <T> boolean bridge$addRegionTicketAtDistance(
+            TicketType<T> type, ChunkPos pos, int distance, T value) {
+        return addRegionTicketAtDistance(type, pos, distance, value);
+    }
+
+    @Override
+    public <T> boolean bridge$removeRegionTicketAtDistance(
+            TicketType<T> type, ChunkPos pos, int distance, T value) {
+        return removeRegionTicketAtDistance(type, pos, distance, value);
+    }
+
+    @Override
+    public java.util.Collection<org.bukkit.plugin.Plugin> bridge$getPluginChunkTickets(
+            long chunkPos) {
+        SortedArraySet<Ticket<?>> tickets = this.tickets.get(chunkPos);
+        if (tickets == null) return java.util.List.of();
+
+        java.util.Set<org.bukkit.plugin.Plugin> plugins = new java.util.HashSet<>();
+        for (Ticket<?> ticket : tickets) {
+            if (ticket.getType() == TicketTypeBridge.PLUGIN_TICKET) {
+                plugins.add((org.bukkit.plugin.Plugin) ticket.key);
+            }
+        }
+        return java.util.Set.copyOf(plugins);
+    }
+
+    @Override
+    public java.util.Map<org.bukkit.plugin.Plugin, java.util.Collection<Long>>
+            bridge$getPluginChunkTickets() {
+        java.util.Map<org.bukkit.plugin.Plugin, java.util.List<Long>> mutable =
+                new java.util.HashMap<>();
+        for (Long2ObjectMap.Entry<SortedArraySet<Ticket<?>>> entry :
+                this.tickets.long2ObjectEntrySet()) {
+            long chunkPos = entry.getLongKey();
+            for (Ticket<?> ticket : entry.getValue()) {
+                if (ticket.getType() == TicketTypeBridge.PLUGIN_TICKET) {
+                    mutable.computeIfAbsent(
+                                    (org.bukkit.plugin.Plugin) ticket.key,
+                                    plugin -> new java.util.ArrayList<>())
+                            .add(chunkPos);
+                }
+            }
+        }
+
+        java.util.Map<org.bukkit.plugin.Plugin, java.util.Collection<Long>> snapshot =
+                new java.util.HashMap<>(mutable.size());
+        mutable.forEach(
+                (plugin, positions) -> snapshot.put(plugin, java.util.List.copyOf(positions)));
+        return java.util.Map.copyOf(snapshot);
+    }
 }

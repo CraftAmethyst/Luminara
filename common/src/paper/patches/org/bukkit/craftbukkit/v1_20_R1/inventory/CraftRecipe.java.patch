@@ -1,0 +1,37 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftRecipe.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftRecipe.java
+@@ -10,10 +10,16 @@
+ import org.bukkit.inventory.RecipeChoice;
+ import org.bukkit.inventory.recipe.CookingBookCategory;
+ import org.bukkit.inventory.recipe.CraftingBookCategory;
++import org.craftamethyst.luminara.common.bridge.core.item.crafting.IngredientBridge;
++import org.craftamethyst.luminara.common.bridge.core.item.crafting.RecipeManagerBridge;
+ 
+ public interface CraftRecipe extends Recipe {
+ 
+     void addToCraftingManager();
++    static void addToManager(net.minecraft.world.item.crafting.Recipe<?> recipe) {
++        RecipeManagerBridge bridge = (RecipeManagerBridge) org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer().getRecipeManager();
++        bridge.bridge$addRecipe(recipe);
++    }
+ 
+     default Ingredient toNMS(RecipeChoice bukkit, boolean requireNotEmpty) {
+         // Paper start
+@@ -29,7 +35,7 @@
+             stack = new Ingredient(((RecipeChoice.MaterialChoice) bukkit).getChoices().stream().map((mat) -> new net.minecraft.world.item.crafting.Ingredient.ItemValue(CraftItemStack.asNMSCopy(new ItemStack(mat)))));
+         } else if (bukkit instanceof RecipeChoice.ExactChoice) {
+             stack = new Ingredient(((RecipeChoice.ExactChoice) bukkit).getChoices().stream().map((mat) -> new net.minecraft.world.item.crafting.Ingredient.ItemValue(CraftItemStack.asNMSCopy(mat))));
+-            stack.exact = true;
++            IngredientBridge.bridge$setExact(stack, true);
+         } else {
+             throw new IllegalArgumentException("Unknown recipe stack instance " + bukkit);
+         }
+@@ -49,7 +55,7 @@
+             return null;
+         }
+ 
+-        if (list.exact) {
++        if (IngredientBridge.bridge$isExact(list)) {
+             List<org.bukkit.inventory.ItemStack> choices = new ArrayList<>(list.itemStacks.length);
+             for (net.minecraft.world.item.ItemStack i : list.itemStacks) {
+                 choices.add(CraftItemStack.asBukkitCopy(i));

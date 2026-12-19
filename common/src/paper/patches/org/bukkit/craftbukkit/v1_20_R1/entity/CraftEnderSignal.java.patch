@@ -1,0 +1,29 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftEnderSignal.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftEnderSignal.java
+@@ -40,7 +40,25 @@
+     public void setTargetLocation(Location location, boolean update) {
+         // Paper end
+         Preconditions.checkArgument(getWorld().equals(location.getWorld()), "Cannot target EnderSignal across worlds");
+-        this.getHandle().signalTo(CraftLocation.toBlockPosition(location), update); // Paper
++        net.minecraft.world.entity.projectile.EyeOfEnder eye = this.getHandle();
++        net.minecraft.core.BlockPos pos = CraftLocation.toBlockPosition(location);
++        if (update) {
++            eye.signalTo(pos);
++        } else {
++            // Like signalTo, but without rolling the drop chance or resetting the life counter.
++            double dx = pos.getX() - eye.getX();
++            double dz = pos.getZ() - eye.getZ();
++            double distance = Math.sqrt(dx * dx + dz * dz);
++            if (distance > 12.0D) {
++                eye.tx = eye.getX() + dx / distance * 12.0D;
++                eye.ty = eye.getY() + 8.0D;
++                eye.tz = eye.getZ() + dz / distance * 12.0D;
++            } else {
++                eye.tx = pos.getX();
++                eye.ty = pos.getY();
++                eye.tz = pos.getZ();
++            }
++        }
+     }
+ 
+     @Override

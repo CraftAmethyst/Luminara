@@ -3,11 +3,14 @@ package org.craftamethyst.luminara.common.mixin.core.world.entity.vehicle;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.phys.Vec3;
+
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Vehicle;
 import org.bukkit.event.vehicle.*;
 import org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge;
+import org.craftamethyst.luminara.common.bridge.core.entity.vehicle.BoatBridge;
 import org.craftamethyst.luminara.common.bridge.core.world.WorldBridge;
 import org.craftamethyst.luminara.common.mixin.core.world.entity.EntityMixin;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,121 +22,206 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Boat.class)
-public abstract class BoatMixin extends EntityMixin {
+public abstract class BoatMixin extends EntityMixin implements BoatBridge {
 
-  public double maxSpeed = 0.4D;
-  public double occupiedDeceleration = 0.2D;
-  // @formatter:on
-  public double unoccupiedDeceleration = -1;
-  public boolean landBoats = false;
-  private Location lastLocation;
+    public double maxSpeed = 0.4D;
+    public double occupiedDeceleration = 0.2D;
+    // @formatter:on
+    public double unoccupiedDeceleration = -1;
+    public boolean landBoats = false;
+    private Location lastLocation;
 
-  // @formatter:off
-  @Shadow
-  public abstract float getDamage();
+    // @formatter:off
+    @Shadow
+    public abstract float getDamage();
 
-  @Shadow
-  public abstract void setDamage(float damageTaken);
+    @Shadow
+    public abstract void setDamage(float damageTaken);
 
-  @Inject(
-      method = "hurt",
-      cancellable = true,
-      at =
-          @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/vehicle/Boat;setHurtDir(I)V"))
-  private void arclight$damageVehicle(
-      DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
-    Vehicle vehicle = (Vehicle) this.getBukkitEntity();
-    org.bukkit.entity.Entity attacker =
-        (source.getEntity() == null)
-            ? null
-            : ((EntityBridge) source.getEntity()).bridge$getBukkitEntity();
+    @Shadow private Boat.Status status;
 
-    VehicleDamageEvent event = new VehicleDamageEvent(vehicle, attacker, amount);
-    Bukkit.getPluginManager().callEvent(event);
-
-    if (event.isCancelled()) {
-      cir.setReturnValue(false);
+    @Inject(method = "controlBoat", at = @At("HEAD"), cancellable = true)
+    private void arclight$disableLandControl(CallbackInfo ci) {
+        if (this.status == Boat.Status.ON_LAND && !this.landBoats) {
+            ci.cancel();
+        }
     }
-  }
 
-  @Inject(
-      method = "hurt",
-      cancellable = true,
-      at =
-          @At(
-              value = "INVOKE",
-              ordinal = 1,
-              target = "Lnet/minecraft/world/entity/vehicle/Boat;getDamage()F"))
-  private void arclight$destroyVehicle(
-      DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
-    if (this.getDamage() > 40.0F) {
-      Vehicle vehicle = (Vehicle) this.getBukkitEntity();
-      org.bukkit.entity.Entity attacker =
-          (source.getEntity() == null)
-              ? null
-              : ((EntityBridge) source.getEntity()).bridge$getBukkitEntity();
-
-      VehicleDestroyEvent event = new VehicleDestroyEvent(vehicle, attacker);
-      Bukkit.getPluginManager().callEvent(event);
-
-      if (event.isCancelled()) {
-        this.setDamage(40F);
-        cir.setReturnValue(true);
-      }
+    @Inject(method = "controlBoat", at = @At("RETURN"))
+    private void arclight$clampBoatSpeed(CallbackInfo ci) {
+        Vec3 movement = this.getDeltaMovement();
+        double horizontalSpeed = movement.horizontalDistance();
+        if (horizontalSpeed > this.maxSpeed) {
+            double scale = this.maxSpeed / horizontalSpeed;
+            this.setDeltaMovement(new Vec3(movement.x * scale, movement.y, movement.z * scale));
+        }
     }
-  }
 
-  @Inject(
-      method = "push",
-      cancellable = true,
-      at =
-          @At(
-              value = "INVOKE",
-              target =
-                  "Lnet/minecraft/world/entity/Entity;push(Lnet/minecraft/world/entity/Entity;)V"))
-  private void arclight$collideVehicle(Entity entityIn, CallbackInfo ci) {
-    if (isPassengerOfSameVehicle(entityIn)) {
-      VehicleEntityCollisionEvent event =
-          new VehicleEntityCollisionEvent(
-              (Vehicle) this.getBukkitEntity(), ((EntityBridge) entityIn).bridge$getBukkitEntity());
-      Bukkit.getPluginManager().callEvent(event);
-
-      if (event.isCancelled()) {
-        ci.cancel();
-      }
+    @Inject(method = "floatBoat", at = @At("RETURN"))
+    private void arclight$applyBoatDeceleration(CallbackInfo ci) {
+        double deceleration =
+                this.bridge$getPassengers().isEmpty()
+                        ? this.unoccupiedDeceleration
+                        : this.occupiedDeceleration;
+        if (deceleration >= 0.0D) {
+            Vec3 movement = this.getDeltaMovement();
+            this.setDeltaMovement(
+                    new Vec3(movement.x * deceleration, movement.y, movement.z * deceleration));
+        }
     }
-  }
 
-  @Inject(
-      method = "tick",
-      at =
-          @At(
-              value = "INVOKE",
-              target = "Lnet/minecraft/world/entity/vehicle/Boat;tickBubbleColumn()V"))
-  private void arclight$updateVehicle(CallbackInfo ci) {
-    final org.bukkit.World bworld = ((WorldBridge) this.level()).bridge$getWorld();
-    final Location to =
-        new Location(bworld, this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot());
-    final Vehicle vehicle = (Vehicle) this.getBukkitEntity();
-    Bukkit.getPluginManager().callEvent(new VehicleUpdateEvent(vehicle));
-    if (this.lastLocation != null && !this.lastLocation.equals(to)) {
-      final VehicleMoveEvent event = new VehicleMoveEvent(vehicle, this.lastLocation, to);
-      Bukkit.getPluginManager().callEvent(event);
-    }
-    this.lastLocation = vehicle.getLocation();
-  }
+    @Inject(
+            method = "hurt",
+            cancellable = true,
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target = "Lnet/minecraft/world/entity/vehicle/Boat;setHurtDir(I)V"))
+    private void arclight$damageVehicle(
+            DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+        Vehicle vehicle = (Vehicle) this.getBukkitEntity();
+        org.bukkit.entity.Entity attacker =
+                (source.getEntity() == null)
+                        ? null
+                        : ((EntityBridge) source.getEntity()).bridge$getBukkitEntity();
 
-  @Redirect(
-      method = "checkFallDamage",
-      at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/vehicle/Boat;isRemoved()Z"))
-  private boolean arclight$breakVehicle(Boat boatEntity) {
-    if (!boatEntity.isRemoved()) {
-      final Vehicle vehicle = (Vehicle) this.getBukkitEntity();
-      final VehicleDestroyEvent event = new VehicleDestroyEvent(vehicle, null);
-      Bukkit.getPluginManager().callEvent(event);
-      return event.isCancelled();
-    } else {
-      return true;
+        VehicleDamageEvent event = new VehicleDamageEvent(vehicle, attacker, amount);
+        Bukkit.getPluginManager().callEvent(event);
+
+        if (event.isCancelled()) {
+            cir.setReturnValue(false);
+        }
     }
-  }
+
+    @Inject(
+            method = "hurt",
+            cancellable = true,
+            at =
+                    @At(
+                            value = "INVOKE",
+                            ordinal = 1,
+                            target = "Lnet/minecraft/world/entity/vehicle/Boat;getDamage()F"))
+    private void arclight$destroyVehicle(
+            DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+        if (this.getDamage() > 40.0F) {
+            Vehicle vehicle = (Vehicle) this.getBukkitEntity();
+            org.bukkit.entity.Entity attacker =
+                    (source.getEntity() == null)
+                            ? null
+                            : ((EntityBridge) source.getEntity()).bridge$getBukkitEntity();
+
+            VehicleDestroyEvent event = new VehicleDestroyEvent(vehicle, attacker);
+            Bukkit.getPluginManager().callEvent(event);
+
+            if (event.isCancelled()) {
+                this.setDamage(40F);
+                cir.setReturnValue(true);
+            }
+        }
+    }
+
+    @Inject(
+            method = "push",
+            cancellable = true,
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/world/entity/Entity;push(Lnet/minecraft/world/entity/Entity;)V"))
+    private void arclight$collideVehicle(Entity entityIn, CallbackInfo ci) {
+        if (isPassengerOfSameVehicle(entityIn)) {
+            VehicleEntityCollisionEvent event =
+                    new VehicleEntityCollisionEvent(
+                            (Vehicle) this.getBukkitEntity(),
+                            ((EntityBridge) entityIn).bridge$getBukkitEntity());
+            Bukkit.getPluginManager().callEvent(event);
+
+            if (event.isCancelled()) {
+                ci.cancel();
+            }
+        }
+    }
+
+    @Inject(
+            method = "tick",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/world/entity/vehicle/Boat;tickBubbleColumn()V"))
+    private void arclight$updateVehicle(CallbackInfo ci) {
+        final org.bukkit.World bworld = ((WorldBridge) this.level()).bridge$getWorld();
+        final Location to =
+                new Location(
+                        bworld,
+                        this.getX(),
+                        this.getY(),
+                        this.getZ(),
+                        this.getYRot(),
+                        this.getXRot());
+        final Vehicle vehicle = (Vehicle) this.getBukkitEntity();
+        Bukkit.getPluginManager().callEvent(new VehicleUpdateEvent(vehicle));
+        if (this.lastLocation != null && !this.lastLocation.equals(to)) {
+            final VehicleMoveEvent event = new VehicleMoveEvent(vehicle, this.lastLocation, to);
+            Bukkit.getPluginManager().callEvent(event);
+        }
+        this.lastLocation = vehicle.getLocation();
+    }
+
+    @Redirect(
+            method = "checkFallDamage",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target = "Lnet/minecraft/world/entity/vehicle/Boat;isRemoved()Z"))
+    private boolean arclight$breakVehicle(Boat boatEntity) {
+        if (!boatEntity.isRemoved()) {
+            final Vehicle vehicle = (Vehicle) this.getBukkitEntity();
+            final VehicleDestroyEvent event = new VehicleDestroyEvent(vehicle, null);
+            Bukkit.getPluginManager().callEvent(event);
+            return event.isCancelled();
+        } else {
+            return true;
+        }
+    }
+
+    @Override
+    public double bridge$getMaxSpeed() {
+        return maxSpeed;
+    }
+
+    @Override
+    public void bridge$setMaxSpeed(double maxSpeed) {
+        this.maxSpeed = maxSpeed;
+    }
+
+    @Override
+    public double bridge$getOccupiedDeceleration() {
+        return occupiedDeceleration;
+    }
+
+    @Override
+    public void bridge$setOccupiedDeceleration(double occupiedDeceleration) {
+        this.occupiedDeceleration = occupiedDeceleration;
+    }
+
+    @Override
+    public double bridge$getUnoccupiedDeceleration() {
+        return unoccupiedDeceleration;
+    }
+
+    @Override
+    public void bridge$setUnoccupiedDeceleration(double unoccupiedDeceleration) {
+        this.unoccupiedDeceleration = unoccupiedDeceleration;
+    }
+
+    @Override
+    public boolean bridge$getWorkOnLand() {
+        return landBoats;
+    }
+
+    @Override
+    public void bridge$setWorkOnLand(boolean workOnLand) {
+        this.landBoats = workOnLand;
+    }
 }

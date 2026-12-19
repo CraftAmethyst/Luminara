@@ -1,0 +1,11 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/scoreboard/CraftScoreboard.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/scoreboard/CraftScoreboard.java
+@@ -53,7 +53,7 @@
+         Preconditions.checkArgument(this.board.getObjective(name) == null, "An objective of name '%s' already exists", name);
+         // Paper start - lazily track plugin scoreboards
+         if (((CraftCriteria) criteria).criteria != net.minecraft.world.scores.criteria.ObjectiveCriteria.DUMMY && !this.registeredGlobally) {
+-            net.minecraft.server.MinecraftServer.getServer().server.getScoreboardManager().registerScoreboardForVanilla(this);
++            org.craftamethyst.luminara.common.mod.server.ArclightServer.get().getScoreboardManager().registerScoreboardForVanilla(this);
+             this.registeredGlobally = true;
+         }
+         // Paper end

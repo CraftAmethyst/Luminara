@@ -1,0 +1,28 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftTippedArrow.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftTippedArrow.java
+@@ -47,14 +47,14 @@
+             this.getHandle().effects.remove(existing);
+         }
+         this.getHandle().addEffect(CraftPotionUtil.fromBukkit(effect));
+-        this.getHandle().updateColor();
++        ((org.craftamethyst.luminara.common.bridge.core.entity.projectile.ArrowEntityBridge) this.getHandle()).bridge$refreshEffects();
+         return true;
+     }
+ 
+     @Override
+     public void clearCustomEffects() {
+         this.getHandle().effects.clear();
+-        this.getHandle().updateColor();
++        ((org.craftamethyst.luminara.common.bridge.core.entity.projectile.ArrowEntityBridge) this.getHandle()).bridge$refreshEffects();
+     }
+ 
+     @Override
+@@ -94,7 +94,7 @@
+             return false;
+         }
+         this.getHandle().effects.remove(existing);
+-        this.getHandle().updateColor();
++        ((org.craftamethyst.luminara.common.bridge.core.entity.projectile.ArrowEntityBridge) this.getHandle()).bridge$refreshEffects();
+         return true;
+     }
+ 

@@ -5,18 +5,18 @@ import org.bukkit.permissions.ServerOperator;
 
 public class ArclightDummyPermissible extends PermissibleBase {
 
-  public static final ServerOperator DUMMY_OPERATOR =
-      new ServerOperator() {
-        @Override
-        public boolean isOp() {
-          return false;
-        }
+    public static final ServerOperator DUMMY_OPERATOR =
+            new ServerOperator() {
+                @Override
+                public boolean isOp() {
+                    return false;
+                }
 
-        @Override
-        public void setOp(boolean b) {}
-      };
+                @Override
+                public void setOp(boolean b) {}
+            };
 
-  public ArclightDummyPermissible() {
-    super(DUMMY_OPERATOR);
-  }
+    public ArclightDummyPermissible() {
+        super(DUMMY_OPERATOR);
+    }
 }

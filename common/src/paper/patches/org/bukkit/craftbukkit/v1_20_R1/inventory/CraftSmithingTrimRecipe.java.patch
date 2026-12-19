@@ -1,0 +1,12 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftSmithingTrimRecipe.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftSmithingTrimRecipe.java
+@@ -27,6 +27,8 @@
+ 
+     @Override
+     public void addToCraftingManager() {
+-        MinecraftServer.getServer().getRecipeManager().addRecipe(new net.minecraft.world.item.crafting.SmithingTrimRecipe(CraftNamespacedKey.toMinecraft(this.getKey()), toNMS(this.getTemplate(), true), toNMS(this.getBase(), true), toNMS(this.getAddition(), true), this.willCopyNbt())); // Paper
++        net.minecraft.world.item.crafting.SmithingTrimRecipe recipe = new net.minecraft.world.item.crafting.SmithingTrimRecipe(CraftNamespacedKey.toMinecraft(this.getKey()), toNMS(this.getTemplate(), true), toNMS(this.getBase(), true), toNMS(this.getAddition(), true));
++        ((org.craftamethyst.luminara.common.bridge.core.item.crafting.IRecipeBridge) (Object) recipe).bridge$setCopyNbt(this.willCopyNbt());
++        ((org.craftamethyst.luminara.common.bridge.core.item.crafting.RecipeManagerBridge) org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer().getRecipeManager()).bridge$addRecipe(recipe);
+     }
+ }

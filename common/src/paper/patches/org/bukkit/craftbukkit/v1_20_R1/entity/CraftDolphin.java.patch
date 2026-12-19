@@ -1,0 +1,17 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftDolphin.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftDolphin.java
+@@ -42,12 +42,12 @@
+ 
+     @Override
+     public org.bukkit.Location getTreasureLocation() {
+-        return io.papermc.paper.util.MCUtil.toLocation(this.getHandle().level(), this.getHandle().getTreasurePos());
++        return org.bukkit.craftbukkit.v1_20_R1.util.CraftLocation.toBukkit(this.getHandle().getTreasurePos(), ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.getHandle().level()).bridge$getWorld());
+     }
+ 
+     @Override
+     public void setTreasureLocation(org.bukkit.Location location) {
+-        this.getHandle().setTreasurePos(io.papermc.paper.util.MCUtil.toBlockPosition(location));
++        this.getHandle().setTreasurePos(org.bukkit.craftbukkit.v1_20_R1.util.CraftLocation.toBlockPosition(location));
+     }
+     // Paper end - Missing Dolphin API
+ }

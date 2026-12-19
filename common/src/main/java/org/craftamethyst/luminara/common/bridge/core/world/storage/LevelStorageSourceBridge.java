@@ -1,17 +1,22 @@
 package org.craftamethyst.luminara.common.bridge.core.world.storage;
 
-import java.io.IOException;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.storage.LevelStorageSource;
 
+import java.io.IOException;
+
 public interface LevelStorageSourceBridge {
-  LevelStorageSource.LevelStorageAccess bridge$getLevelSave(
-      String saveName, ResourceKey<LevelStem> world) throws IOException;
+    LevelStorageSource.LevelStorageAccess bridge$getLevelSave(
+            String saveName, ResourceKey<LevelStem> world) throws IOException;
 
-  interface LevelStorageAccessBridge {
-    void bridge$setDimType(ResourceKey<LevelStem> typeKey);
+    LevelStorageSource.LevelStorageAccess bridge$validateAndCreateAccess(
+            String saveName, ResourceKey<LevelStem> world)
+            throws IOException, net.minecraft.world.level.validation.ContentValidationException;
 
-    ResourceKey<LevelStem> bridge$getTypeKey();
-  }
+    interface LevelStorageAccessBridge {
+        void bridge$setDimType(ResourceKey<LevelStem> typeKey);
+
+        ResourceKey<LevelStem> bridge$getTypeKey();
+    }
 }

@@ -1,0 +1,52 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/block/CraftCampfire.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/block/CraftCampfire.java
+@@ -6,6 +6,7 @@
+ import org.bukkit.craftbukkit.v1_20_R1.inventory.CraftItemStack;
+ import org.bukkit.inventory.ItemStack;
+ 
++import org.craftamethyst.luminara.common.bridge.core.world.level.block.entity.CampfirePaperBridge;
+ public class CraftCampfire extends CraftBlockEntityState<CampfireBlockEntity> implements Campfire {
+ 
+     public CraftCampfire(World world, CampfireBlockEntity tileEntity) {
+@@ -51,13 +52,13 @@
+     // Paper start
+     @Override
+     public void stopCooking() {
+-        for (int i = 0; i < getSnapshot().stopCooking.length; ++i)
++        for (int i = 0; i < getSnapshot().cookingProgress.length; ++i)
+             this.stopCooking(i);
+     }
+ 
+     @Override
+     public void startCooking() {
+-        for (int i = 0; i < getSnapshot().stopCooking.length; ++i)
++        for (int i = 0; i < getSnapshot().cookingProgress.length; ++i)
+             this.startCooking(i);
+     }
+ 
+@@ -65,7 +66,7 @@
+     public boolean stopCooking(int index) {
+         org.apache.commons.lang.Validate.isTrue(-1 < index && index < 4, "Slot index must be between 0 (incl) to 3 (incl)");
+         boolean previous = this.isCookingDisabled(index);
+-        getSnapshot().stopCooking[index] = true;
++        ((CampfirePaperBridge) getSnapshot()).bridge$setCookingStopped(index, true);
+         return previous;
+     }
+ 
+@@ -73,14 +74,14 @@
+     public boolean startCooking(int index) {
+         org.apache.commons.lang.Validate.isTrue(-1 < index && index < 4, "Slot index must be between 0 (incl) to 3 (incl)");
+         boolean previous = this.isCookingDisabled(index);
+-        getSnapshot().stopCooking[index] = false;
++        ((CampfirePaperBridge) getSnapshot()).bridge$setCookingStopped(index, false);
+         return previous;
+     }
+ 
+     @Override
+     public boolean isCookingDisabled(int index) {
+         org.apache.commons.lang.Validate.isTrue(-1 < index && index < 4, "Slot index must be between 0 (incl) to 3 (incl)");
+-        return getSnapshot().stopCooking[index];
++        return ((CampfirePaperBridge) getSnapshot()).bridge$isCookingStopped(index);
+     }
+     // Paper end
+ }

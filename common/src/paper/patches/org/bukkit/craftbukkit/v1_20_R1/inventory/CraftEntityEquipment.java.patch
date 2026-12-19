@@ -1,0 +1,11 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftEntityEquipment.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftEntityEquipment.java
+@@ -160,7 +160,7 @@
+     }
+ 
+     private void setEquipment(net.minecraft.world.entity.EquipmentSlot slot, ItemStack stack, boolean silent) {
+-        this.entity.getHandle().setItemSlot(slot, CraftItemStack.asNMSCopy(stack), silent);
++        ((org.craftamethyst.luminara.common.bridge.core.entity.LivingEntityBridge) this.entity.getHandle()).bridge$setSlot(slot, CraftItemStack.asNMSCopy(stack), silent);
+     }
+ 
+     @Override

@@ -1,0 +1,29 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftFirework.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftFirework.java
+@@ -59,7 +59,7 @@
+         // Copied from EntityFireworks constructor, update firework lifetime/power
+         this.getHandle().lifetime = 10 * (1 + meta.getPower()) + this.random.nextInt(6) + this.random.nextInt(7);
+ 
+-        this.getHandle().getEntityData().markDirty(FireworkRocketEntity.DATA_ID_FIREWORKS_ITEM);
++        ((org.craftamethyst.luminara.common.bridge.core.network.datasync.SynchedEntityDataBridge) this.getHandle().getEntityData()).bridge$markDirty(FireworkRocketEntity.DATA_ID_FIREWORKS_ITEM);
+     }
+ 
+     @Override
+@@ -75,7 +75,7 @@
+     @Override
+     public LivingEntity getAttachedTo() {
+         net.minecraft.world.entity.LivingEntity entity = this.getHandle().attachedToEntity;
+-        return (entity != null) ? (LivingEntity) entity.getBukkitEntity() : null;
++        return (entity != null) ? (LivingEntity) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entity).bridge$getBukkitEntity() : null;
+     }
+ 
+     @Override
+@@ -135,7 +135,7 @@
+     // Paper start
+     @Override
+     public java.util.UUID getSpawningEntity() {
+-        return getHandle().spawningEntity;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.PaperSpawningEntityBridge) this.getHandle()).bridge$getSpawningEntity();
+     }
+     // Paper end
+     // Paper start - Expose firework item directly + manually setting flight

@@ -1,0 +1,18 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/packs/CraftDataPack.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/packs/CraftDataPack.java
+@@ -40,8 +40,13 @@
+ 
+     @Override
+     public int getPackFormat() {
+-        Pack.Info info = Pack.readPackInfo(this.getRawId(), this.getHandle().resources);
+-        return (info == null) ? 0 : info.format();
++        try (net.minecraft.server.packs.PackResources pack = this.getHandle().open()) {
++            net.minecraft.server.packs.metadata.pack.PackMetadataSection info = pack.getMetadataSection(net.minecraft.server.packs.metadata.pack.PackMetadataSection.TYPE);
++            return info == null ? 0 : info.getPackFormat();
++        } catch (java.io.IOException ex) {
++            Bukkit.getLogger().log(java.util.logging.Level.WARNING, "Failed to read metadata for pack " + this.getRawId(), ex);
++            return 0;
++        }
+     }
+ 
+     @Override

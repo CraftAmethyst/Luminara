@@ -1,8 +1,10 @@
 package org.craftamethyst.luminara.common.mixin.core.commands.arguments.selector;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+
 import net.minecraft.commands.arguments.selector.EntitySelector;
 import net.minecraft.commands.arguments.selector.EntitySelectorParser;
+
 import org.craftamethyst.luminara.common.bridge.core.command.arguments.EntitySelectorParserBridge;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -13,47 +15,47 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(EntitySelectorParser.class)
 public abstract class EntitySelectorParserMixin implements EntitySelectorParserBridge {
 
-  // @formatter:off
-  @Shadow private boolean usesSelectors;
+    // @formatter:off
+    @Shadow private boolean usesSelectors;
 
-  private Boolean arclight$overridePermissions;
+    private Boolean arclight$overridePermissions;
 
-  @Shadow
-  protected abstract void shadow$parseSelector() throws CommandSyntaxException;
+    @Shadow
+    protected abstract void shadow$parseSelector() throws CommandSyntaxException;
 
-  // @formatter:on
+    // @formatter:on
 
-  @Shadow
-  public abstract EntitySelector parse() throws CommandSyntaxException;
+    @Shadow
+    public abstract EntitySelector parse() throws CommandSyntaxException;
 
-  @Override
-  public EntitySelector bridge$parse(boolean overridePermissions) throws CommandSyntaxException {
-    return this.parse(overridePermissions);
-  }
-
-  public EntitySelector parse(boolean overridePermissions) throws CommandSyntaxException {
-    try {
-      this.arclight$overridePermissions = overridePermissions;
-      return this.parse();
-    } finally {
-      this.arclight$overridePermissions = null;
+    @Override
+    public EntitySelector bridge$parse(boolean overridePermissions) throws CommandSyntaxException {
+        return this.parse(overridePermissions);
     }
-  }
 
-  @Override
-  public void bridge$parseSelector(boolean overridePermissions) throws CommandSyntaxException {
-    this.parseSelector(overridePermissions);
-  }
-
-  public void parseSelector(boolean overridePermissions) throws CommandSyntaxException {
-    this.usesSelectors = !overridePermissions;
-    this.shadow$parseSelector();
-  }
-
-  @Inject(method = "parseSelector", at = @At("HEAD"))
-  public void arclight$onParserSelector(CallbackInfo ci) {
-    if (this.arclight$overridePermissions != null) {
-      this.usesSelectors = !this.arclight$overridePermissions;
+    public EntitySelector parse(boolean overridePermissions) throws CommandSyntaxException {
+        try {
+            this.arclight$overridePermissions = overridePermissions;
+            return this.parse();
+        } finally {
+            this.arclight$overridePermissions = null;
+        }
     }
-  }
+
+    @Override
+    public void bridge$parseSelector(boolean overridePermissions) throws CommandSyntaxException {
+        this.parseSelector(overridePermissions);
+    }
+
+    public void parseSelector(boolean overridePermissions) throws CommandSyntaxException {
+        this.usesSelectors = !overridePermissions;
+        this.shadow$parseSelector();
+    }
+
+    @Inject(method = "parseSelector", at = @At("HEAD"))
+    public void arclight$onParserSelector(CallbackInfo ci) {
+        if (this.arclight$overridePermissions != null) {
+            this.usesSelectors = !this.arclight$overridePermissions;
+        }
+    }
 }

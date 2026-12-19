@@ -1,0 +1,93 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftInventory.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftInventory.java
+@@ -29,6 +29,7 @@
+ import org.bukkit.inventory.Inventory;
+ import org.bukkit.inventory.InventoryHolder;
+ import org.bukkit.inventory.ItemStack;
++import org.craftamethyst.luminara.common.bridge.core.inventory.IInventoryBridge;
+ 
+ public class CraftInventory implements Inventory {
+     protected final Container inventory;
+@@ -76,7 +77,7 @@
+ 
+     @Override
+     public ItemStack[] getContents() {
+-        List<net.minecraft.world.item.ItemStack> mcItems = this.getInventory().getContents();
++        List<net.minecraft.world.item.ItemStack> mcItems = ((IInventoryBridge) this.getInventory()).getContents();
+ 
+         return this.asCraftMirror(mcItems);
+     }
+@@ -453,8 +454,9 @@
+     // Paper start
+     @Override
+     public int close() {
+-        int count = this.inventory.getViewers().size();
+-        com.google.common.collect.Lists.newArrayList(this.inventory.getViewers()).forEach(HumanEntity::closeInventory);
++        IInventoryBridge bridge = (IInventoryBridge) this.inventory;
++        int count = bridge.getViewers().size();
++        com.google.common.collect.Lists.newArrayList(bridge.getViewers()).forEach(HumanEntity::closeInventory);
+         return count;
+     }
+     // Paper end
+@@ -474,7 +476,7 @@
+ 
+     @Override
+     public List<HumanEntity> getViewers() {
+-        return this.inventory.getViewers();
++        return ((IInventoryBridge) this.inventory).getViewers();
+     }
+ 
+     @Override
+@@ -500,10 +502,8 @@
+             return InventoryType.BREWING;
+         } else if (this.inventory instanceof CraftInventoryCustom.MinecraftInventory) {
+             return ((CraftInventoryCustom.MinecraftInventory) this.inventory).getType();
+-            // Paper start
+         } else if (this.inventory instanceof io.papermc.paper.inventory.PaperInventoryCustomHolderContainer holderContainer) {
+             return holderContainer.getType();
+-        // Paper end
+         } else if (this.inventory instanceof PlayerEnderChestContainer) {
+             return InventoryType.ENDER_CHEST;
+         } else if (this.inventory instanceof MerchantContainer) {
+@@ -520,7 +520,7 @@
+             return InventoryType.SHULKER_BOX;
+         } else if (this.inventory instanceof BarrelBlockEntity) {
+             return InventoryType.BARREL;
+-        } else if (this.inventory instanceof LecternBlockEntity.LecternInventory) {
++        } else if (this.inventory instanceof LecternBlockEntity) {
+             return InventoryType.LECTERN;
+         } else if (this.inventory instanceof ChiseledBookShelfBlockEntity) {
+             return InventoryType.CHISELED_BOOKSHELF;
+@@ -543,13 +543,13 @@
+ 
+     @Override
+     public InventoryHolder getHolder() {
+-        return this.inventory.getOwner();
++        return ((IInventoryBridge) this.inventory).getOwner();
+     }
+ 
+     // Paper start - getHolder without snapshot
+     @Override
+     public InventoryHolder getHolder(boolean useSnapshot) {
+-        return inventory instanceof net.minecraft.world.level.block.entity.BlockEntity ? ((net.minecraft.world.level.block.entity.BlockEntity) inventory).getOwner(useSnapshot) : getHolder();
++        return getHolder();
+     }
+     // Paper end
+ 
+@@ -560,7 +560,7 @@
+ 
+     @Override
+     public void setMaxStackSize(int size) {
+-        this.inventory.setMaxStackSize(size);
++        ((IInventoryBridge) this.inventory).setMaxStackSize(size);
+     }
+ 
+     @Override
+@@ -575,6 +575,6 @@
+ 
+     @Override
+     public Location getLocation() {
+-        return this.inventory.getLocation();
++        return ((IInventoryBridge) this.inventory).getLocation();
+     }
+ }

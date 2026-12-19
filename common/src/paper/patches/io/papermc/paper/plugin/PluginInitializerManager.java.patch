@@ -1,0 +1,20 @@
+--- a/patches/io/papermc/paper/plugin/PluginInitializerManager.java
++++ b/patches/io/papermc/paper/plugin/PluginInitializerManager.java
+@@ -37,7 +37,7 @@
+ 
+         final Path pluginDirectory = ((File) minecraftOptionSet.valueOf("plugins")).toPath();
+ 
+-        final YamlConfiguration configuration = PaperConfigurations.loadLegacyConfigFile(configFileLocationBukkit);
++        final YamlConfiguration configuration = YamlConfiguration.loadConfiguration(configFileLocationBukkit);
+ 
+         final String updateDirectoryName = configuration.getString("settings.update-folder", "update");
+         if (updateDirectoryName.isBlank()) {
+@@ -109,7 +109,7 @@
+         // Wipe the provider storage
+         LaunchEntryPointHandler.INSTANCE.populateProviderStorage();
+         try {
+-            load(dedicatedServer.options);
++            load(org.craftamethyst.luminara.common.mod.server.PaperPluginLifecycle.options());
+         } catch (Exception e) {
+             throw new RuntimeException("Failed to reload!", e);
+         }

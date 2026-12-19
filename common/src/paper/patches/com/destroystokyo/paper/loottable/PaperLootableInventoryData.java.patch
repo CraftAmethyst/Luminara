@@ -1,0 +1,82 @@
+--- a/patches/com/destroystokyo/paper/loottable/PaperLootableInventoryData.java
++++ b/patches/com/destroystokyo/paper/loottable/PaperLootableInventoryData.java
+@@ -1,8 +1,6 @@
+ package com.destroystokyo.paper.loottable;
+ 
+-import io.papermc.paper.configuration.WorldConfiguration;
+-import io.papermc.paper.configuration.type.DurationOrDisabled;
+-import java.time.temporal.ChronoUnit;
++import io.papermc.paper.configuration.WorldLootableSettings;
+ import java.util.concurrent.TimeUnit;
+ import org.bukkit.entity.Player;
+ import org.bukkit.loot.LootTable;
+@@ -51,7 +49,8 @@
+         }
+ 
+         // ALWAYS process the first fill or if the feature is disabled
+-        if (this.lastFill == -1 || !this.lootable.getNMSWorld().paperConfig().lootables.autoReplenish) {
++        WorldLootableSettings settings = this.lootable.getLootableSettings();
++        if (this.lastFill == -1 || !settings.autoReplenish) {
+             return true;
+         }
+ 
+@@ -65,10 +64,8 @@
+             return false;
+         }
+ 
+-        final WorldConfiguration paperConfig = this.lootable.getNMSWorld().paperConfig();
+-
+         // Check if max refills has been hit
+-        if (paperConfig.lootables.maxRefills != -1 && this.numRefills >= paperConfig.lootables.maxRefills) {
++        if (settings.maxRefills != -1 && this.numRefills >= settings.maxRefills) {
+             return false;
+         }
+ 
+@@ -78,20 +75,20 @@
+         }
+ 
+ 
+-        final Player bukkitPlayer = (Player) player.getBukkitEntity();
++        final Player bukkitPlayer = (Player) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) player).bridge$getBukkitEntity();
+         LootableInventoryReplenishEvent event = new LootableInventoryReplenishEvent(bukkitPlayer, lootable.getAPILootableInventory());
+-        event.setCancelled(!canPlayerLoot(player.getUUID(), paperConfig));
++        event.setCancelled(!canPlayerLoot(player.getUUID(), settings));
+         return event.callEvent();
+     }
+     public void processRefill(@Nullable net.minecraft.world.entity.player.Player player) {
+         this.lastFill = System.currentTimeMillis();
+-        final WorldConfiguration paperConfig = this.lootable.getNMSWorld().paperConfig();
+-        if (paperConfig.lootables.autoReplenish) {
+-            long min = paperConfig.lootables.refreshMin.seconds();
+-            long max = paperConfig.lootables.refreshMax.seconds();
+-            this.nextRefill = this.lastFill + (min + RANDOM.nextLong(max - min + 1)) * 1000L;
++        final WorldLootableSettings settings = this.lootable.getLootableSettings();
++        if (settings.autoReplenish) {
++            long min = settings.refreshMin.toMillis();
++            long max = settings.refreshMax.toMillis();
++            this.nextRefill = this.lastFill + min + RANDOM.nextLong(max - min + 1);
+             this.numRefills++;
+-            if (paperConfig.lootables.resetSeedOnFill) {
++            if (settings.resetSeedOnFill) {
+                 this.lootable.setSeed(0);
+             }
+             if (player != null) { // This means that numRefills can be incremented without a player being in the lootedPlayers list - Seems to be EntityMinecartChest specific
+@@ -168,14 +165,13 @@
+         }
+     }
+ 
+-    boolean canPlayerLoot(final UUID player, final WorldConfiguration worldConfiguration) {
++    boolean canPlayerLoot(final UUID player, final WorldLootableSettings settings) {
+         final Long lastLooted = getLastLooted(player);
+-        if (!worldConfiguration.lootables.restrictPlayerReloot || lastLooted == null) return true;
++        if (!settings.restrictPlayerReloot || lastLooted == null) return true;
+ 
+-        final DurationOrDisabled restrictPlayerRelootTime = worldConfiguration.lootables.restrictPlayerRelootTime;
+-        if (restrictPlayerRelootTime.value().isEmpty()) return false;
++        if (settings.restrictPlayerRelootTime.isEmpty()) return false;
+ 
+-        return TimeUnit.SECONDS.toMillis(restrictPlayerRelootTime.value().get().seconds()) + lastLooted < System.currentTimeMillis();
++        return settings.restrictPlayerRelootTime.get().toMillis() + lastLooted < System.currentTimeMillis();
+     }
+ 
+     boolean hasPlayerLooted(UUID player) {

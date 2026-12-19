@@ -3,6 +3,7 @@ package org.craftamethyst.luminara.common.mixin.core.world.entity.monster;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.Ghast;
 import net.minecraft.world.level.Level;
+
 import org.craftamethyst.luminara.common.bridge.core.entity.projectile.DamagingProjectileEntityBridge;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,18 +14,18 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(targets = "net.minecraft.world.entity.monster.Ghast$GhastShootFireballGoal")
 public abstract class Ghast_GhastShootFireballGoalMixin {
 
-  @Shadow @Final private Ghast ghast;
+    @Shadow @Final private Ghast ghast;
 
-  @Redirect(
-      method = "tick",
-      at =
-          @At(
-              value = "INVOKE",
-              target =
-                  "Lnet/minecraft/world/level/Level;addFreshEntity(Lnet/minecraft/world/entity/Entity;)Z"))
-  private boolean arclight$setYaw(Level world, Entity entityIn) {
-    ((DamagingProjectileEntityBridge) entityIn)
-        .bridge$setBukkitYield(this.ghast.getExplosionPower());
-    return world.addFreshEntity(entityIn);
-  }
+    @Redirect(
+            method = "tick",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/world/level/Level;addFreshEntity(Lnet/minecraft/world/entity/Entity;)Z"))
+    private boolean arclight$setYaw(Level world, Entity entityIn) {
+        ((DamagingProjectileEntityBridge) entityIn)
+                .bridge$setBukkitYield(this.ghast.getExplosionPower());
+        return world.addFreshEntity(entityIn);
+    }
 }

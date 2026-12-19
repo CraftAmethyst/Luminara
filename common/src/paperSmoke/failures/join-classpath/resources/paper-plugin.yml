@@ -1,0 +1,10 @@
+name: JoinClasspathFalse
+version: '1.0'
+api-version: '1.20'
+main: fixture.failures.joinclasspath.Main
+dependencies:
+  server:
+    PaperBase:
+      load: BEFORE
+      required: true
+      join-classpath: false

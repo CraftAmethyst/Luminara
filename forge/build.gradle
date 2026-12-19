@@ -9,7 +9,6 @@ repositories {
         url = 'https://maven.izzel.io/releases'
         content {
             includeGroupByRegex 'io\\.izzel(\\..*)?'
-            includeGroup 'net.md-5'
         }
     }
     maven {
@@ -22,18 +21,8 @@ repositories {
         url = 'https://jitpack.io'
         content { includeGroupByRegex 'com\\.github\\.ArclightTeam(\\..*)?' }
     }
-    ivy {
-        name = 'SpigotPinnedSnapshot'
-        url = 'https://hub.spigotmc.org/nexus/content/repositories/snapshots'
-        patternLayout {
-            artifact '[organisation]/[module]/1.20.1-R0.1-SNAPSHOT/[module]-[revision](-[classifier]).[ext]'
-            setM2compatible(true)
-        }
-        metadataSources { artifact() }
-        content { includeGroupByRegex 'org\\.spigotmc(\\..*)?' }
-    }
-}
 
+}
 mixin {
     add(sourceSets.main, 'luminara.refmap.json')
 }
@@ -50,57 +39,93 @@ def libraryResolver = configurations.create('libraryResolver') {
 }
 
 def bundledLibsDir = layout.buildDirectory.dir('bundled-libs')
+// Match the JLine ABI on Forge 1.20.1's bootstrap class path, not Paper's newer JLine.
+def forgeJlineVersion = '3.12.1'
+
+def mergePaperLibrarySisu = tasks.register('mergePaperLibrarySisu', org.craftamethyst.luminara.build.MergePaperSisuIndex) {
+    dependsOn(project(':common').tasks.named('verifyPaperInputs'))
+    archives.from(forgeBundle, libraryResolver)
+    outputDirectory.set(layout.buildDirectory.dir('generated/paper-library-sisu'))
+}
+
 def extractBundledLibs = tasks.register('extractBundledLibs', Sync) {
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    from({ forgeBundle.collect { zipTree(it) } }) {
-        exclude 'META-INF/MANIFEST.MF'
-        exclude 'META-INF/*.SF'
-        exclude 'META-INF/*.DSA'
-        exclude 'META-INF/*.RSA'
-        exclude 'META-INF/services/**'
-        exclude 'module-info.class'
-        exclude 'META-INF/versions/*/module-info.class'
-        exclude 'org/apache/logging/**'
-        exclude 'com/google/gson/**'
-        exclude 'com/google/common/**'
-        exclude 'org/objectweb/asm/**'
-        exclude 'org/slf4j/**'
-        exclude 'org/apache/commons/**'
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    dependsOn(forgeBundle, libraryResolver, project(':common').tasks.named('verifyPaperInputs'))
+    forgeBundle.files.each { archive ->
+        from(zipTree(archive)) {
+            exclude 'META-INF/MANIFEST.MF', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA'
+            exclude 'META-INF/services/**', 'module-info.class', 'META-INF/versions/*/module-info.class'
+            exclude 'META-INF/versions/22/**'
+            exclude 'META-INF/sisu/**'
+            exclude 'META-INF/maven/io.papermc.paper/paper-api/pom.properties'
+            exclude 'META-INF/org/apache/logging/log4j/core/config/plugins/Log4j2Plugins.dat'
+            exclude 'org/apache/logging/**', 'com/google/gson/**', 'com/google/common/**'
+            exclude 'org/objectweb/asm/**', 'org/slf4j/**', 'it/unimi/dsi/fastutil/**', 'org/joml/**'
+            exclude 'com/mojang/brigadier/**'
+            exclude 'com/sun/jna/**'
+            exclude 'com/electronwill/nightconfig/**'
+            if (archive.name == "jline-terminal-jna-${forgeJlineVersion}.jar") {
+                include 'org/jline/terminal/impl/jna/win/**', 'META-INF/LICENSE*'
+            } else {
+                exclude 'org/jline/**'
+            }
+            exclude 'net/minecrell/terminalconsole/**'
+            exclude 'org/checkerframework/**'
+            // Forge's mod scanner rejects this legacy package segment as a Java keyword.
+            if (archive.name == 'commons-lang-2.6.jar') {
+                exclude 'org/apache/commons/lang/enum/**'
+            }
+            if (archive.name == 'jline-2.12.1.jar') {
+                exclude 'org/fusesource/jansi/**'
+            }
+            eachFile { entry ->
+                def name = entry.name.toLowerCase(Locale.ROOT)
+                if (entry.path.startsWith('META-INF/') &&
+                        (name.startsWith('license') || name.startsWith('notice') || name == 'al2.0' ||
+                                name.startsWith('gpl') || name.startsWith('lgpl') || name.startsWith('copying') ||
+                                name.startsWith('third-party') || name.startsWith('dependencies'))) {
+                    entry.path = "META-INF/licenses/${archive.name}/${entry.path.substring('META-INF/'.length())}"
+                }
+            }
+        }
     }
-    from({ libraryResolver.collect { zipTree(it) } }) {
-        exclude 'META-INF/MANIFEST.MF'
-        exclude 'META-INF/*.SF'
-        exclude 'META-INF/*.DSA'
-        exclude 'META-INF/*.RSA'
-        exclude 'META-INF/services/**'
-        exclude 'module-info.class'
-        exclude 'META-INF/versions/*/module-info.class'
-        exclude 'org/apache/logging/**'
-        exclude 'org/apache/commons/lang3/**'
-        exclude 'org/apache/maven/artifact/**'
-        exclude 'org/apache/maven/repository/Proxy.class'
-        exclude 'org/apache/maven/repository/legacy/**'
-        exclude 'com/google/gson/**'
-        exclude 'com/google/common/**'
-        exclude 'org/objectweb/asm/**'
-        exclude 'org/slf4j/**'
+    libraryResolver.files.each { archive ->
+        from(zipTree(archive)) {
+            exclude 'META-INF/MANIFEST.MF', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA'
+            exclude 'META-INF/services/**', 'module-info.class', 'META-INF/versions/*/module-info.class'
+            exclude 'META-INF/sisu/**'
+            exclude 'org/apache/logging/**', 'org/apache/commons/lang3/**', 'org/apache/maven/artifact/**'
+            exclude 'org/apache/maven/repository/Proxy.class', 'org/apache/maven/repository/legacy/**'
+            exclude 'com/google/gson/**', 'com/google/common/**', 'org/objectweb/asm/**', 'org/slf4j/**'
+            eachFile { entry ->
+                def name = entry.name.toLowerCase(Locale.ROOT)
+                if (entry.path.startsWith('META-INF/') &&
+                        (name.startsWith('license') || name.startsWith('notice') || name == 'al2.0' ||
+                                name.startsWith('gpl') || name.startsWith('lgpl') || name.startsWith('copying') ||
+                                name.startsWith('third-party') || name.startsWith('dependencies'))) {
+                    entry.path = "META-INF/licenses/${archive.name}/${entry.path.substring('META-INF/'.length())}"
+                }
+            }
+        }
     }
-    from({ zipTree(project(':common').file('libs/spigot-1.20.1-mapped-deobf.jar')) }) {
-        include 'org/bukkit/craftbukkit/**'
-        include 'org/spigotmc/**'
-        include 'configurations/**'
+    from(mergePaperLibrarySisu) {
+        into 'META-INF/sisu'
     }
     into bundledLibsDir
 }
-
 sourceSets {
     bundledLibs {
         output.dir(bundledLibsDir, builtBy: extractBundledLibs)
     }
 }
 
+
 legacyForge {
-    version = "${minecraft_version}-${forge_version}"
+    // Like :common, use binary patches because the Forge 1.20.1 sources fail to recompile.
+    enable {
+        forgeVersion = "${minecraft_version}-${forge_version}"
+        disableRecompilation = true
+    }
 
     validateAccessTransformers = false
 
@@ -129,7 +154,6 @@ legacyForge {
         "${mod_id}" {
             sourceSet sourceSets.main
             sourceSet project(':common').sourceSets.main
-            sourceSet sourceSets.bundledLibs
         }
     }
 }
@@ -138,51 +162,37 @@ sourceSets.main.resources.srcDir 'src/generated/resources'
 
 dependencies {
     compileOnly project(":common")
+    compileOnly 'io.izzel:tools:1.3.0'
     annotationProcessor "org.spongepowered:mixin:${libs.versions.mixin.processor.get()}:processor"
     annotationProcessor "io.izzel.arclight:mixin-tools:${libs.versions.mixin.tools.get()}"
     annotationProcessor "org.apache.logging.log4j:log4j-core:${libs.versions.log4j.get()}"
     testImplementation project(":common")
     testImplementation platform("org.junit:junit-bom:5.14.4")
     testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'net.md-5:SpecialSource:1.11.0'
+    testImplementation "org.ow2.asm:asm-tree:${libs.versions.asm.get()}"
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher' 
-    add('forgeBundle', "io.izzel:tools:${libs.versions.tools.get()}")
-    add('forgeBundle', "io.izzel.arclight:arclight-api:${libs.versions.arclight.api.get()}")
+    testRuntimeOnly 'io.izzel:tools:1.3.0'
+    add('forgeBundle', "io.papermc.paper:paper-api:${libs.versions.paper.get()}@jar") { transitive = false }
+    add('forgeBundle', "io.papermc.paper:paper-mojangapi:${libs.versions.paper.get()}@jar") { transitive = false }
+    add('forgeBundle', files(project(':common').configurations.paperSharedDependencies))
+    add('forgeBundle', "org.jline:jline-terminal-jna:${forgeJlineVersion}")
+    add('forgeBundle', project(path: ':common', configuration: 'paperConfigLibsElements'))
+    add('forgeBundle', 'io.izzel:tools:1.3.0')
     add('forgeBundle', "io.izzel.arclight:mixin-tools:${libs.versions.mixin.tools.get()}")
-    add('forgeBundle', "org.spongepowered:configurate-core:${libs.versions.configurate.get()}")
-    add('forgeBundle', "org.spongepowered:configurate-yaml:${libs.versions.configurate.get()}")
-    add('forgeBundle', 'org.yaml:snakeyaml:2.0')
+    compileOnly 'net.md-5:SpecialSource:1.11.0'
     add('forgeBundle', 'net.md-5:SpecialSource:1.11.0')
-    add('forgeBundle', 'jline:jline:2.12.1')
-    add('forgeBundle', "org.xerial:sqlite-jdbc:${libs.versions.sqlite.get()}")
-    add('forgeBundle', "com.mysql:mysql-connector-j:${libs.versions.mysql.get()}")
-    add('forgeBundle', "org.apache.logging.log4j:log4j-jul:${libs.versions.log4j.get()}")
-    add('forgeBundle', 'net.md-5:bungeecord-chat:1.16-R0.4')
-    add('forgeBundle', "org.spigotmc:spigot-api:${libs.versions.spigot.get()}@jar")
-    ['adventure-api', 'adventure-key', 'adventure-text-serializer-gson',
-     'adventure-text-serializer-json', 'adventure-text-serializer-legacy',
-     'adventure-text-serializer-plain', 'adventure-text-minimessage',
-     'adventure-text-logger-slf4j'].each { artifact ->
-        add('forgeBundle', "net.kyori:${artifact}:${libs.versions.adventure.get()}")
-    }
-    add('forgeBundle', 'net.kyori:examination-api:1.3.0')
 
-    // Spigot declares these Maven Resolver components as provided; bundle them for plugin.yml libraries.
     add('libraryResolver', 'org.apache.maven:maven-resolver-provider:3.8.5')
     add('libraryResolver', 'org.apache.maven.resolver:maven-resolver-connector-basic:1.7.3')
     add('libraryResolver', 'org.apache.maven.resolver:maven-resolver-transport-http:1.7.3')
-    add('libraryResolver', 'commons-logging:commons-logging:1.2')
-
 }
 
 jar {
+    duplicatesStrategy = DuplicatesStrategy.FAIL
     dependsOn(extractBundledLibs)
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     from(sourceSets.bundledLibs.output)
     finalizedBy('reobfJar')
-}
-
-tasks.named('compileJava', JavaCompile) {
-    
 }
 
 jar {
@@ -190,8 +200,4 @@ jar {
             'MixinConnector': 'org.craftamethyst.luminara.common.mod.ArclightConnector',
             'MixinConfigs': 'mixins.arclight.core.json,mixins.arclight.bukkit.json,mixins.arclight.forge.json,mixins.arclight.impl.forge.optimization.json,mixins.arclight.forge.compat.json'
     ])
-    from({ zipTree(project(':common').file('libs/spigot-1.20.1-mapped-deobf.jar')) }) {
-        include 'org/bukkit/craftbukkit/**'
-        include 'org/spigotmc/**'
-    }
 }

@@ -1,0 +1,117 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftVillager.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftVillager.java
+@@ -118,7 +118,7 @@
+     @Override
+     public boolean addTrades(int amount) {
+         Preconditions.checkArgument(amount > 0, "Number of trades unlocked must be positive");
+-        return this.getHandle().updateTrades(amount);
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.npc.VillagerBridge) this.getHandle()).bridge$updateTrades(amount);
+     }
+ 
+     @Override
+@@ -137,7 +137,7 @@
+         Preconditions.checkArgument(location != null, "Location cannot be null");
+         Preconditions.checkArgument(location.getWorld() != null, "Location needs to be in a world");
+         Preconditions.checkArgument(location.getWorld().equals(getWorld()), "Cannot sleep across worlds");
+-        Preconditions.checkState(!this.getHandle().generation, "Cannot sleep during world generation");
++        Preconditions.checkState(!((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle()).bridge$isGeneration(), "Cannot sleep during world generation");
+ 
+         BlockPos position = CraftLocation.toBlockPosition(location);
+         BlockState iblockdata = this.getHandle().level().getBlockState(position);
+@@ -152,7 +152,7 @@
+     @Override
+     public void wakeup() {
+         Preconditions.checkState(isSleeping(), "Cannot wakeup if not sleeping");
+-        Preconditions.checkState(!this.getHandle().generation, "Cannot wakeup during world generation");
++        Preconditions.checkState(!((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) this.getHandle()).bridge$isGeneration(), "Cannot wakeup during world generation");
+ 
+         this.getHandle().stopSleeping();
+     }
+@@ -164,8 +164,24 @@
+ 
+     @Override
+     public ZombieVillager zombify() {
+-        net.minecraft.world.entity.monster.ZombieVillager entityzombievillager = Zombie.zombifyVillager(this.getHandle().level().getMinecraftWorld(), this.getHandle(), this.getHandle().blockPosition(), isSilent(), CreatureSpawnEvent.SpawnReason.CUSTOM);
+-        return (entityzombievillager != null) ? (ZombieVillager) entityzombievillager.getBukkitEntity() : null;
++        var villager = this.getHandle();
++        net.minecraft.server.level.ServerLevel world = ((org.craftamethyst.luminara.common.bridge.core.world.IWorldBridge) villager.level()).bridge$getMinecraftWorld();
++        BlockPos pos = villager.blockPosition();
++        ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) world).bridge$pushAddEntityReason(CreatureSpawnEvent.SpawnReason.CUSTOM);
++        ((org.craftamethyst.luminara.common.bridge.core.entity.MobEntityBridge) villager).bridge$pushTransformReason(org.bukkit.event.entity.EntityTransformEvent.TransformReason.INFECTION);
++        var entityzombievillager = villager.convertTo(net.minecraft.world.entity.EntityType.ZOMBIE_VILLAGER, false);
++        if (entityzombievillager != null) {
++            entityzombievillager.finalizeSpawn(world, world.getCurrentDifficultyAt(entityzombievillager.blockPosition()),
++                net.minecraft.world.entity.MobSpawnType.CONVERSION, new Zombie.ZombieGroupData(false, true), null);
++            entityzombievillager.setVillagerData(villager.getVillagerData());
++            entityzombievillager.setGossips(villager.getGossips().store(net.minecraft.nbt.NbtOps.INSTANCE));
++            entityzombievillager.setTradeOffers(villager.getOffers().createTag());
++            entityzombievillager.setVillagerXp(villager.getVillagerXp());
++            if (!isSilent()) {
++                world.levelEvent(null, 1026, pos, 0);
++            }
++        }
++        return (entityzombievillager != null) ? (ZombieVillager) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) entityzombievillager).bridge$getBukkitEntity() : null;
+     }
+ 
+     public static Profession nmsToBukkitProfession(VillagerProfession nms) {
+@@ -184,14 +200,14 @@
+             return new Reputation(new java.util.EnumMap<>(com.destroystokyo.paper.entity.villager.ReputationType.class));
+         }
+ 
+-        return rep.getPaperReputation();
++        return toPaperReputation(rep.entries);
+     }
+ 
+     @Override
+     public Map<UUID, Reputation> getReputations() {
+         return getHandle().getGossips().gossips.entrySet()
+             .stream()
+-            .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, entry -> entry.getValue().getPaperReputation()));
++            .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, entry -> toPaperReputation(entry.getValue().entries)));
+     }
+ 
+     @Override
+@@ -201,7 +217,17 @@
+                 uniqueId,
+                 key -> new net.minecraft.world.entity.ai.gossip.GossipContainer.EntityGossips()
+             );
+-        nmsReputation.assignFromPaperReputation(reputation);
++        for (net.minecraft.world.entity.ai.gossip.GossipType type : net.minecraft.world.entity.ai.gossip.GossipType.values()) {
++            com.destroystokyo.paper.entity.villager.ReputationType api = toPaperType(type);
++            if (reputation.hasReputationSet(api)) {
++                int value = reputation.getReputation(api);
++                if (value == 0) {
++                    nmsReputation.entries.removeInt(type);
++                } else {
++                    nmsReputation.entries.put(type, value);
++                }
++            }
++        }
+     }
+ 
+     @Override
+@@ -211,6 +237,24 @@
+         }
+     }
+ 
++    private static Reputation toPaperReputation(it.unimi.dsi.fastutil.objects.Object2IntMap<net.minecraft.world.entity.ai.gossip.GossipType> entries) {
++        var values = new java.util.EnumMap<com.destroystokyo.paper.entity.villager.ReputationType, Integer>(com.destroystokyo.paper.entity.villager.ReputationType.class);
++        for (var entry : entries.object2IntEntrySet()) {
++            values.put(toPaperType(entry.getKey()), entry.getIntValue());
++        }
++        return new Reputation(values);
++    }
++
++    private static com.destroystokyo.paper.entity.villager.ReputationType toPaperType(net.minecraft.world.entity.ai.gossip.GossipType type) {
++        return switch (type) {
++            case MAJOR_NEGATIVE -> com.destroystokyo.paper.entity.villager.ReputationType.MAJOR_NEGATIVE;
++            case MINOR_NEGATIVE -> com.destroystokyo.paper.entity.villager.ReputationType.MINOR_NEGATIVE;
++            case MINOR_POSITIVE -> com.destroystokyo.paper.entity.villager.ReputationType.MINOR_POSITIVE;
++            case MAJOR_POSITIVE -> com.destroystokyo.paper.entity.villager.ReputationType.MAJOR_POSITIVE;
++            case TRADING -> com.destroystokyo.paper.entity.villager.ReputationType.TRADING;
++        };
++    }
++
+     @Override
+     public void clearReputations() {
+         getHandle().getGossips().gossips.clear();

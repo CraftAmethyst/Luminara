@@ -1,0 +1,17 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftTadpole.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftTadpole.java
+@@ -31,12 +31,12 @@
+     // Paper start
+     @Override
+     public void setAgeLock(boolean lock) {
+-        this.getHandle().ageLocked = lock;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.AgeableEntityBridge) this.getHandle()).bridge$setAgeLocked(lock);
+     }
+ 
+     @Override
+     public boolean getAgeLock() {
+-        return this.getHandle().ageLocked;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.AgeableEntityBridge) this.getHandle()).bridge$isAgeLocked();
+     }
+     // Paper end
+ }

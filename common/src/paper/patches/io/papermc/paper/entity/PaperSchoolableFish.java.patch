@@ -1,0 +1,10 @@
+--- a/patches/io/papermc/paper/entity/PaperSchoolableFish.java
++++ b/patches/io/papermc/paper/entity/PaperSchoolableFish.java
+@@ -47,6 +47,6 @@
+             return null;
+         }
+ 
+-        return (SchoolableFish) leader.getBukkitEntity();
++        return (SchoolableFish) ((org.craftamethyst.luminara.common.bridge.core.entity.EntityBridge) leader).bridge$getBukkitEntity();
+     }
+ }

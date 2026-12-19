@@ -1,0 +1,12 @@
+--- a/patches/com/destroystokyo/paper/entity/ai/PaperCustomGoal.java
++++ b/patches/com/destroystokyo/paper/entity/ai/PaperCustomGoal.java
+@@ -13,9 +13,6 @@
+         this.handle = handle;
+ 
+         this.setFlags(MobGoalHelper.paperToVanilla(handle.getTypes()));
+-        if (this.getFlags().size() == 0) {
+-            this.getFlags().addUnchecked(Flag.UNKNOWN_BEHAVIOR);
+-        }
+     }
+ 
+     @Override

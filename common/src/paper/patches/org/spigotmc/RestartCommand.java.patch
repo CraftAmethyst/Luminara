@@ -1,0 +1,63 @@
+--- a/patches/org/spigotmc/RestartCommand.java
++++ b/patches/org/spigotmc/RestartCommand.java
+@@ -23,7 +23,7 @@
+     {
+         if ( testPermission( sender ) )
+         {
+-            MinecraftServer.getServer().processQueue.add( new Runnable()
++            ((org.craftamethyst.luminara.common.bridge.core.server.MinecraftServerBridge) org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer()).bridge$queuedProcess( new Runnable()
+             {
+                 @Override
+                 public void run()
+@@ -68,12 +68,12 @@
+     // Paper start - sync copied from above with minor changes, async added
+     private static void shutdownServer(boolean isRestarting)
+     {
+-        if ( MinecraftServer.getServer().isSameThread() )
++        if ( org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer().isSameThread() )
+         {
+             // Kick all players
+-            for ( ServerPlayer p : com.google.common.collect.ImmutableList.copyOf( MinecraftServer.getServer().getPlayerList().players ) )
++            for ( ServerPlayer p : com.google.common.collect.ImmutableList.copyOf( org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer().getPlayerList().getPlayers() ) )
+             {
+-                p.connection.disconnect(SpigotConfig.restartMessage, org.bukkit.event.player.PlayerKickEvent.Cause.RESTART_COMMAND); // Paper - kick event reason (cause is never used))
++                ((org.craftamethyst.luminara.common.bridge.core.network.play.ServerPlayNetHandlerBridge) p.connection).bridge$disconnect(org.bukkit.craftbukkit.v1_20_R1.util.CraftChatMessage.fromStringOrNull(SpigotConfig.restartMessage), org.bukkit.event.player.PlayerKickEvent.Cause.RESTART_COMMAND); // Paper - kick event reason (cause is never used))
+             }
+             // Give the socket a chance to send the packets
+             try
+@@ -88,7 +88,7 @@
+             // Actually shutdown
+             try
+             {
+-                MinecraftServer.getServer().close(); // calls stop()
++                org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer().close(); // calls stop()
+             } catch ( Throwable t )
+             {
+             }
+@@ -99,7 +99,7 @@
+         } else
+         {
+             // Mark the server to shutdown at the end of the tick
+-            MinecraftServer.getServer().safeShutdown( false, isRestarting );
++            org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer().halt( false );
+ 
+             // wait 10 seconds to see if we're actually going to try shutdown
+             try
+@@ -112,7 +112,7 @@
+ 
+             // Check if we've actually hit a state where the server is going to safely shutdown
+             // if we have, let the server stop as usual
+-            if (MinecraftServer.getServer().isStopped()) return;
++            if (org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer().isStopped()) return;
+ 
+             // If the server hasn't stopped by now, assume worse case and kill
+             closeSocket();
+@@ -125,7 +125,7 @@
+     private static void closeSocket()
+     {
+         // Close the socket so we can rebind with the new process
+-        MinecraftServer.getServer().getConnection().stop();
++        org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer().getConnection().stop();
+ 
+         // Give time for it to kick in
+         try

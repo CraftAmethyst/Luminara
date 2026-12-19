@@ -1,0 +1,36 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftMetaSkull.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/inventory/CraftMetaSkull.java
+@@ -189,13 +189,13 @@
+     // Paper start
+     @Override
+     public void setPlayerProfile(@org.jetbrains.annotations.Nullable com.destroystokyo.paper.profile.PlayerProfile profile) {
+-        setProfile((profile == null) ? null : com.destroystokyo.paper.profile.CraftPlayerProfile.asAuthlibCopy(profile));
++        setProfile((profile == null) ? null : org.bukkit.craftbukkit.v1_20_R1.profile.CraftPlayerProfile.asAuthlibCopy(profile));
+     }
+ 
+     @org.jetbrains.annotations.Nullable
+     @Override
+     public com.destroystokyo.paper.profile.PlayerProfile getPlayerProfile() {
+-        return profile != null ? com.destroystokyo.paper.profile.CraftPlayerProfile.asBukkitCopy(profile) : null;
++        return profile != null ? org.bukkit.craftbukkit.v1_20_R1.profile.CraftPlayerProfile.asBukkitCopy(profile) : null;
+     }
+     // Paper end
+ 
+@@ -225,7 +225,7 @@
+         } else {
+             // Paper start - Use Online Players Skull
+             GameProfile newProfile = null;
+-            net.minecraft.server.level.ServerPlayer player = net.minecraft.server.MinecraftServer.getServer().getPlayerList().getPlayerByName(name);
++            net.minecraft.server.level.ServerPlayer player = org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer().getPlayerList().getPlayerByName(name);
+             if (player != null) newProfile = player.getGameProfile();
+             if (newProfile == null) newProfile = new GameProfile(null, name);
+             this.setProfile(newProfile);
+@@ -318,7 +318,7 @@
+     Builder<String, Object> serialize(Builder<String, Object> builder) {
+         super.serialize(builder);
+         if (this.profile != null) {
+-            return builder.put(SKULL_OWNER.BUKKIT, new com.destroystokyo.paper.profile.CraftPlayerProfile(this.profile)); // Paper
++            return builder.put(SKULL_OWNER.BUKKIT, new org.bukkit.craftbukkit.v1_20_R1.profile.CraftPlayerProfile(this.profile)); // Paper
+         }
+         NamespacedKey namespacedKeyNB = this.getNoteBlockSound();
+         if (namespacedKeyNB != null) {

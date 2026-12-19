@@ -1,0 +1,49 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftWanderingTrader.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftWanderingTrader.java
+@@ -32,39 +32,39 @@
+     // Paper start - Add more WanderingTrader API
+     @Override
+     public void setCanDrinkPotion(boolean bool) {
+-        getHandle().canDrinkPotion = bool;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.PaperTraderBridge) this.getHandle()).bridge$setCanDrinkPotion(bool);
+     }
+ 
+     @Override
+     public boolean canDrinkPotion() {
+-        return getHandle().canDrinkPotion;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.PaperTraderBridge) this.getHandle()).bridge$canDrinkPotion();
+     }
+ 
+     @Override
+     public void setCanDrinkMilk(boolean bool) {
+-        getHandle().canDrinkMilk = bool;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.PaperTraderBridge) this.getHandle()).bridge$setCanDrinkMilk(bool);
+     }
+ 
+     @Override
+     public boolean canDrinkMilk() {
+-        return getHandle().canDrinkMilk;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.PaperTraderBridge) this.getHandle()).bridge$canDrinkMilk();
+     }
+ 
+     @Override
+     public org.bukkit.Location getWanderingTowards() {
+-        net.minecraft.core.BlockPos pos = this.getHandle().getWanderTarget();
++        net.minecraft.core.BlockPos pos = ((org.craftamethyst.luminara.common.mixin.core.world.entity.access.WanderingTraderAccess) this.getHandle()).bridge$getWanderTarget();
+         if (pos == null) {
+             return null;
+         }
+ 
+-        return io.papermc.paper.util.MCUtil.toLocation(this.getHandle().level(), pos);
++        return org.bukkit.craftbukkit.v1_20_R1.util.CraftLocation.toBukkit(pos, ((org.craftamethyst.luminara.common.bridge.core.world.WorldBridge) this.getHandle().level()).bridge$getWorld());
+     }
+ 
+     @Override
+     public void setWanderingTowards(org.bukkit.Location location) {
+         net.minecraft.core.BlockPos pos = null;
+         if (location != null) {
+-            pos = io.papermc.paper.util.MCUtil.toBlockPosition(location);
++            pos = org.bukkit.craftbukkit.v1_20_R1.util.CraftLocation.toBlockPosition(location);
+         }
+ 
+         this.getHandle().setWanderTarget(pos);

@@ -1,0 +1,17 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftFallingBlock.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/entity/CraftFallingBlock.java
+@@ -104,12 +104,12 @@
+     // Paper Start - Auto expire setting
+     @Override
+     public boolean doesAutoExpire() {
+-        return this.getHandle().autoExpire;
++        return ((org.craftamethyst.luminara.common.bridge.core.entity.item.FallingBlockEntityBridge) this.getHandle()).bridge$doesAutoExpire();
+     }
+ 
+     @Override
+     public void shouldAutoExpire(boolean autoExpires) {
+-        this.getHandle().autoExpire = autoExpires;
++        ((org.craftamethyst.luminara.common.bridge.core.entity.item.FallingBlockEntityBridge) this.getHandle()).bridge$setAutoExpire(autoExpires);
+     }
+     // Paper End - Auto expire setting
+ }

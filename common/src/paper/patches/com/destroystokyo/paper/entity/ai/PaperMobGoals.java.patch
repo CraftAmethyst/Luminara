@@ -1,0 +1,70 @@
+--- a/patches/com/destroystokyo/paper/entity/ai/PaperMobGoals.java
++++ b/patches/com/destroystokyo/paper/entity/ai/PaperMobGoals.java
+@@ -109,7 +109,7 @@
+         CraftMob craftMob = (CraftMob) mob;
+         Set<Goal<T>> goals = new HashSet<>();
+         for (WrappedGoal item : getHandle(craftMob, type).getAvailableGoals()) {
+-            if (!item.getGoal().getFlags().hasElement(MobGoalHelper.paperToVanilla(type))) {
++            if (!item.getGoal().getFlags().contains(MobGoalHelper.paperToVanilla(type))) {
+                 continue;
+             }
+ 
+@@ -117,7 +117,7 @@
+                 //noinspection unchecked
+                 goals.add(((PaperCustomGoal<T>) item.getGoal()).getHandle());
+             } else {
+-                goals.add(item.getGoal().asPaperVanillaGoal());
++                goals.add(new PaperVanillaGoal<>(item.getGoal()));
+             }
+         }
+         return goals;
+@@ -132,7 +132,7 @@
+                 continue;
+             }
+             for (WrappedGoal item : getHandle(craftMob, internalType).getAvailableGoals()) {
+-                if (item.getGoal().getFlags().hasElement(MobGoalHelper.paperToVanilla(type))) {
++                if (item.getGoal().getFlags().contains(MobGoalHelper.paperToVanilla(type))) {
+                     continue;
+                 }
+ 
+@@ -140,7 +140,7 @@
+                     //noinspection unchecked
+                     goals.add(((PaperCustomGoal<T>) item.getGoal()).getHandle());
+                 } else {
+-                    goals.add(item.getGoal().asPaperVanillaGoal());
++                    goals.add(new PaperVanillaGoal<>(item.getGoal()));
+                 }
+             }
+         }
+@@ -161,13 +161,13 @@
+         CraftMob craftMob = (CraftMob) mob;
+         Set<Goal<T>> goals = new HashSet<>();
+         getHandle(craftMob, type).getRunningGoals()
+-            .filter(item -> item.getGoal().getFlags().hasElement(MobGoalHelper.paperToVanilla(type)))
++            .filter(item -> item.getGoal().getFlags().contains(MobGoalHelper.paperToVanilla(type)))
+             .forEach(item -> {
+                 if (item.getGoal() instanceof PaperCustomGoal) {
+                     //noinspection unchecked
+                     goals.add(((PaperCustomGoal<T>) item.getGoal()).getHandle());
+                 } else {
+-                    goals.add(item.getGoal().asPaperVanillaGoal());
++                    goals.add(new PaperVanillaGoal<>(item.getGoal()));
+                 }
+             });
+         return goals;
+@@ -182,13 +182,13 @@
+                 continue;
+             }
+             getHandle(craftMob, internalType).getRunningGoals()
+-                .filter(item -> !item.getGoal().getFlags().hasElement(MobGoalHelper.paperToVanilla(type)))
++                .filter(item -> !item.getGoal().getFlags().contains(MobGoalHelper.paperToVanilla(type)))
+                 .forEach(item -> {
+                     if (item.getGoal() instanceof PaperCustomGoal) {
+                         //noinspection unchecked
+                         goals.add(((PaperCustomGoal<T>) item.getGoal()).getHandle());
+                     } else {
+-                        goals.add(item.getGoal().asPaperVanillaGoal());
++                        goals.add(new PaperVanillaGoal<>(item.getGoal()));
+                     }
+                 });
+         }

@@ -1,0 +1,11 @@
+--- a/patches/org/bukkit/craftbukkit/v1_20_R1/block/CraftSculkCatalyst.java
++++ b/patches/org/bukkit/craftbukkit/v1_20_R1/block/CraftSculkCatalyst.java
+@@ -36,7 +36,7 @@
+             getTileEntity().getBlockState(),
+             world.getHandle().getRandom()
+         );
+-        getTileEntity().getListener().getSculkSpreader().addCursors(io.papermc.paper.util.MCUtil.toBlockPos(position), charge);
++        getTileEntity().getListener().getSculkSpreader().addCursors(BlockPos.containing(position.x(), position.y(), position.z()), charge);
+     }
+     // Paper end
+ }
