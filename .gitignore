@@ -118,6 +118,8 @@ gradle-app.setting
 .gradletasknamecache
 
 **/build/
+!buildSrc/src/main/groovy/org/craftamethyst/luminara/build/
+!buildSrc/src/main/groovy/org/craftamethyst/luminara/build/*.groovy
 
 # Common working directory
 run/
