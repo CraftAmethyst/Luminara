@@ -21,7 +21,7 @@ public final class UpdateChecker {
 
     private static final URI SNAPSHOT =
             URI.create(
-                    "https://raw.githubusercontent.com/CraftAmethyst/luminara-dl-site/main/src/data/releases.json");
+                    "https://raw.githubusercontent.com/CraftAmethyst/craftamethyst.github.io/refs/heads/main/lumdl/src/data/releases.json");
     private static final String REPO = "CraftAmethyst/Luminara";
     private static final String DOWNLOAD_BASE =
             "https://github.com/" + REPO + "/releases/download/";

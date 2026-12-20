@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/banner-zh-dark.png">
-    <img src="assets/banner-zh.png" alt="Luminara - 为 Forge 服务端提供 Bukkit、Spigot 和 Paper 插件兼容能力" width="100%">
+    <img src="assets/banner-zh.png" alt="Luminara：在 Forge 和 Fabric 服务端运行 Bukkit、Spigot 和 Paper 插件" width="100%">
   </picture>
 </p>
 
@@ -21,12 +21,10 @@
 </p>
 
 <p align="center">
-  <a href="https://lum-dl.rimecraft.top/"><strong>下载 Luminara</strong></a>
+  <a href="https://craftamethyst.github.io/lumdl/"><strong>下载 Luminara</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://lum.rimecraft.top/"><strong>访问文档</strong></a>
-</p>
-
-<p align="center">
+  <a href="https://craftamethyst.github.io/lumdoc/"><strong>访问文档</strong></a>
+  &nbsp;·&nbsp;
   <a href="https://discord.gg/xn8KGphcvS">Discord（国际）</a>
   &nbsp;·&nbsp;
   <a href="https://qm.qq.com/q/5S00vXfQpq">QQ 群 <code>929252864</code>（仅中国）</a>
@@ -34,45 +32,18 @@
 
 <hr>
 
-Luminara 是一个基于 [Arclight](https://github.com/IzzelAliz/Arclight) 服务端开发的分支项目。
+Luminara 是 [Arclight](https://github.com/IzzelAliz/Arclight) 服务端的分支，为 Forge 和 Fabric 服务端提供 Bukkit、Spigot 和 Paper 插件兼容能力。
 
-## Star 历史
+## 核心能力
 
-如果你愿意，请给本项目一个 Star，这对本项目非常重要
-
-[![Luminara GitHub Star 历史](https://api.star-history.com/svg?repos=CraftAmethyst/Luminara&type=Date)](https://www.star-history.com/#CraftAmethyst/Luminara&Date)
-
-## 相比 Arclight 的优势
-
-- 以标准 Mod 形式提供
-- 在 1.20.1 分支上支持 Velocity Modern 转发
-- 兼容 Adventure、MiniMessage、签名聊天（signed-chat）以及部分常用 Paper API
-- 具备更好的模组与插件兼容性
-
-## 从源码构建
-
-项目采用 [MultiLoader-Template](https://github.com/jaredlll08/MultiLoader-Template) 1.20.1 布局，一次 Java 17 构建即可生成共享、Fabric 和 Forge 产物：
-
-```bash
-./gradlew build
-```
-
-| 模块 | 产物 |
-| --- | --- |
-| `common` | `common/build/libs/luminara-common-1.20.1-*.jar` |
-| `fabric` | `fabric/build/libs/luminara-fabric-1.20.1-*.jar` |
-| `forge` | `forge/build/libs/luminara-forge-1.20.1-*.jar` |
-
-两个 loader 产物均为自包含 JAR，可直接放入对应服务端的 `mods/` 目录启动。CI 会将两个 loader JAR 与 `build/libs/SHA256SUMS` 统一放入 `build/libs`，可使用 `sha256sum -c build/libs/SHA256SUMS` 校验下载文件。开发流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。
-
-## 服务端配置
-
-Forge 和 Fabric 都使用 `config/luminara-common.toml`。启动时若该文件不存在，Luminara 会导入服务端根目录中的 `luminara.yml` 并保留原文件。修改启动时读取的设置后，请重启服务端使其生效。
+- 以标准 Mod 形式提供。
+- 提供更好的模组与插件兼容性。
+- 兼容 Adventure、MiniMessage、签名聊天（`signed-chat`）以及部分 Paper API。
+- `stable/Trials` 1.20.1 分支支持 Velocity Modern 转发。
 
 ## 支持版本
 
-
-| 组件 | stable/Trials | stable/FeudalKings |
+| 组件 | `stable/Trials` | `stable/FeudalKings` |
 | --- | --- | --- |
 | Minecraft | 1.20.1 | 1.21.1 |
 | JDK | 17、21 | 21、25 |
@@ -82,25 +53,60 @@ Forge 和 Fabric 都使用 `config/luminara-common.toml`。启动时若该文件
 | Fabric API | ≥ 0.92.1+1.20.1 | ≥ 0.115.0 |
 | CraftBukkit | `v1_20_R1` | `v1_21_R1` |
 
+## 下载与构建
+
+前往 [Luminara 下载站](https://craftamethyst.github.io/lumdl/) 获取最新构建。使用 Java 17 从源码构建：
+
+```bash
+./gradlew build
+```
+
+项目采用 [MultiLoader-Template](https://github.com/jaredlll08/MultiLoader-Template) 1.20.1 布局，一次构建即可生成共享、Fabric 和 Forge 产物：
+
+| 模块 | 产物 |
+| --- | --- |
+| `common` | `common/build/libs/luminara-common-1.20.1-*.jar` |
+| `fabric` | `fabric/build/libs/luminara-fabric-1.20.1-*.jar` |
+| `forge` | `forge/build/libs/luminara-forge-1.20.1-*.jar` |
+
+Fabric 和 Forge JAR 均为自包含产物。将对应 JAR 放入服务端的 `mods/` 目录即可启动。CI 还会将两个 loader JAR 与 `build/libs/SHA256SUMS` 统一放入 `build/libs`，可使用以下命令校验下载文件：
+
+```bash
+sha256sum -c build/libs/SHA256SUMS
+```
+
+开发流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+## 服务端配置
+
+Forge 和 Fabric 都使用 `config/luminara-common.toml` 保存 Luminara 设置。
+
+启动时如果 TOML 文件不存在，Luminara 会从服务端根目录导入 `luminara.yml`，并保留原 YAML 文件。修改启动时读取的设置后，请重启服务端使其生效。
+
 ## 技术支持
 
-一般情况下，在提出问题前，请阅读本项目的 [文档](https://lum.rimecraft.top)，它会帮助你很多。
+提问前请先阅读[项目文档](https://craftamethyst.github.io/lumdoc/)。
 
-如果你在使用过程中遇到 Bug，或有更好的建议，欢迎在 [Issue](https://github.com/CraftAmethyst/Luminara/issues) 中提出。
+- 在 [Issue](https://github.com/CraftAmethyst/Luminara/issues) 中报告 Bug 或提出建议。
+- 在 [Discord](https://discord.gg/xn8KGphcvS) 或 QQ 群 <code>929252864</code>（[加入群聊](https://qm.qq.com/q/5S00vXfQpq)）中讨论一般问题。
+- 按照[安全政策](SECURITY.md)私下报告安全漏洞。
+- 支持范围和问题报告要求见[支持政策](SUPPORT.md)。
 
-如涉及安全漏洞，请按 [安全政策](SECURITY.md) 的方式私下报告，切勿在群聊中公开讨论或直接提交公开 Issue。
+## 项目资源
 
-详见 [支持政策（Support policy）](SUPPORT.md)。
-
-## 项目指南
-
-- [文档](https://lum.rimecraft.top)
-- [贡献指南（Contributing）](CONTRIBUTING.md)
-- [行为准则（Code of conduct）](CODE_OF_CONDUCT.md)
-- [安全政策（Security policy）](SECURITY.md)
-- [支持政策（Support policy）](SUPPORT.md)
+- [项目文档](https://craftamethyst.github.io/lumdoc/)
+- [贡献指南](CONTRIBUTING.md)
+- [行为准则](CODE_OF_CONDUCT.md)
+- [安全政策](SECURITY.md)
+- [支持政策](SUPPORT.md)
 - [上游 Arclight 项目](https://github.com/IzzelAliz/Arclight)
+
+## Star 历史
+
+如果 Luminara 对你有帮助，欢迎给项目一个 Star。
+
+[![Luminara GitHub Star 历史](https://api.star-history.com/svg?repos=CraftAmethyst/Luminara&type=Date)](https://www.star-history.com/#CraftAmethyst/Luminara&Date)
 
 ## License
 
-Luminara 依据 [GNU 通用公共许可证 v3.0](LICENSE) 授权。对于继承的代码，Arclight 的署名要求和上游声明仍然适用。
+Luminara 依据 [GNU 通用公共许可证 v3.0](LICENSE) 授权。继承自 Arclight 的代码仍受其署名要求和上游声明约束。

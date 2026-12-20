@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png">
-    <img src="assets/banner.png" alt="Luminara - Bukkit, Spigot, and Paper compatibility for Forge and Fabric servers" width="100%">
+    <img src="assets/banner.png" alt="Luminara: Run Bukkit, Spigot and Paper plugins on Forge and Fabric servers." width="100%">
   </picture>
 </p>
 
@@ -21,12 +21,10 @@
 </p>
 
 <p align="center">
-  <a href="https://lum-dl.rimecraft.top/en/"><strong>Download Luminara</strong></a>
+  <a href="https://craftamethyst.github.io/lumdl/"><strong>Download Luminara</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://lum.rimecraft.top/en/"><strong>Read the Documentation</strong></a>
-</p>
-
-<p align="center">
+  <a href="https://craftamethyst.github.io/lumdoc/"><strong>Read the documentation</strong></a>
+  &nbsp;·&nbsp;
   <a href="https://discord.gg/xn8KGphcvS">Discord (International)</a>
   &nbsp;·&nbsp;
   <a href="https://qm.qq.com/q/5S00vXfQpq">QQ Group <code>929252864</code> (China only)</a>
@@ -34,44 +32,18 @@
 
 <hr>
 
-Luminara is a fork project developed based on the [Arclight](https://github.com/IzzelAliz/Arclight) server.
+Luminara is a fork of the [Arclight](https://github.com/IzzelAliz/Arclight) server. It brings Bukkit, Spigot, and Paper plugin compatibility to Forge and Fabric servers.
 
-## Star History
+## Features
 
-If you’d like to support the project, please give it a Star. It means a lot to us.
+- Distributed as a standard mod.
+- Better compatibility between mods and plugins.
+- Compatible with Adventure, MiniMessage, signed chat (`signed-chat`), and selected Paper APIs.
+- Supports Velocity Modern forwarding on the `stable/Trials` 1.20.1 branch.
 
-[![Luminara GitHub Star history](https://api.star-history.com/svg?repos=CraftAmethyst/Luminara&type=Date)](https://www.star-history.com/#CraftAmethyst/Luminara&Date)
+## Supported versions
 
-## Advantages over Arclight
-
-- Distributed as a standard mod
-- Supports Velocity Modern forwarding on the 1.20.1 branch
-- Compatible with Adventure, MiniMessage, signed chat (signed-chat), and some commonly used Paper APIs
-- Better mod and plugin compatibility
-
-## Building from source
-
-The project follows the [MultiLoader-Template](https://github.com/jaredlll08/MultiLoader-Template) 1.20.1 layout. A single Java 17 build produces the shared, Fabric, and Forge artifacts:
-
-```bash
-./gradlew build
-```
-
-| Module | Output |
-| --- | --- |
-| `common` | `common/build/libs/luminara-common-1.20.1-*.jar` |
-| `fabric` | `fabric/build/libs/luminara-fabric-1.20.1-*.jar` |
-| `forge` | `forge/build/libs/luminara-forge-1.20.1-*.jar` |
-
-The loader JARs are self-contained and can be started by placing them in the respective `mods/` directory. CI stages both loader JARs and `build/libs/SHA256SUMS` into `build/libs`; verify the downloaded files with `sha256sum -c build/libs/SHA256SUMS`. See [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow.
-
-## Server configuration
-
-Forge and Fabric store Luminara settings in `config/luminara-common.toml`. On startup, Luminara imports `luminara.yml` from the server root if the TOML file is missing and keeps the original YAML file. Restart the server after changing settings that are read during startup.
-
-## Supported Versions
-
-| Component | stable/Trials | stable/FeudalKings |
+| Component | `stable/Trials` | `stable/FeudalKings` |
 | --- | --- | --- |
 | Minecraft | 1.20.1 | 1.21.1 |
 | JDK | 17, 21 | 21, 25 |
@@ -81,25 +53,60 @@ Forge and Fabric store Luminara settings in `config/luminara-common.toml`. On st
 | Fabric API | ≥ 0.92.1+1.20.1 | ≥ 0.115.0 |
 | CraftBukkit | `v1_20_R1` | `v1_21_R1` |
 
-## Technical Support
+## Download and build
 
-In general, before asking a question, please read this project's [documentation](https://lum.rimecraft.top); it will help you a lot.
+Download the latest build from the [Luminara download site](https://craftamethyst.github.io/lumdl/). To build from source, use Java 17 and run:
 
-If you encounter a bug while using it, or have better suggestions, you are welcome to raise them in [Issue](https://github.com/CraftAmethyst/Luminara/issues).
+```bash
+./gradlew build
+```
 
-If a security vulnerability is involved, please report it privately in accordance with the [Security Policy](SECURITY.md). Do not publicly discuss it in group chats or directly submit a public Issue.
+The project follows the [MultiLoader-Template](https://github.com/jaredlll08/MultiLoader-Template) 1.20.1 layout. One build produces the shared, Fabric, and Forge artifacts:
 
-See the [Support Policy](SUPPORT.md) for details.
+| Module | Output |
+| --- | --- |
+| `common` | `common/build/libs/luminara-common-1.20.1-*.jar` |
+| `fabric` | `fabric/build/libs/luminara-fabric-1.20.1-*.jar` |
+| `forge` | `forge/build/libs/luminara-forge-1.20.1-*.jar` |
 
-## Project Guidelines
+The Fabric and Forge JARs are self-contained. Place the appropriate JAR in the server's `mods/` directory to start it. CI also stages both loader JARs and `build/libs/SHA256SUMS` in `build/libs`; verify downloaded files with:
 
-- [Documentation](https://lum.rimecraft.top)
+```bash
+sha256sum -c build/libs/SHA256SUMS
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow.
+
+## Server configuration
+
+Forge and Fabric store Luminara settings in `config/luminara-common.toml`.
+
+If the TOML file does not exist at startup, Luminara imports `luminara.yml` from the server root and keeps the original YAML file. Restart the server after changing settings that are read during startup.
+
+## Support
+
+Read the [documentation](https://craftamethyst.github.io/lumdoc/) before asking a question.
+
+- Report bugs and suggestions in [Issues](https://github.com/CraftAmethyst/Luminara/issues).
+- Ask general questions in [Discord](https://discord.gg/xn8KGphcvS) or the QQ group <code>929252864</code> ([join](https://qm.qq.com/q/5S00vXfQpq)).
+- Report security vulnerabilities privately according to the [Security Policy](SECURITY.md).
+- See the [Support Policy](SUPPORT.md) for the supported environment and issue reporting guidance.
+
+## Project resources
+
+- [Documentation](https://craftamethyst.github.io/lumdoc/)
 - [Contributing](CONTRIBUTING.md)
 - [Code of Conduct](CODE_OF_CONDUCT.md)
 - [Security Policy](SECURITY.md)
 - [Support Policy](SUPPORT.md)
-- [Upstream Arclight Project](https://github.com/IzzelAliz/Arclight)
+- [Upstream Arclight project](https://github.com/IzzelAliz/Arclight)
+
+## Star history
+
+If Luminara helps you, consider giving the project a Star.
+
+[![Luminara GitHub star history](https://api.star-history.com/svg?repos=CraftAmethyst/Luminara&type=Date)](https://www.star-history.com/#CraftAmethyst/Luminara&Date)
 
 ## License
 
-Luminara is licensed under the [GNU General Public License v3.0](LICENSE). For inherited code, Arclight's attribution requirements and upstream notices still apply.
+Luminara is licensed under the [GNU General Public License v3.0](LICENSE). Inherited Arclight code remains subject to its attribution requirements and upstream notices.
