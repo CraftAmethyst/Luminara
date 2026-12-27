@@ -48,7 +48,9 @@ public final class ArclightConfig {
     }
 
     static void useConfig(CommentedConfig config) {
-        LoadedConfig.spec = readSpec(config);
+        ConfigSpec parsed = readSpec(config);
+        validate(parsed);
+        LoadedConfig.spec = parsed;
     }
 
     private static ConfigSpec loadPlatformConfig() {
@@ -78,6 +80,7 @@ public final class ArclightConfig {
             }
             boolean changed = prepare(config);
             ConfigSpec spec = readSpec(config);
+            validate(spec);
             if (create || changed) {
                 saveAtomically(path, config);
             }
@@ -126,6 +129,14 @@ public final class ArclightConfig {
             return node.getValue(TypeToken.of(ConfigSpec.class));
         } catch (ObjectMappingException e) {
             throw new IllegalArgumentException("Unable to map Luminara configuration", e);
+        }
+    }
+
+    private static void validate(ConfigSpec spec) {
+        if (spec.getVelocity().isEnabled()
+                && spec.getVelocity().getForwardingSecret().isBlank()) {
+            throw new IllegalArgumentException(
+                    "Velocity forwarding is enabled but forwarding-secret is empty");
         }
     }
 

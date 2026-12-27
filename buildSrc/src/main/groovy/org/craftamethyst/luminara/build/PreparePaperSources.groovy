@@ -92,6 +92,9 @@ abstract class PreparePaperSources extends DefaultTask {
                     List<String> patchLines = patchFile.readLines('UTF-8').collect { it.replace('\r\n', '\n').replace('\r', '\n') }
                     try {
                         def parsed = UnifiedDiffUtils.parseUnifiedDiff(patchLines)
+                        if (parsed == null || parsed.deltas == null || parsed.deltas.isEmpty()) {
+                            throw new GradleException("Paper patch contains no deltas: ${patchFile}")
+                        }
                         patched = this.applyExactly(lines, parsed, patchFile)
                     } catch (GradleException e) {
                         throw e

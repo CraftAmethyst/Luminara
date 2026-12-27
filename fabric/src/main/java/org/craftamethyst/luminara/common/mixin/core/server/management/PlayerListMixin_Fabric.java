@@ -41,6 +41,7 @@ import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerLoginEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerSpawnChangeEvent;
 import org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerEntityBridge;
@@ -178,6 +179,36 @@ public abstract class PlayerListMixin_Fabric
                             shift = At.Shift.AFTER))
     private void luminara$retirePlayerScheduler(ServerPlayer player, CallbackInfo ci) {
         PaperSchedulerHooks.retireEntityScheduler(player);
+    }
+
+    @Inject(
+            method = "remove(Lnet/minecraft/server/level/ServerPlayer;)V",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/server/players/PlayerList;save(Lnet/minecraft/server/level/ServerPlayer;)V"))
+    private void arclight$playerQuitPre(ServerPlayer player, CallbackInfo ci) {
+        if (player.inventoryMenu != player.containerMenu) {
+            ((ServerPlayerEntityBridge) player).bridge$getBukkitEntity().closeInventory();
+        }
+        String quitMessage =
+                org.craftamethyst.luminara.common.mod.util.ArclightCaptures.getQuitMessage();
+        PlayerQuitEvent event =
+                new PlayerQuitEvent(
+                        ((ServerPlayerEntityBridge) player).bridge$getBukkitEntity(),
+                        quitMessage != null
+                                ? quitMessage
+                                : "\u00A7e" + player.getScoreboardName() + " left the game");
+        Bukkit.getPluginManager().callEvent(event);
+        ((ServerPlayerEntityBridge) player)
+                .bridge$getBukkitEntity()
+                .disconnect(event.getQuitMessage());
+        org.craftamethyst.luminara.common.mod.util.ArclightCaptures.captureQuitMessage(
+                event.getQuitMessage());
+        ArclightServer.get()
+                .getScoreboardManager()
+                .removePlayer(((ServerPlayerEntityBridge) player).bridge$getBukkitEntity());
     }
 
     @Shadow @Final private MinecraftServer server;

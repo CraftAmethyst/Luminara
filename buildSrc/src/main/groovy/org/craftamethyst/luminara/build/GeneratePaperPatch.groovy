@@ -16,7 +16,10 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 
 import java.nio.charset.StandardCharsets
+import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 import java.util.zip.ZipFile
 
 abstract class GeneratePaperPatch extends DefaultTask {
@@ -64,6 +67,7 @@ abstract class GeneratePaperPatch extends DefaultTask {
         List<String> edited = editedSourceFile.readLines('UTF-8').collect { it.replace('\r\n', '\n').replace('\r', '\n') }
         List<String> patchTarget = restoreCraftBukkitVersion(edited)
         if (original == patchTarget) {
+            Files.deleteIfExists(output.toPath())
             if (failOnNoChanges) throw new GradleException("No changes to generate for Paper source: ${path}")
             return false
         }
@@ -79,8 +83,22 @@ abstract class GeneratePaperPatch extends DefaultTask {
         }
 
         Files.createDirectories(output.toPath().parent)
-        Files.write(output.toPath(), (String.join('\n', generated) + '\n').getBytes(StandardCharsets.UTF_8))
+        Path temporary = Files.createTempFile(output.toPath().parent, output.name + '.', '.tmp')
+        try {
+            Files.write(temporary, (String.join('\n', generated) + '\n').getBytes(StandardCharsets.UTF_8))
+            moveAtomically(temporary, output.toPath())
+        } finally {
+            Files.deleteIfExists(temporary)
+        }
         return true
+    }
+
+    static void moveAtomically(Path source, Path target) {
+        try {
+            Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        } catch (AtomicMoveNotSupportedException ignored) {
+            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING)
+        }
     }
 
     static List<String> restoreCraftBukkitVersion(List<String> lines) {

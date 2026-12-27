@@ -503,6 +503,7 @@ public abstract class MinecraftServerMixin extends ReentrantBlockableEventLoop<T
 
     @Inject(method = "stopServer", cancellable = true, at = @At("HEAD"))
     public void arclight$setStopped(CallbackInfo ci) {
+        ArclightServer.shutdownChatExecutor();
         synchronized (stopLock) {
             if (hasStopped) {
                 ci.cancel();

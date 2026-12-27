@@ -17,7 +17,7 @@ import java.security.MessageDigest
 
 abstract class VerifyPaperInputs extends DefaultTask {
     @InputFiles
-    @PathSensitive(PathSensitivity.NONE)
+    @PathSensitive(PathSensitivity.NAME_ONLY)
     abstract ConfigurableFileCollection getPaperFiles()
 
     @Input

@@ -89,7 +89,10 @@ public class ServerHandshakeNetHandlerMixin {
                                 throttleCounter = 0;
                                 throttleTracker
                                         .entrySet()
-                                        .removeIf(entry -> entry.getValue() > connectionThrottle);
+                                        .removeIf(
+                                                entry ->
+                                                        currentTime - entry.getValue()
+                                                                >= connectionThrottle);
                             }
                         }
                     } catch (Throwable t) {

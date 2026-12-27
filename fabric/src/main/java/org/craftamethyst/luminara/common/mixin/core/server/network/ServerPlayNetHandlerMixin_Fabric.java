@@ -11,7 +11,7 @@ import net.minecraft.world.phys.Vec3;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.craftbukkit.v.entity.CraftPlayer;
-import org.bukkit.craftbukkit.v.util.CraftChatMessage;
+import org.bukkit.craftbukkit.v.CraftWorld;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.craftamethyst.luminara.common.bridge.core.entity.player.ServerPlayerEntityBridge;
 import org.craftamethyst.luminara.common.bridge.core.network.play.ServerPlayNetHandlerBridge;
@@ -90,7 +90,9 @@ public abstract class ServerPlayNetHandlerMixin_Fabric implements ServerPlayNetH
 
     @Override
     public void bridge$disconnect(String reason) {
-        this.disconnect(CraftChatMessage.fromString(reason, true)[0]);
+        this.bridge$disconnect(
+                Component.literal(reason),
+                org.bukkit.event.player.PlayerKickEvent.Cause.UNKNOWN);
     }
 
     @Override
@@ -99,6 +101,7 @@ public abstract class ServerPlayNetHandlerMixin_Fabric implements ServerPlayNetH
         if (this.processedDisconnect) {
             return;
         }
+        this.processedDisconnect = true;
         var event =
                 new org.bukkit.event.player.PlayerKickEvent(
                         ((ServerPlayerEntityBridge) this.player).bridge$getBukkitEntity(),
@@ -112,6 +115,7 @@ public abstract class ServerPlayNetHandlerMixin_Fabric implements ServerPlayNetH
             Bukkit.getPluginManager().callEvent(event);
         }
         if (event.isCancelled()) {
+            this.processedDisconnect = false;
             return;
         }
         org.craftamethyst.luminara.common.mod.util.ArclightCaptures.captureQuitMessage(
@@ -198,7 +202,20 @@ public abstract class ServerPlayNetHandlerMixin_Fabric implements ServerPlayNetH
                 z = to.getZ();
                 yaw = to.getYaw();
                 pitch = to.getPitch();
+                relativeSet = Collections.emptySet();
             }
+        }
+
+        if (to.getWorld() != from.getWorld()) {
+            this.player.teleportTo(
+                    ((CraftWorld) to.getWorld()).getHandle(),
+                    to.getX(),
+                    to.getY(),
+                    to.getZ(),
+                    Collections.emptySet(),
+                    to.getYaw(),
+                    to.getPitch());
+            return;
         }
 
         if (Float.isNaN(yaw)) yaw = 0.0f;

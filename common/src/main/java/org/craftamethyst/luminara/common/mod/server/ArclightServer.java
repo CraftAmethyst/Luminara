@@ -129,6 +129,10 @@ public class ArclightServer {
         return chatExecutor;
     }
 
+    public static void shutdownChatExecutor() {
+        chatExecutor.shutdownNow();
+    }
+
     public static World.Environment getEnvironment(ResourceKey<LevelStem> key) {
         return BukkitRegistry.DIM_MAP.getOrDefault(key, World.Environment.CUSTOM);
     }

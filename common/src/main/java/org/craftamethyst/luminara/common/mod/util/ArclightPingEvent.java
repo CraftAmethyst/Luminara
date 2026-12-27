@@ -3,6 +3,7 @@ package org.craftamethyst.luminara.common.mod.util;
 import com.destroystokyo.paper.event.server.PaperServerListPingEvent;
 import com.destroystokyo.paper.network.StatusClient;
 
+import net.minecraft.SharedConstants;
 import net.minecraft.network.Connection;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -52,9 +53,7 @@ public class ArclightPingEvent extends PaperServerListPingEvent {
                 server.getPlayerCount(),
                 server.getPlayerList().getMaxPlayers(),
                 server.getServerModName() + " " + server.getServerVersion(),
-                ((org.craftamethyst.luminara.common.bridge.core.network.ConnectionClientInfoBridge)
-                                networkManager)
-                        .bridge$getClientProtocolVersion(),
+                SharedConstants.getCurrentVersion().getProtocolVersion(),
                 ((CraftServer) Bukkit.getServer()).getServerIcon());
         this.players = server.getPlayerList().players.toArray();
         setHidePlayers(server.hidesOnlinePlayers());

@@ -36,6 +36,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.net.SocketAddress;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.RejectedExecutionException;
 
 @Mixin(ServerGamePacketListenerImpl.class)
 public abstract class ServerGamePacketListenerImplMixin_Paper
@@ -117,10 +118,20 @@ public abstract class ServerGamePacketListenerImplMixin_Paper
     private void arclight$processAsyncTabComplete(
             ServerboundCommandSuggestionPacket packet, CallbackInfo ci) {
         ci.cancel();
-        ArclightServer.getChatExecutor().execute(() -> this.callAsyncTabComplete(packet));
+        if (!this.server.isRunning() || this.server.isStopped() || !this.connection.isConnected()) {
+            return;
+        }
+        try {
+            ArclightServer.getChatExecutor().execute(() -> this.callAsyncTabComplete(packet));
+        } catch (RejectedExecutionException ignored) {
+            // The server may begin shutting down between the lifecycle check and submission.
+        }
     }
 
     private void callAsyncTabComplete(ServerboundCommandSuggestionPacket packet) {
+        if (!this.server.isRunning() || this.server.isStopped() || !this.connection.isConnected()) {
+            return;
+        }
         String command = packet.getCommand();
         AsyncTabCompleteEvent event =
                 new AsyncTabCompleteEvent(
@@ -131,6 +142,9 @@ public abstract class ServerGamePacketListenerImplMixin_Paper
         event.callEvent();
 
         if (event.isCancelled()) {
+            return;
+        }
+        if (!this.server.isRunning() || this.server.isStopped() || !this.connection.isConnected()) {
             return;
         }
 
@@ -152,6 +166,9 @@ public abstract class ServerGamePacketListenerImplMixin_Paper
     }
 
     private void sendServerSuggestions(ServerboundCommandSuggestionPacket packet) {
+        if (!this.server.isRunning() || this.server.isStopped() || !this.connection.isConnected()) {
+            return;
+        }
         StringReader reader = new StringReader(packet.getCommand());
         if (reader.canRead() && reader.peek() == '/') {
             reader.skip();

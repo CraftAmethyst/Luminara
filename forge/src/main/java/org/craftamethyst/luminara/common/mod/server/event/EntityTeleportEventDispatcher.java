@@ -31,9 +31,18 @@ public class EntityTeleportEventDispatcher {
                             PlayerTeleportEvent.TeleportCause.ENDER_PEARL);
             Bukkit.getPluginManager().callEvent(bukkitEvent);
             event.setCanceled(bukkitEvent.isCancelled());
-            event.setTargetX(bukkitEvent.getTo().getX());
-            event.setTargetY(bukkitEvent.getTo().getY());
-            event.setTargetZ(bukkitEvent.getTo().getZ());
+            Location to = bukkitEvent.getTo();
+            if (to == null) {
+                event.setCanceled(true);
+                return;
+            }
+            if (!to.getWorld().equals(player.getWorld())) {
+                event.setCanceled(true);
+                return;
+            }
+            event.setTargetX(to.getX());
+            event.setTargetY(to.getY());
+            event.setTargetZ(to.getZ());
         } else {
             CraftEntity entity = ((EntityBridge) event.getEntity()).bridge$getBukkitEntity();
             EntityTeleportEvent bukkitEvent =
@@ -47,9 +56,18 @@ public class EntityTeleportEventDispatcher {
                                     event.getTargetZ()));
             Bukkit.getPluginManager().callEvent(bukkitEvent);
             event.setCanceled(bukkitEvent.isCancelled());
-            event.setTargetX(bukkitEvent.getTo().getX());
-            event.setTargetY(bukkitEvent.getTo().getY());
-            event.setTargetZ(bukkitEvent.getTo().getZ());
+            Location to = bukkitEvent.getTo();
+            if (to == null) {
+                event.setCanceled(true);
+                return;
+            }
+            if (!to.getWorld().equals(entity.getWorld())) {
+                event.setCanceled(true);
+                return;
+            }
+            event.setTargetX(to.getX());
+            event.setTargetY(to.getY());
+            event.setTargetZ(to.getZ());
         }
     }
 }

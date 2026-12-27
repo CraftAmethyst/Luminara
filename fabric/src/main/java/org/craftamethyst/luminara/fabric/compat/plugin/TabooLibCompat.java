@@ -190,6 +190,10 @@ public final class TabooLibCompat {
     }
 
     private static String remapTranslationName(String nmsBaseName) {
+        String unrelocatedName = TABOOLIB_NMS_BASE_SUFFIX.substring(1);
+        if (nmsBaseName.equals(unrelocatedName)) {
+            return TABOOLIB_REMAP_TRANSLATION;
+        }
         String prefix =
                 nmsBaseName.substring(0, nmsBaseName.length() - TABOOLIB_NMS_BASE_SUFFIX.length());
         return prefix.isEmpty()

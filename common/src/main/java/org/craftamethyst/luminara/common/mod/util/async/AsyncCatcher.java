@@ -8,12 +8,14 @@ import org.craftamethyst.luminara.common.mod.util.log.ArclightI18nLogger;
 import org.craftamethyst.luminara.i18n.ArclightConfig;
 import org.craftamethyst.luminara.i18n.conf.AsyncCatcherSpec;
 
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Guards the world-state methods that must not be driven from a non-server thread. Strategy comes
@@ -132,9 +134,11 @@ public final class AsyncCatcher {
     }
 
     private static <T> T blocking(String reason, Operation<T> operation, Executor executor) {
+        AtomicBoolean cancelled = new AtomicBoolean();
         CompletableFuture<T> future =
                 CompletableFuture.supplyAsync(
                         () -> {
+                            if (cancelled.get()) throw new CancellationException();
                             try {
                                 return replay(operation);
                             } catch (Throwable throwable) {
@@ -145,6 +149,8 @@ public final class AsyncCatcher {
         try {
             return future.get(BLOCK_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         } catch (TimeoutException timeout) {
+            cancelled.set(true);
+            future.cancel(false);
             var server = ArclightServer.getMinecraftServer();
             if (server == null) {
                 LOGGER.error(
@@ -167,6 +173,8 @@ public final class AsyncCatcher {
                     "Asynchronous " + reason + " timed out after " + BLOCK_TIMEOUT_SECONDS + "s",
                     timeout);
         } catch (InterruptedException interrupted) {
+            cancelled.set(true);
+            future.cancel(false);
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Interrupted while blocking on " + reason, interrupted);
         } catch (ExecutionException failure) {

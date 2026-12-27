@@ -342,6 +342,8 @@ public final class PluginRuntimePatches {
         Map<String, String> officialMethodDescriptors = new HashMap<>();
         Map<String, String> namedMethodDescriptors = new HashMap<>();
         Map<String, String> officialMethodDescriptorsGlobal = new HashMap<>();
+        Set<String> ambiguousMethods = new java.util.HashSet<>();
+        Set<String> ambiguousOfficialMethods = new java.util.HashSet<>();
         Set<String> ambiguousNamed = new java.util.HashSet<>();
         Set<String> ambiguousOfficial = new java.util.HashSet<>();
         try (var resource =
@@ -360,7 +362,11 @@ public final class PluginRuntimePatches {
                     } else if (names.length == 4 && names[0].equals("F")) {
                         fields.put(names[1] + "#" + names[2], names[3]);
                     } else if (names.length == 4 && names[0].equals("M")) {
-                        putUnique(methods, names[1] + "#" + names[2], names[3]);
+                        putUnique(
+                                methods,
+                                ambiguousMethods,
+                                names[1] + "#" + names[2],
+                                names[3]);
                     } else if (names.length == 5 && names[0].equals("MD")) {
                         methodDescriptors.put(names[1] + "#" + names[2] + "#" + names[4], names[3]);
                         putUnique(
@@ -371,7 +377,11 @@ public final class PluginRuntimePatches {
                     } else if (names.length == 4 && names[0].equals("OF")) {
                         officialFields.put(names[1] + "#" + names[2], names[3]);
                     } else if (names.length == 4 && names[0].equals("OM")) {
-                        putUnique(officialMethods, names[1] + "#" + names[2], names[3]);
+                        putUnique(
+                                officialMethods,
+                                ambiguousOfficialMethods,
+                                names[1] + "#" + names[2],
+                                names[3]);
                     } else if (names.length == 5 && names[0].equals("OMD")) {
                         officialMethodDescriptors.put(
                                 names[1] + "#" + names[2] + "#" + names[4], names[3]);
