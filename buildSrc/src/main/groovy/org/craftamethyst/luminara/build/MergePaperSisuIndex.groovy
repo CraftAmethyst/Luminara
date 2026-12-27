@@ -79,9 +79,10 @@ abstract class MergePaperSisuIndex extends DefaultTask {
             if (Files.isSymbolicLink(index) || Files.exists(index, LinkOption.NOFOLLOW_LINKS)) {
                 throw new GradleException("Sisu index output already exists or is a symbolic link: ${relativePath}")
             }
+            List<String> sortedLines = lines.toList().sort()
             Files.write(
                     index,
-                    (lines.join('\n') + '\n').getBytes('UTF-8'),
+                    (sortedLines.join('\n') + '\n').getBytes('UTF-8'),
                     StandardOpenOption.CREATE_NEW,
                     StandardOpenOption.WRITE)
         }

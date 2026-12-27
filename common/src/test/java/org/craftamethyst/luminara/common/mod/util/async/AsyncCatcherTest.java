@@ -5,13 +5,39 @@ import static org.junit.jupiter.api.Assertions.*;
 import org.craftamethyst.luminara.i18n.conf.AsyncCatcherSpec;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 class AsyncCatcherTest {
 
     private static final Executor DIRECT = Runnable::run;
+
+    private static final class QueueExecutor implements Executor {
+        private final Deque<Runnable> tasks = new ArrayDeque<>();
+
+        @Override
+        public synchronized void execute(Runnable task) {
+            tasks.addLast(task);
+        }
+
+        synchronized int size() {
+            return tasks.size();
+        }
+
+        void runNext() {
+            Runnable task;
+            synchronized (this) {
+                task = tasks.removeFirst();
+            }
+            task.run();
+        }
+    }
 
     @Test
     void noneLeavesTheCallUntouched() {
@@ -56,17 +82,32 @@ class AsyncCatcherTest {
     @Test
     void blockRunsOnTheGivenExecutorAndReturnsItsValue() {
         AtomicInteger ran = new AtomicInteger();
+        AtomicReference<String> thread = new AtomicReference<>();
+        ExecutorService executor =
+                Executors.newSingleThreadExecutor(
+                        task -> {
+                            Thread worker = new Thread(task, "async-catcher-test");
+                            worker.setDaemon(true);
+                            return worker;
+                        });
+        try {
+            AsyncCatcher.CheckResult<Integer> result =
+                    AsyncCatcher.execute(
+                            AsyncCatcherSpec.Operation.BLOCK,
+                            "effect add",
+                            () -> {
+                                thread.set(Thread.currentThread().getName());
+                                return ran.incrementAndGet();
+                            },
+                            executor);
 
-        AsyncCatcher.CheckResult<Integer> result =
-                AsyncCatcher.execute(
-                        AsyncCatcherSpec.Operation.BLOCK,
-                        "effect add",
-                        ran::incrementAndGet,
-                        DIRECT);
-
-        assertTrue(result.handled());
-        assertEquals(1, result.value());
-        assertEquals(1, ran.get());
+            assertTrue(result.handled());
+            assertEquals(1, result.value());
+            assertEquals(1, ran.get());
+            assertNotEquals(Thread.currentThread().getName(), thread.get());
+        } finally {
+            executor.shutdownNow();
+        }
     }
 
     @Test
@@ -89,8 +130,9 @@ class AsyncCatcherTest {
     }
 
     @Test
-    void dispatchRunsTheCallAndReportsNoResult() {
+    void dispatchQueuesTheCallUntilTheExecutorRunsIt() {
         AtomicBoolean ran = new AtomicBoolean();
+        QueueExecutor executor = new QueueExecutor();
 
         AsyncCatcher.CheckResult<Object> result =
                 AsyncCatcher.execute(
@@ -100,11 +142,25 @@ class AsyncCatcherTest {
                             ran.set(true);
                             return 1;
                         },
-                        DIRECT);
+                        executor);
 
         assertTrue(result.handled());
         assertNull(result.value());
+        assertFalse(ran.get());
+        assertEquals(1, executor.size());
+        executor.runNext();
         assertTrue(ran.get());
+    }
+
+    @Test
+    void replayClearsItsThreadLocalAfterFailure() {
+        IllegalStateException expected = new IllegalStateException("boom");
+
+        assertThrows(expected.getClass(), () -> AsyncCatcher.replay(() -> {
+            throw expected;
+        }));
+
+        assertEquals(2, AsyncCatcher.replay(() -> 2));
     }
 
     @Test

@@ -6,24 +6,29 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import org.craftamethyst.luminara.i18n.conf.PermissionForwarding;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.stream.Stream;
 
 class ConfigMigrationTest {
 
     @TempDir Path directory;
 
+    static Stream<Arguments> legacyPermissionForwardingCases() {
+        return Stream.of(
+                Arguments.of("true", Boolean.TRUE, PermissionForwarding.FORGE_TO_BUKKIT),
+                Arguments.of("'true'", "true", PermissionForwarding.FORGE_TO_BUKKIT),
+                Arguments.of("reverse", "reverse", PermissionForwarding.BUKKIT_TO_FORGE),
+                Arguments.of("false", Boolean.FALSE, PermissionForwarding.DISABLED));
+    }
+
     @ParameterizedTest
-    @CsvSource({
-        "true, FORGE_TO_BUKKIT",
-        "'true', FORGE_TO_BUKKIT",
-        "reverse, BUKKIT_TO_FORGE",
-        "false, DISABLED",
-    })
+    @MethodSource("legacyPermissionForwardingCases")
     void migratesPermissionForwardingAndRemovesUnsafeSections(
-            String legacy, PermissionForwarding expected) throws Exception {
+            String legacy, Object expectedRaw, PermissionForwarding expected) throws Exception {
         Path source = directory.resolve(ArclightConfig.LEGACY_FILE_NAME);
         Files.writeString(
                 source,
@@ -51,6 +56,7 @@ class ConfigMigrationTest {
                         .formatted(legacy));
 
         var config = ConfigMigration.readLegacy(source);
+        assertEquals(expectedRaw, config.get("compatibility.forward-permission"));
         var removed = ConfigMigration.migrate(config);
 
         assertEquals(2, config.getInt("_v"));

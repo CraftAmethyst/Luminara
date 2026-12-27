@@ -474,10 +474,13 @@ public abstract class ServerLoginNetHandlerMixin {
             // After Velocity forwarding, backend must not perform client encryption
             luminara$continueLogin();
 
+            boolean velocityOnlineMode =
+                    ArclightConfig.spec().getVelocity() != null
+                            && ArclightConfig.spec().getVelocity().isOnlineMode();
             ARCLIGHT_LOGGER.info(
                     "velocity.forwarding.player-processed-successfully",
                     this.gameProfile.getName(),
-                    false);
+                    velocityOnlineMode);
             ci.cancel();
         } catch (Throwable t) {
             ARCLIGHT_LOGGER.warn(
