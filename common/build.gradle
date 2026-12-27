@@ -108,8 +108,8 @@ tasks.register('generatePaperPatch', org.craftamethyst.luminara.build.GeneratePa
 
 tasks.register('generatePaperPatches', org.craftamethyst.luminara.build.GeneratePaperPatches) {
     group = 'paper'
-    description = 'Generate exact patches for all changes in the existing prepared Paper source tree.'
-    dependsOn('preparePaperSources')
+    description = 'Generate exact patches for all changes in the existing prepared Paper source tree. Run preparePaperSources first to create the editable tree.'
+    dependsOn(verifyPaperInputs)
     bundleFiles.from(verifyPaperInputs.flatMap { it.verifiedDirectory }.map { it.file("dev-bundle-${paperPinnedRevision}.zip") })
     manifestFile.set(paperManifest)
     editedSourceDirectory.set(layout.buildDirectory.dir('generated/paper/java'))
@@ -366,8 +366,7 @@ def registerPaperApiVerification = { Project loaderProject, String artifactTask 
         apiArtifacts.from(paperInputFiles)
         String bundleConfiguration = artifactTask == 'reobfJar' ? 'forgeBundle' : 'fabricBundle'
         packagedInputJars.from(loaderProject.configurations.getByName(bundleConfiguration), loaderProject.configurations.getByName('libraryResolver'))
-        String packagedTask = artifactTask == 'reobfJar' ? 'jar' : artifactTask
-        packagedJarFiles.from(loaderProject.tasks.named(packagedTask).flatMap { it.archiveFile })
+        packagedJarFiles.from(loaderProject.tasks.named(artifactTask).flatMap { it.archiveFile })
         requiredEntries.set(paperRuntimeResources)
     }
 }

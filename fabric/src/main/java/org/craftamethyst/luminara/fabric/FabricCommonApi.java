@@ -26,7 +26,7 @@ public final class FabricCommonApi implements ArclightCommon.Api {
 
     @Override
     public MinecraftServer getCurrentServer() {
-        return org.craftamethyst.luminara.common.mod.server.ArclightServer.getMinecraftServer();
+        return null;
     }
 
     @Override

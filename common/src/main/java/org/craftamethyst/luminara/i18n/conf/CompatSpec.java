@@ -31,6 +31,9 @@ public class CompatSpec {
     @Setting("permission-forwarding")
     private PermissionForwarding permissionForwarding = PermissionForwarding.DISABLED;
 
+    @Setting("bungee-trusted-proxies")
+    private List<String> bungeeTrustedProxies = List.of("127.0.0.1", "::1");
+
     @Setting("valid-username-regex")
     private String validUsernameRegex = "";
 
@@ -63,6 +66,10 @@ public class CompatSpec {
 
     public PermissionForwarding getPermissionForwarding() {
         return permissionForwarding == null ? PermissionForwarding.DISABLED : permissionForwarding;
+    }
+
+    public List<String> getBungeeTrustedProxies() {
+        return bungeeTrustedProxies == null ? List.of() : List.copyOf(bungeeTrustedProxies);
     }
 
     public String getValidUsernameRegex() {

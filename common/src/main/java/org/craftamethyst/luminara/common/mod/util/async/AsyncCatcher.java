@@ -8,7 +8,6 @@ import org.craftamethyst.luminara.common.mod.util.log.ArclightI18nLogger;
 import org.craftamethyst.luminara.i18n.ArclightConfig;
 import org.craftamethyst.luminara.i18n.conf.AsyncCatcherSpec;
 
-import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
@@ -38,17 +37,20 @@ public final class AsyncCatcher {
         T run() throws Throwable;
     }
 
+    public record CheckResult<T>(boolean handled, T value) {}
+
     private AsyncCatcher() {}
 
     /**
-     * Returns empty when the caller is the server thread and the original body should run.
-     * Otherwise the strategy has been applied and the value is what the caller must return.
+     * Returns a result whose {@code handled} flag is false when the caller is the server thread or
+     * a replayed call and the original body should run. Otherwise the strategy has been applied;
+     * the value is what the caller must return, including a handled {@code null} value.
      */
-    public static <T> Optional<T> check(String reason, Operation<T> operation) {
+    public static <T> CheckResult<T> check(String reason, Operation<T> operation) {
         if (isReplaying() || ArclightServer.isPrimaryThread()) {
-            return Optional.empty();
+            return new CheckResult<>(false, null);
         }
-        return Optional.ofNullable(apply(reason, operation));
+        return apply(reason, operation);
     }
 
     /**
@@ -80,7 +82,7 @@ public final class AsyncCatcher {
         return Boolean.TRUE.equals(REPLAYING.get());
     }
 
-    private static <T> T apply(String reason, Operation<T> operation) {
+    private static <T> CheckResult<T> apply(String reason, Operation<T> operation) {
         AsyncCatcherSpec specification = ArclightConfig.spec().getAsyncCatcher();
         AsyncCatcherSpec.Operation strategy =
                 specification.getOverrides().getOrDefault(reason, specification.getDefaultOp());
@@ -102,14 +104,14 @@ public final class AsyncCatcher {
         return execute(strategy, reason, operation, executor());
     }
 
-    static <T> T execute(
+    static <T> CheckResult<T> execute(
             AsyncCatcherSpec.Operation strategy,
             String reason,
             Operation<T> operation,
             Executor executor) {
         switch (strategy) {
             case NONE:
-                return null;
+                return new CheckResult<>(true, null);
             case EXCEPTION:
                 throw new IllegalStateException("Asynchronous " + reason + "!");
             case DISPATCH:
@@ -121,9 +123,9 @@ public final class AsyncCatcher {
                                 LOGGER.error(MARKER, "Dispatched {} failed", reason, throwable);
                             }
                         });
-                return null;
+                return new CheckResult<>(true, null);
             case BLOCK:
-                return blocking(reason, operation, executor);
+                return new CheckResult<>(true, blocking(reason, operation, executor));
             default:
                 throw new IllegalStateException("Unhandled async catcher strategy " + strategy);
         }

@@ -76,10 +76,18 @@ public abstract class PlayerListMixin_Fabric
     private static final Map<Connection, AsyncPlayerPreLoginEvent> ARCLIGHT$PRE_LOGIN_EVENTS =
             new ConcurrentHashMap<>();
 
+    @Unique
+    private static final java.util.Set<Connection> ARCLIGHT$PENDING_PRE_LOGINS =
+            ConcurrentHashMap.newKeySet();
+
     @Inject(method = "placeNewPlayer", at = @At("HEAD"), cancellable = true)
     private void arclight$playerLogin(Connection connection, ServerPlayer player, CallbackInfo ci) {
         AsyncPlayerPreLoginEvent preLogin = ARCLIGHT$PRE_LOGIN_EVENTS.remove(connection);
         if (preLogin == null) {
+            if (!connection.isConnected() || !ARCLIGHT$PENDING_PRE_LOGINS.add(connection)) {
+                ci.cancel();
+                return;
+            }
             SocketAddress socketAddress = connection.getRemoteAddress();
             InetAddress address =
                     socketAddress instanceof InetSocketAddress inetSocketAddress
@@ -95,14 +103,47 @@ public abstract class PlayerListMixin_Fabric
                                 Bukkit.getPluginManager().callEvent(event);
                                 return event;
                             })
-                    .thenAccept(
-                            event ->
-                                    this.server.execute(
-                                            () -> {
-                                                ARCLIGHT$PRE_LOGIN_EVENTS.put(connection, event);
-                                                ((PlayerList) (Object) this)
-                                                        .placeNewPlayer(connection, player);
-                                            }));
+                    .orTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+                    .whenComplete(
+                            (event, failure) -> {
+                                Runnable completion =
+                                        () -> {
+                                            ARCLIGHT$PENDING_PRE_LOGINS.remove(connection);
+                                            if (!connection.isConnected()
+                                                    || !this.server.isRunning()
+                                                    || this.server.isStopped()) {
+                                                return;
+                                            }
+                                            if (failure != null) {
+                                                Bukkit.getLogger()
+                                                        .log(
+                                                                java.util.logging.Level.SEVERE,
+                                                                "Async pre-login processing failed",
+                                                                failure);
+                                                Component message =
+                                                        Component.literal(
+                                                                "Unable to complete login.");
+                                                connection.send(
+                                                        new net.minecraft.network.protocol.login
+                                                                .ClientboundLoginDisconnectPacket(
+                                                                message));
+                                                connection.disconnect(message);
+                                                return;
+                                            }
+                                            ARCLIGHT$PRE_LOGIN_EVENTS.put(connection, event);
+                                            ((PlayerList) (Object) this)
+                                                    .placeNewPlayer(connection, player);
+                                        };
+                                try {
+                                    this.server.execute(completion);
+                                } catch (java.util.concurrent.RejectedExecutionException rejected) {
+                                    ARCLIGHT$PENDING_PRE_LOGINS.remove(connection);
+                                    if (connection.isConnected()) {
+                                        connection.disconnect(
+                                                Component.literal("Server is shutting down."));
+                                    }
+                                }
+                            });
             ci.cancel();
             return;
         }
@@ -349,6 +390,7 @@ public abstract class PlayerListMixin_Fabric
         ((PlayerList) (Object) this).sendLevelInfo(player, target);
         ((PlayerList) (Object) this).sendPlayerPermissionLevel(player);
         if (!((ServerPlayNetHandlerBridge) player.connection).bridge$isDisconnected()) {
+            ((ServerPlayerEntityBridge) player).bridge$unsetRemoved();
             target.addRespawnedPlayer(respawnedPlayer);
             this.players.add(player);
             this.playersByUUID.put(player.getUUID(), player);

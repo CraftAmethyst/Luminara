@@ -90,6 +90,11 @@ public abstract class ServerPlayerEntityBridgeMixin_Fabric implements ServerPlay
     }
 
     @Override
+    public void bridge$unsetRemoved() {
+        ((InternalEntityBridge) this).internal$unsetRemoved();
+    }
+
+    @Override
     public CraftPlayer bridge$getBukkitEntity() {
         return (CraftPlayer) ((InternalEntityBridge) this).internal$getBukkitEntity();
     }

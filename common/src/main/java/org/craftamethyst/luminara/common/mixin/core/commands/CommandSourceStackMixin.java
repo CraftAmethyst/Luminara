@@ -109,7 +109,10 @@ public abstract class CommandSourceStackMixin
 
     public CommandSender getBukkitSender() {
         var thus = (CommandSourceStack) (Object) this;
-        var sender = ((ICommandSourceBridge) this.source).bridge$getBukkitSender(thus);
+        var sender =
+                this.source instanceof ICommandSourceBridge bridge
+                        ? bridge.bridge$getBukkitSender(thus)
+                        : null;
         // It means that this is a custom CommandSource
         return Objects.requireNonNullElseGet(sender, () -> new ArclightDummyCommandSender(thus));
     }

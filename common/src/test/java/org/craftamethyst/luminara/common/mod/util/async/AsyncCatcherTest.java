@@ -17,7 +17,7 @@ class AsyncCatcherTest {
     void noneLeavesTheCallUntouched() {
         AtomicBoolean ran = new AtomicBoolean();
 
-        Object result =
+        AsyncCatcher.CheckResult<Object> result =
                 AsyncCatcher.execute(
                         AsyncCatcherSpec.Operation.NONE,
                         "entity add",
@@ -27,7 +27,8 @@ class AsyncCatcherTest {
                         },
                         DIRECT);
 
-        assertNull(result);
+        assertTrue(result.handled());
+        assertNull(result.value());
         assertFalse(ran.get());
     }
 
@@ -56,14 +57,15 @@ class AsyncCatcherTest {
     void blockRunsOnTheGivenExecutorAndReturnsItsValue() {
         AtomicInteger ran = new AtomicInteger();
 
-        Integer result =
+        AsyncCatcher.CheckResult<Integer> result =
                 AsyncCatcher.execute(
                         AsyncCatcherSpec.Operation.BLOCK,
                         "effect add",
                         ran::incrementAndGet,
                         DIRECT);
 
-        assertEquals(1, result);
+        assertTrue(result.handled());
+        assertEquals(1, result.value());
         assertEquals(1, ran.get());
     }
 
@@ -90,7 +92,7 @@ class AsyncCatcherTest {
     void dispatchRunsTheCallAndReportsNoResult() {
         AtomicBoolean ran = new AtomicBoolean();
 
-        Object result =
+        AsyncCatcher.CheckResult<Object> result =
                 AsyncCatcher.execute(
                         AsyncCatcherSpec.Operation.DISPATCH,
                         "loot generate",
@@ -100,7 +102,8 @@ class AsyncCatcherTest {
                         },
                         DIRECT);
 
-        assertNull(result);
+        assertTrue(result.handled());
+        assertNull(result.value());
         assertTrue(ran.get());
     }
 
@@ -112,7 +115,7 @@ class AsyncCatcherTest {
                 AsyncCatcherSpec.Operation.BLOCK,
                 "entity add",
                 () -> {
-                    bypassed.set(AsyncCatcher.check("entity add", () -> 1).isEmpty());
+                    bypassed.set(!AsyncCatcher.check("entity add", () -> 1).handled());
                     return 1;
                 },
                 DIRECT);

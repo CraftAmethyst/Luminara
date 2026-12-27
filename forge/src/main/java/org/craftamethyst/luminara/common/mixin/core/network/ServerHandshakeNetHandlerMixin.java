@@ -20,6 +20,7 @@ import net.minecraftforge.server.ServerLifecycleHooks;
 import org.apache.logging.log4j.LogManager;
 import org.bukkit.Bukkit;
 import org.craftamethyst.luminara.common.bridge.core.network.NetworkManagerBridge;
+import org.craftamethyst.luminara.i18n.ArclightConfig;
 import org.spigotmc.SpigotConfig;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -123,6 +124,14 @@ public class ServerHandshakeNetHandlerMixin {
                             new ServerLoginPacketListenerImpl(this.server, this.connection));
 
                     if (SpigotConfig.bungee) {
+                        if (!isTrustedBungeeProxy(this.connection)) {
+                            var component =
+                                    Component.literal(
+                                            "BungeeCord forwarding is only accepted from a configured trusted proxy.");
+                            this.connection.send(new ClientboundLoginDisconnectPacket(component));
+                            this.connection.disconnect(component);
+                            return;
+                        }
                         String[] split = packetIn.hostName.split("\00");
                         if (split.length == 3 || split.length == 4) {
                             packetIn.hostName = split[0];
@@ -169,5 +178,17 @@ public class ServerHandshakeNetHandlerMixin {
                             "Invalid intention " + packetIn.getIntention());
                 }
         }
+    }
+
+    private static boolean isTrustedBungeeProxy(Connection connection) {
+        if (!(connection.getRemoteAddress() instanceof InetSocketAddress remote)) {
+            return false;
+        }
+        InetAddress address = remote.getAddress();
+        return address != null
+                && ArclightConfig.spec()
+                        .getCompat()
+                        .getBungeeTrustedProxies()
+                        .contains(address.getHostAddress());
     }
 }

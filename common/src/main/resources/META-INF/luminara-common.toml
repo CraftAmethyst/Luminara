@@ -13,6 +13,7 @@ symlink-world = false
 extra-logic-worlds = ["com.example.mod.ExtraLogicWorld", "xyz.nucleoid.fantasy.RuntimeWorld"]
 permission-forwarding = "FORGE_TO_BUKKIT"
 valid-username-regex = ""
+bungee-trusted-proxies = ["127.0.0.1", "::1"]
 lenient-item-tag-match = true
 preload-bungee-chat-classes = true
 enable-bukkit-reload-command = true

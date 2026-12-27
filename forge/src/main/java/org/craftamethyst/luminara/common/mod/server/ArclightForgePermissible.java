@@ -45,6 +45,8 @@ public class ArclightForgePermissible extends PermissibleBase {
         }
     }
 
+    private static final ThreadLocal<Boolean> RESOLVING_PERMISSION = new ThreadLocal<>();
+
     private final CraftHumanEntity player;
 
     public ArclightForgePermissible(@Nullable ServerOperator opable) {
@@ -76,22 +78,38 @@ public class ArclightForgePermissible extends PermissibleBase {
 
     @Override
     public boolean hasPermission(@NotNull String inName) {
+        if (Boolean.TRUE.equals(RESOLVING_PERMISSION.get())) {
+            return super.hasPermission(inName);
+        }
         var node = newNode(inName, (player, playerUUID, context) -> super.hasPermission(inName));
-        if (player.getHandle() instanceof ServerPlayer player) {
-            return getHandler().getPermission(player, node);
-        } else {
-            return getHandler().getOfflinePermission(player.getUniqueId(), node);
+        RESOLVING_PERMISSION.set(Boolean.TRUE);
+        try {
+            if (player.getHandle() instanceof ServerPlayer serverPlayer) {
+                return getHandler().getPermission(serverPlayer, node);
+            } else {
+                return getHandler().getOfflinePermission(player.getUniqueId(), node);
+            }
+        } finally {
+            RESOLVING_PERMISSION.remove();
         }
     }
 
     @Override
     public boolean hasPermission(@NotNull Permission perm) {
+        if (Boolean.TRUE.equals(RESOLVING_PERMISSION.get())) {
+            return super.hasPermission(perm);
+        }
         var node =
                 newNode(perm.getName(), (player, playerUUID, context) -> super.hasPermission(perm));
-        if (player.getHandle() instanceof ServerPlayer player) {
-            return getHandler().getPermission(player, node);
-        } else {
-            return getHandler().getOfflinePermission(player.getUniqueId(), node);
+        RESOLVING_PERMISSION.set(Boolean.TRUE);
+        try {
+            if (player.getHandle() instanceof ServerPlayer serverPlayer) {
+                return getHandler().getPermission(serverPlayer, node);
+            } else {
+                return getHandler().getOfflinePermission(player.getUniqueId(), node);
+            }
+        } finally {
+            RESOLVING_PERMISSION.remove();
         }
     }
 }

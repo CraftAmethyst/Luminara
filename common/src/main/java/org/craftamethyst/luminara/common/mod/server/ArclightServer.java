@@ -101,11 +101,11 @@ public class ArclightServer {
     }
 
     public static boolean isPrimaryThread() {
-        if (server == null) {
-            return Thread.currentThread().equals(getMinecraftServer().getRunningThread());
-        } else {
-            return server.isPrimaryThread();
-        }
+        MinecraftServer current = getMinecraftServer();
+        return current != null
+                && (server == null
+                        ? Thread.currentThread().equals(current.getRunningThread())
+                        : server.isPrimaryThread());
     }
 
     public static MinecraftServer getMinecraftServer() {

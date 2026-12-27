@@ -11,8 +11,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import java.util.Optional;
-
 @Mixin(ServerLevel.class)
 public abstract class ServerLevelAsyncMixin {
 
@@ -30,8 +28,9 @@ public abstract class ServerLevelAsyncMixin {
             at = @At("HEAD"),
             cancellable = true)
     private void arclight$guardEntityAdd(Entity entity, CallbackInfoReturnable<Boolean> cir) {
-        Optional<Boolean> guarded = AsyncCatcher.check("entity add", () -> this.addEntity(entity));
-        guarded.ifPresent(cir::setReturnValue);
+        AsyncCatcher.CheckResult<Boolean> guarded =
+                AsyncCatcher.check("entity add", () -> this.addEntity(entity));
+        if (guarded.handled()) cir.setReturnValue(guarded.value());
     }
 
     @Inject(
@@ -40,8 +39,8 @@ public abstract class ServerLevelAsyncMixin {
             cancellable = true)
     private void arclight$guardChunkEntityGet(
             CallbackInfoReturnable<LevelEntityGetter<Entity>> cir) {
-        Optional<LevelEntityGetter<Entity>> guarded =
+        AsyncCatcher.CheckResult<LevelEntityGetter<Entity>> guarded =
                 AsyncCatcher.check("chunk entity get", this::getEntities);
-        guarded.ifPresent(cir::setReturnValue);
+        if (guarded.handled()) cir.setReturnValue(guarded.value());
     }
 }

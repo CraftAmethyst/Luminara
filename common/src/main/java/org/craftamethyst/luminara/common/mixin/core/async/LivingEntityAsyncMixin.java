@@ -11,8 +11,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import java.util.Optional;
-
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityAsyncMixin {
 
@@ -26,8 +24,8 @@ public abstract class LivingEntityAsyncMixin {
             cancellable = true)
     private void arclight$guardEffectAdd(
             MobEffectInstance effect, Entity source, CallbackInfoReturnable<Boolean> cir) {
-        Optional<Boolean> guarded =
+        AsyncCatcher.CheckResult<Boolean> guarded =
                 AsyncCatcher.check("effect add", () -> this.addEffect(effect, source));
-        guarded.ifPresent(cir::setReturnValue);
+        if (guarded.handled()) cir.setReturnValue(guarded.value());
     }
 }

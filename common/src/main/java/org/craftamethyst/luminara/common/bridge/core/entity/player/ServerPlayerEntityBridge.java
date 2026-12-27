@@ -31,6 +31,8 @@ public interface ServerPlayerEntityBridge extends PlayerEntityBridge {
 
     void bridge$reset();
 
+    default void bridge$unsetRemoved() {}
+
     Entity bridge$changeDimension(ServerLevel world, PlayerTeleportEvent.TeleportCause cause);
 
     default Entity bridge$changeDimensionAfterTeleportEvent(

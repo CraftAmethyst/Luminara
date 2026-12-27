@@ -44,6 +44,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.gen.Invoker;
 
 import java.util.List;
 
@@ -143,6 +144,14 @@ public abstract class EntityMixin_Fabric implements EntityBridge, InternalEntity
 
     @Shadow
     public abstract void gameEvent(GameEvent event, Entity source);
+
+    @Invoker("unsetRemoved")
+    protected abstract void luminara$invokeUnsetRemoved();
+
+    @Override
+    public void internal$unsetRemoved() {
+        luminara$invokeUnsetRemoved();
+    }
 
     @Override
     public Entity bridge$teleportTo(ServerLevel world, PositionImpl blockPos) {
