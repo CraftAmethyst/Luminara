@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Moved server settings to `config/luminara-common.toml`. If the TOML file is missing, startup imports the server-root `luminara.yml` and leaves the original file intact. Review the generated TOML after upgrading; subsequent changes to the YAML file have no effect.
 - Adopted the MultiLoader Gradle layout (`common`, `fabric`, and `forge`). `./gradlew build` now produces self-contained server mod JARs in `fabric/build/libs/` and `forge/build/libs/`. CI uploads both JARs with a shared `SHA256SUMS` file.
+- Configured Gradle dependency locking so the Forge build can select platform-specific Minecraft libraries on Linux and macOS without changing the shared lockfiles.
 - Moved Luminara's internal Java packages from `io.izzel.arclight` to `org.craftamethyst.luminara`. Integrations that reference those internals directly may need updating.
 - Switched server metrics to the official bStats library. To opt out, set `enabled: false` in `bStats/config.yml` in the server directory.
 - Updated the startup banner.
