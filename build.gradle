@@ -6,12 +6,7 @@ plugins {
 allprojects {
     dependencyLocking {
         lockAllConfigurations()
-    }
-
-    pluginManager.withPlugin('net.neoforged.moddev.legacyforge') {
-        dependencyLocking {
-            // ModDev selects these modules by host OS. Keep the rest of the lock shared.
-            ignoredDependencies.addAll(['ca.weblite:java-objc-bridge', 'io.netty:netty-transport-native-epoll'])
-        }
+        // Minecraft selects these modules by host OS across loader projects.
+        ignoredDependencies.addAll(['ca.weblite:java-objc-bridge', 'io.netty:netty-transport-native-epoll'])
     }
 }
